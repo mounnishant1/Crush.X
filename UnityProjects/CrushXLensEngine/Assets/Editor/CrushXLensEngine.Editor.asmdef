@@ -1,0 +1,19 @@
+{
+    "name": "CrushXLensEngine.Editor",
+    "rootNamespace": "CrushX.LensEngine.Editor",
+    "references": [
+        "CrushXLensEngine.Runtime",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.CoreUtils"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
