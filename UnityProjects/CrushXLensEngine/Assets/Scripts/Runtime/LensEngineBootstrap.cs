@@ -23,8 +23,20 @@ namespace CrushX.LensEngine
         public string ActiveId { get { return activeId; } }
         public bool TrackingActive { get { return tracking != null && tracking.IsTracking; } }
 
+        /// <summary>The engine that owns the camera session, or null.</summary>
+        public static LensEngineBootstrap Active { get { return CrushXRuntimeState.Primary as LensEngineBootstrap; } }
+
+        private bool IsPrimary { get { return ReferenceEquals(CrushXRuntimeState.Primary, this); } }
+
         private void Awake()
         {
+            if (!CrushXRuntimeState.TryClaimPrimary(this))
+            {
+                // Additive scene loads can carry a second engine (generated AR scene plus an open
+                // user scene). Exactly one engine owns the camera session; the rest stay silent.
+                enabled = false;
+                return;
+            }
             personalization = new LensPersonalization();
             tracking = gameObject.AddComponent<FaceTrackingManager>();
             ARFoundationFaceProvider deviceProvider = null;
@@ -50,6 +62,7 @@ namespace CrushX.LensEngine
             {
                 var cam = new GameObject("CrushX Demo Camera");
                 cam.tag = "MainCamera";
+                cam.transform.SetParent(transform, true); // dies with the engine; never leaks across scene reloads
                 var c = cam.AddComponent<Camera>();
                 c.transform.position = new Vector3(0, 0, -2);
                 c.transform.rotation = Quaternion.identity;
@@ -67,7 +80,8 @@ namespace CrushX.LensEngine
             effectRoot.SetParent(transform, false);
             if (usingMock) CreateDemoFace();
             ranking = personalization.Ranked();
-            SelectLens(ranking[0].Id);
+            if (ranking.Count > 0) SelectLens(ranking[0].Id);
+            else Say("No lenses available");
         }
 
         private void CreateDemoFace()
@@ -87,6 +101,7 @@ namespace CrushX.LensEngine
 
         public bool SelectLens(string id)
         {
+            if (!IsPrimary) return false;
             if (!LensCatalog.Find(id).HasValue) { Say("Lens not found"); return false; }
             if (effect != null) Destroy(effect.gameObject);
             var go = new GameObject("Lens-" + id);
@@ -102,6 +117,7 @@ namespace CrushX.LensEngine
 
         public void Step(int amount)
         {
+            if (!IsPrimary || ranking == null || ranking.Count == 0) return;
             // Use current ordering; recompute only after selection to avoid unexpected mid-step jumping.
             int index = ranking.FindIndex(l => l.Id == activeId);
             if (index < 0) index = 0;
@@ -109,15 +125,38 @@ namespace CrushX.LensEngine
         }
         public void ToggleFavorite()
         {
+            if (!IsPrimary || string.IsNullOrEmpty(activeId)) return;
             personalization.ToggleFavorite(activeId);
             ranking = personalization.Ranked();
             Say(personalization.IsFavorite(activeId) ? "Saved to favorites" : "Removed from favorites");
         }
         public void ResetRanking()
         {
+            if (!IsPrimary) return;
             personalization.Reset(); ranking = personalization.Ranked(); Say("Local ranking reset");
         }
         public void Say(string message) { notice = message; noticeUntil = Time.unscaledTime + 3; }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (!IsPrimary || tracking == null) return;
+            if (paused)
+            {
+                // Never resume an effect from a pose captured before the pause.
+                tracking.SuspendTracking();
+                Say("Camera paused");
+            }
+            else
+            {
+                tracking.ResumeTracking();
+                Say("Camera resumed: " + ARSession.state);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            CrushXRuntimeState.ReleasePrimary(this);
+        }
 
         private void Update()
         {
@@ -141,7 +180,7 @@ namespace CrushX.LensEngine
             float h = Screen.height / uiScale;
             GUI.color = Color.white;
             GUI.Box(new Rect(18, 20, w - 36, 84), "CrushX Lens Engine v0.2 | " + (usingMock ? "MOCK TRACKING" : tracking.ProviderName));
-            GUI.Label(new Rect(35, 58, w - 55, 27), TrackingActive ? "Tracking: active" : "Tracking: unavailable (configure AR face provider)");
+            GUI.Label(new Rect(35, 58, w - 55, 27), (TrackingActive ? "Tracking: active" : "Tracking: unavailable (configure AR face provider)") + " | AR session: " + ARSession.state);
             LensManifest? selected = LensCatalog.Find(activeId);
             GUI.Box(new Rect(18, h - 140, w - 36, 123), selected.HasValue ? selected.Value.DisplayName : "No lens");
             float buttonY = h - 103;
