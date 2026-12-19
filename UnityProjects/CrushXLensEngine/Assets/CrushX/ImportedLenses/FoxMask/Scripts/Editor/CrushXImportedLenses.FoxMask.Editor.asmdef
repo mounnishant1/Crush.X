@@ -1,0 +1,17 @@
+{
+    "name": "CrushXImportedLenses.FoxMask.Editor",
+    "rootNamespace": "CrushX.ImportedLenses.Editor",
+    "references": [
+        "CrushXImportedLenses.FoxMask.Runtime",
+        "Unity.XR.ARFoundation"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
