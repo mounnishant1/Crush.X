@@ -9,7 +9,7 @@ namespace CrushX.LensEngine
         {
             if (Object.FindFirstObjectByType<LensEngineBootstrap>() == null)
                 new GameObject("CrushX Lens Engine").AddComponent<LensEngineBootstrap>();
-            if (GameObject.Find("CrushXLensReceiver") == null)
+            if (UnityEngine.Object.FindFirstObjectByType<UnityLensReceiver>(FindObjectsInactive.Include) == null)
                 new GameObject("CrushXLensReceiver").AddComponent<UnityLensReceiver>();
         }
     }

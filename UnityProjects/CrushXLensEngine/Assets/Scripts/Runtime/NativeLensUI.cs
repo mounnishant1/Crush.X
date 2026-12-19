@@ -11,7 +11,7 @@ namespace CrushX.LensEngine
         private GUIStyle header, status, button;
         private Texture2D dark;
 
-        private void Start() { engine = FindFirstObjectByType<LensEngineBootstrap>(); }
+        private void Start() { engine = LensEngineBootstrap.Active; }
 
         private void Update()
         {
