@@ -35,7 +35,7 @@ function store(now=()=>nowRef.now){
   }
  };
 }
-function fixture(){
+function fixture({beforeAudit}={}){
  nowRef.now=1900000000000;
  const events=[],models=[],consent=new Set(['alice:reels']),active=new Set(['alice','bob']);
  const db=store(),keys={hmacKey:randomBytes(32),encryptionKey:randomBytes(32)};
@@ -49,7 +49,7 @@ function fixture(){
   check:async grant=>grant
  };
  const deps={
-  store:db,permissions,audit:{record:async e=>{events.push(e);return e;}},
+  store:db,permissions,audit:{record:async e=>{if(beforeAudit)await beforeAudit(e);events.push(e);return e;}},
   consents:{check:async({subject,scope})=>consent.has(subject+':'+scope.slice(3))},
   modelProvider:{suggest:async args=>{models.push(args);
    if(deferred)await deferred;return 'Explain Reel pacing only';}},
@@ -152,4 +152,15 @@ test('completed advice becomes unreadable at expiry even without TTL cleanup',as
 });
 test('queue rejects missing atomic adapters or weak secrets',()=>{
  assert.throws(()=>createDurableAdvisoryQueue({}),/DURABLE_ADVISORY_TRUSTED_CONFIG_REQUIRED/);
+});
+
+test('failed acceptance audit does not poison a later retry',async()=>{
+ let fail=true;
+ const f=fixture({beforeAudit:async()=>{if(fail)throw Error('AUDIT_UNAVAILABLE');}});
+ await assert.rejects(f.queue.submit(args()),/AUDIT_UNAVAILABLE/);
+ assert.equal(f.db.rows.size,0);
+ fail=false;
+ const receipt=await f.queue.submit(args());
+ assert.equal(receipt.status,'queued');
+ assert.equal(f.db.rows.size,1);
 });

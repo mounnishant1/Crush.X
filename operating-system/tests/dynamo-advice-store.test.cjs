@@ -5,9 +5,10 @@ const commands={};
 for(const n of ['Get','Put','Update','Delete','Query'])
  commands[n+'Command']=class{constructor(input){this.input=input;}};
 function fakeStore(){
- const rows=new Map();
+ const rows=new Map(),sent=[];
  const failure=()=>{const e=Error('conflict');e.name='ConditionalCheckFailedException';throw e;};
  const client={send:async c=>{
+  sent.push(c);
   const a=c.input,kind=c.constructor.name;
   // The local constructors are anonymous; match the normalized inputs instead.
   if(Object.hasOwn(a,'ConditionExpression')&&a.Item){
@@ -48,7 +49,7 @@ function fakeStore(){
   }
   throw Error('Unexpected Dynamo command: '+JSON.stringify(a));
  }};
- return {store:createDynamoAdviceStore({client,tableName:'CrushX-Jobs',commands}),rows};
+ return {store:createDynamoAdviceStore({client,tableName:'CrushX-Jobs',commands}),rows,sent};
 }
 const id='00000000-0000-4000-8000-000000000001';
 const job=(x=id)=>({id:x,subject:'alice',workflow:'reels',inputHash:'a'.repeat(64),
@@ -83,4 +84,12 @@ test('queued cancellation is atomic and prevents dispatch',async()=>{
  assert.equal(await f.store.cancel({id,subject:'bob',now:1001}),false);
  assert.equal(await f.store.cancel({id,subject:'alice',now:1001}),true);
  assert.equal(await f.store.claim({now:1002,leaseMs:30000}),null);
+});
+
+test('Dynamo advice store rejects malformed job IDs before access',async()=>{
+ const f=fakeStore(),malformed='-'.repeat(36);
+ assert.equal(await f.store.get(malformed),null);
+ assert.equal(f.sent.length,0,'malformed get reached Dynamo');
+ await assert.rejects(f.store.insert(job(malformed)),/DYNAMO_ADVICE_JOB_INVALID/);
+ assert.equal(f.sent.length,0,'malformed insert reached Dynamo');
 });

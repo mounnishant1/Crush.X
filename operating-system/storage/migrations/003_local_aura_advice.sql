@@ -3,7 +3,7 @@
 -- No model/API secrets or plaintext user prompts are stored in these tables.
 BEGIN;
 CREATE TABLE IF NOT EXISTS cx_aura_advice_jobs (
- id TEXT PRIMARY KEY CHECK(id ~ '^[0-9a-f-]{36}$'),
+ id TEXT PRIMARY KEY CHECK(id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
  subject TEXT NOT NULL CHECK(length(subject) BETWEEN 1 AND 128),
  workflow TEXT NOT NULL CHECK(length(workflow) BETWEEN 1 AND 64),
  input_hash CHAR(64) NOT NULL CHECK(input_hash ~ '^[0-9a-f]{64}$'),

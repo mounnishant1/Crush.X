@@ -5,6 +5,7 @@
 // are authoritative, so duplicate workers cannot own a lease concurrently.
 const {randomUUID}=require('node:crypto');
 const QUEUE='AURA_READY_V1',pad=t=>String(t).padStart(16,'0');
+const JOB_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
  const required=['GetCommand','PutCommand','UpdateCommand','DeleteCommand','QueryCommand'];
  if(typeof client?.send!=='function'||!commands||required.some(k=>typeof commands[k]!=='function')||
@@ -16,12 +17,13 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
  const conditional=e=>e?.name==='ConditionalCheckFailedException'||e?.name==='TransactionCanceledException'&&
    Array.isArray(e.CancellationReasons)&&e.CancellationReasons.some(r=>r?.Code==='ConditionalCheckFailed');
  async function get(id){
-  if(typeof id!=='string'||!/^[-a-f0-9]{36}$/.test(id))return null;
+  if(typeof id!=='string'||!JOB_ID.test(id))return null;
   const result=await client.send(new commands.GetCommand({TableName:tableName,Key:key(id),ConsistentRead:true}));
   const item=result?.Item;
   return item?.id===id?item:null;
  }
  async function insert(job){
+  if(!job||typeof job.id!=='string'||!JOB_ID.test(job.id))throw Error('DYNAMO_ADVICE_JOB_INVALID');
   const item={...job,...key(job.id),GSI1PK:QUEUE,
    GSI1SK:dueKey(job.nextRunAt,job.id),
    dueAt:job.nextRunAt,ttl:Math.ceil(job.expiresAt/1000)};

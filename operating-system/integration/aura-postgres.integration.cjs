@@ -35,6 +35,11 @@ test('real PostgreSQL: durable encrypted AURA advice, fenced leases, cross-accou
   const raw=await db.get(one.jobId);
   assert.equal(raw.status,'queued');
   assert.equal(JSON.stringify(raw).includes(args.prompt),false);
+  await assert.rejects(pool.query('INSERT INTO cx_aura_advice_jobs '+
+   '(id,subject,workflow,input_hash,status,attempts,created_at_ms,next_run_at_ms,due_at_ms,expires_at_ms,sealed) '+
+   "VALUES($1,$2,$3,$4,'queued',0,$5,$6,$6,$7,$8)",
+   ['-'.repeat(36),raw.subject,raw.workflow,raw.inputHash,raw.createdAt,raw.nextRunAt,raw.expiresAt,raw.sealed]),
+   /cx_aura_advice_jobs_id_check/);
   const completed=await Promise.all([queue.runOne(),queue.runOne()]);
   assert.equal(completed.filter(x=>x?.status==='completed').length,1);
   assert.equal(models.length,1);

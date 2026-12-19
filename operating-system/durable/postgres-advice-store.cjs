@@ -2,7 +2,8 @@
 // PostgreSQL 16+ durable storage for encrypted AURA-X advice-only jobs.
 // Atomic lease claims are fenced by token and expiry. No public HTTP surface.
 const {randomUUID}=require('node:crypto');
-const ID=/^[-a-f0-9]{36}$/;
+const ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const validId=value=>typeof value==='string'&&ID.test(value);
 const STATUS=new Set(['completed','failed','blocked']);
 const number=x=>Number.isSafeInteger(x)&&x>=0;
 const sealed=v=>v===null||(v&&typeof v==='object'&&!Array.isArray(v)&&
@@ -25,12 +26,12 @@ function map(row){
 function createPostgresAdviceStore({pool}={}){
  if(typeof pool?.query!=='function')throw TypeError('POSTGRES_ADVICE_CONFIG_REQUIRED');
  async function get(id){
-  if(typeof id!=='string'||!ID.test(id))return null;
+  if(!validId(id))return null;
   const res=await pool.query('SELECT '+FIELDS+' FROM cx_aura_advice_jobs WHERE id=$1',[id]);
   return map(res.rows?.[0]);
  }
  async function insert(job){
-  if(!job||typeof job!=='object'||!ID.test(job.id||'')||
+  if(!job||typeof job!=='object'||!validId(job.id)||
    typeof job.subject!=='string'||!job.subject||job.subject.length>128||
    typeof job.workflow!=='string'||!job.workflow||job.workflow.length>64||
    typeof job.inputHash!=='string'||!/^[a-f0-9]{64}$/.test(job.inputHash)||
@@ -61,7 +62,7 @@ function createPostgresAdviceStore({pool}={}){
   return map(res.rows?.[0]);
  }
  async function settle({id,leaseToken,status,code=null,sealedResult=null,now}={}){
-  if(!ID.test(id||'')||typeof leaseToken!=='string'||!leaseToken||
+  if(!validId(id)||typeof leaseToken!=='string'||!leaseToken||
    !STATUS.has(status)||!number(now)||!sealed(sealedResult))
    throw Error('POSTGRES_ADVICE_SETTLE_INVALID');
   const res=await pool.query('UPDATE cx_aura_advice_jobs SET status=$3,code=$4,'+
@@ -72,7 +73,7 @@ function createPostgresAdviceStore({pool}={}){
   return res.rows?.length===1;
  }
  async function cancel({id,subject,now}={}){
-  if(!ID.test(id||'')||typeof subject!=='string'||!subject||!number(now))
+  if(!validId(id)||typeof subject!=='string'||!subject||!number(now))
    throw Error('POSTGRES_ADVICE_CANCEL_INVALID');
   const res=await pool.query("UPDATE cx_aura_advice_jobs SET status='cancelled',"+
    'finished_at_ms=$3,sealed=NULL,due_at_ms=NULL '+
@@ -80,7 +81,7 @@ function createPostgresAdviceStore({pool}={}){
   return res.rows?.length===1;
  }
  async function purge({id,subject}={}){
-  if(!ID.test(id||'')||typeof subject!=='string'||!subject)throw Error('POSTGRES_ADVICE_PURGE_INVALID');
+  if(!validId(id)||typeof subject!=='string'||!subject)throw Error('POSTGRES_ADVICE_PURGE_INVALID');
   const res=await pool.query("DELETE FROM cx_aura_advice_jobs WHERE id=$1 AND subject=$2 "+
    "AND status<>'running' RETURNING id",[id,subject]);
   return res.rows?.length===1;

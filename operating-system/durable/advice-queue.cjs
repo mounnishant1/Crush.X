@@ -7,7 +7,9 @@ const {MODULES,descriptions}=require('../features/ai-workflows.cjs');
 const ALLOWED=new Set(MODULES);
 const VALID_ID=/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const REQUEST_ID=/^[A-Za-z0-9_-]{8,128}$/;
+const JOB_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const HEX=/^[a-f0-9]{64}$/;
+const isJobId=value=>typeof value==='string'&&JOB_ID.test(value);
 function createDurableAdvisoryQueue({store,permissions,audit,consents,modelProvider,
  getRoles,isAccountActive,now=Date.now,hmacKey,encryptionKey,leaseMs=120000,
  retentionMs=86400000}={}){
@@ -20,6 +22,7 @@ function createDurableAdvisoryQueue({store,permissions,audit,consents,modelProvi
  !Number.isSafeInteger(leaseMs)||leaseMs<30000||leaseMs>300000||
  !Number.isSafeInteger(retentionMs)||retentionMs<3600000||retentionMs>7*86400000)
   throw TypeError('DURABLE_ADVISORY_TRUSTED_CONFIG_REQUIRED');
+ const pendingSubmissions=new Map();
  const digest=v=>createHmac('sha256',hmacKey).update(JSON.stringify(v)).digest('hex');
  const isId=v=>typeof v==='string'&&VALID_ID.test(v);
  const label=({subject,workflow,requestId})=>{
@@ -71,32 +74,48 @@ function createDurableAdvisoryQueue({store,permissions,audit,consents,modelProvi
    typeof context!=='string'||context.length>1000)throw Error('INVALID_ADVICE_REQUEST');
   await authorize(credential,subject);
   if(await consents.check({subject,scope:'ai:'+workflow})!==true)throw Error('AI_CONSENT_REQUIRED');
-  const id=label({subject,workflow,requestId});
-  const hash=digest({subject,workflow,prompt,context});
-  const current=await store.get(id);
-  if(current){
-   if(current.subject!==subject||current.inputHash!==hash||current.workflow!==workflow)
-    throw Error('IDEMPOTENCY_CONFLICT');
-   return receipt(current);
+  const id=label({subject,workflow,requestId}),hash=digest({subject,workflow,prompt,context});
+  const pending=pendingSubmissions.get(id);
+  if(pending){
+   if(pending.inputHash!==hash)throw Error('IDEMPOTENCY_CONFLICT');
+   return pending.promise;
   }
-  const createdAt=now();
-  const job={id,subject,workflow,inputHash:hash,status:'queued',attempts:0,createdAt,
-   nextRunAt:createdAt,expiresAt:createdAt+retentionMs,
-   sealed:encrypt(id,subject,workflow,{prompt,context})};
-  // A missing audit receipt blocks new work.
-  await audit.record({event:'advice.accepted',subject,capability:'aura:use',jobId:id});
-  const inserted=await store.insert(job);
-  if(inserted!==true){
-   const existing=await store.get(id);
-   if(!existing||existing.subject!==subject||existing.inputHash!==hash||existing.workflow!==workflow)
-    throw Error('IDEMPOTENCY_CONFLICT');
-   return receipt(existing);
+  const entry={inputHash:hash,promise:null};
+  pendingSubmissions.set(id,entry);
+  // Coordinate this process before the first store/audit await. The database
+  // unique ID remains the authority across processes; acceptance audit+insert
+  // still requires a transactional outbox for distributed exactly-once audits.
+  entry.promise=Promise.resolve().then(async()=>{
+   const current=await store.get(id);
+   if(current){
+    if(current.subject!==subject||current.inputHash!==hash||current.workflow!==workflow)
+     throw Error('IDEMPOTENCY_CONFLICT');
+    return receipt(current);
+   }
+   const createdAt=now();
+   const job={id,subject,workflow,inputHash:hash,status:'queued',attempts:0,createdAt,
+    nextRunAt:createdAt,expiresAt:createdAt+retentionMs,
+    sealed:encrypt(id,subject,workflow,{prompt,context})};
+   // A missing audit receipt blocks new work.
+   await audit.record({event:'advice.accepted',subject,capability:'aura:use',jobId:id});
+   const inserted=await store.insert(job);
+   if(inserted!==true){
+    const existing=await store.get(id);
+    if(!existing||existing.subject!==subject||existing.inputHash!==hash||existing.workflow!==workflow)
+     throw Error('IDEMPOTENCY_CONFLICT');
+    return receipt(existing);
+   }
+   return receipt(job);
+  });
+  try{return await entry.promise;}
+  finally{
+   // Failed audit/insert operations must not poison a later retry.
+   if(pendingSubmissions.get(id)===entry)pendingSubmissions.delete(id);
   }
-  return receipt(job);
  }
  async function inspect({credential,subject,jobId}={}){
   await authorize(credential,subject);
-  if(typeof jobId!=='string'||!/^[-a-f0-9]{36}$/.test(jobId))throw Error('JOB_NOT_FOUND');
+  if(!isJobId(jobId))throw Error('JOB_NOT_FOUND');
   const job=await store.get(jobId);
   if(!job||job.subject!==subject)throw Error('JOB_NOT_FOUND');
   // A previously finished suggestion must also disappear from API responses
@@ -112,6 +131,7 @@ function createDurableAdvisoryQueue({store,permissions,audit,consents,modelProvi
  }
  async function cancel({credential,subject,jobId}={}){
   await authorize(credential,subject);
+  if(!isJobId(jobId))throw Error('JOB_NOT_FOUND');
   const job=await store.get(jobId);
   if(!job||job.subject!==subject)throw Error('JOB_NOT_FOUND');
   const updated=await store.cancel({id:jobId,subject,now:now()});
@@ -121,6 +141,7 @@ function createDurableAdvisoryQueue({store,permissions,audit,consents,modelProvi
  }
  async function purge({credential,subject,jobId}={}){
   await authorize(credential,subject);
+  if(!isJobId(jobId))throw Error('JOB_NOT_FOUND');
   const job=await store.get(jobId);
   if(!job||job.subject!==subject)throw Error('JOB_NOT_FOUND');
   if(job.status==='running')throw Error('TASK_RUNNING');
