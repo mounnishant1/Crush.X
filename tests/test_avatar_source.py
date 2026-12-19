@@ -255,6 +255,38 @@ class AvatarUnitySourceTests(unittest.TestCase):
             self.assertFalse(tree.root_node.has_error, f'C# syntax error in {path}')
 
 
+class AvatarManifestTests(unittest.TestCase):
+    """The SHA-256 manifest in docs/AVATAR-SYSTEM.md must match the source
+    deliverables it lists. Test files are excluded so editing this test cannot
+    create a self-referential hash loop."""
+    SOURCE_FILES = {
+        'AvatarArPlacement.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarArPlacement.cs',
+        'AvatarBridgeReceiver.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarBridgeReceiver.cs',
+        'AvatarCustomizer.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarCustomizer.cs',
+        'AvatarDefinition.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarDefinition.cs',
+        'AvatarExpressionDriver.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarExpressionDriver.cs',
+        'AvatarIK.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarIK.cs',
+        'AvatarProceduralMotion.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarProceduralMotion.cs',
+        'AvatarRig.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarRig.cs',
+        'AvatarSoftBody.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarSoftBody.cs',
+        'AvatarStudioController.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarStudioController.cs',
+        'AvatarVoiceLipSync.cs': 'UnityProjects/CrushXLensEngine/Assets/Scripts/Avatar/AvatarVoiceLipSync.cs',
+        'avatar-core.js': 'avatar-core.js',
+        'avatar-studio.css': 'avatar-studio.css',
+        'avatar-studio.js': 'avatar-studio.js',
+        'user-features.cjs': 'operating-system/features/user-features.cjs',
+    }
+
+    def test_manifest_hashes_match_source_deliverables(self):
+        import hashlib
+        doc = repo_file('docs/AVATAR-SYSTEM.md')
+        listed = {name: h for h, name in re.findall(r'([0-9a-f]{64})  (\S+)', doc)}
+        for name, path in self.SOURCE_FILES.items():
+            self.assertIn(name, listed, f'manifest missing {name}')
+            digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+            self.assertEqual(listed[name], digest, f'manifest hash stale for {name}')
+
+
 class AvatarFrontendWiringTests(unittest.TestCase):
     def test_index_loads_avatar_modules_after_app_modules(self):
         html = repo_file('index.html')

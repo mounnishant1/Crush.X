@@ -1056,6 +1056,7 @@
   /* Render mesh into a 2D context. background=null → transparent (sticker). */
   function renderAvatarMesh(ctx, mesh, options) {
     const opts = options || {};
+    const started = nowMs();
     const width = ctx.canvas.width, height = ctx.canvas.height;
     const camera = defaultCamera(width, height, opts);
     const light = [0.45, 0.75, 0.5];
@@ -1126,8 +1127,19 @@
       ctx.fill();
     }
     ctx.restore();
-    return { triangles: tris.length, camera };
+    lastRenderMs = nowMs() - started;
+    return { triangles: tris.length, camera, elapsedMs: lastRenderMs };
   }
+
+  let lastRenderMs = 0;
+  function nowMs() {
+    try {
+      if (typeof performance !== 'undefined' && performance.now) return performance.now();
+    } catch { /* fall through */ }
+    const parts = process.hrtime();
+    return parts[0] * 1e3 + parts[1] / 1e6;
+  }
+  function lastRenderTimeMs() { return lastRenderMs; }
 
   /* ------------------------------------------------------------------ *
    * Undo / redo history (bounded, snapshot based)
@@ -1533,6 +1545,7 @@
     applyExpression,
     recomputeNormals,
     renderAvatarMesh,
+    lastRenderTimeMs,
     projectPoint,
     defaultCamera,
     QUALITY_PROFILES,
