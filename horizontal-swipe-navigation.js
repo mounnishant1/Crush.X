@@ -229,7 +229,7 @@
   function syncCamera() {
     const active=inCamera();
     root.document.body.classList.toggle('cx-camera-route',active);
-    if (!active) {if (stream) stopCamera();else clearPhoto();return;}
+    if (!active) {stopCamera();return;}
     root.document.querySelector('[data-cx-camera-back]')?.addEventListener('click',()=>navigate('home'));
     root.document.querySelector('[data-cx-camera-retry]')?.addEventListener('click',()=>void activateCamera());
     root.document.querySelector('[data-cx-camera-flip]')?.addEventListener('click',

@@ -14,12 +14,20 @@ const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   const page=await context.newPage(),errors=[],writes=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
-    window.__cameraRequests=0;
-    window.AmazonCognitoIdentity={CognitoUserPool:class {getCurrentUser(){return null;}}};
-    Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{
-      window.__cameraRequests++;
-      throw new DOMException('Denied by test harness','NotAllowedError');
-    }}});
+   window.__cameraRequests=0;
+   window.__pendingCamera=[];
+   window.__deferCamera=false;
+   window.AmazonCognitoIdentity={CognitoUserPool:class {getCurrentUser(){return null;}}};
+   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{
+    window.__cameraRequests++;
+    if(window.__deferCamera){
+     const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
+     canvas.getContext('2d').fillRect(0,0,16,16);
+     const stream=canvas.captureStream(5),track=stream.getTracks()[0];
+     return new Promise(resolve=>window.__pendingCamera.push({stream,track,resolve:()=>resolve(stream)}));
+    }
+    throw new DOMException('Denied by test harness','NotAllowedError');
+   }}});
   });
   await page.route('**/*',r=>{
    const req=r.request(),url=req.url();
@@ -122,6 +130,49 @@ const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   assert.equal(await page.evaluate(()=>getState().reels.find(r=>r.id==='swipe_control_6').saved),true);
   // Shop is not connected to this demo. Do not add a misleading fake merchant.
   assert.equal(await page.locator('[data-cx-real-shop-checkout]').count(),0);
+
+  // Leaving Camera invalidates pending permission work even before a stream exists.
+  // Re-entry must not allow the old request to attach without a new user action.
+  await page.evaluate(()=>{
+   window.__deferCamera=true;
+   window.__pendingCamera.length=0;
+   navigate('camera');
+   window.__lifecycleResult='pending';
+   CrushXSwipeCamera.activate().then(result=>{window.__lifecycleResult=String(result);});
+  });
+  await page.waitForFunction(()=>window.__pendingCamera.length===1);
+  await page.evaluate(()=>{navigate('home');navigate('camera');});
+  await page.evaluate(()=>window.__pendingCamera[0].resolve());
+  await page.waitForFunction(()=>window.__lifecycleResult!=='pending');
+  const stale=await page.evaluate(()=>{
+   const pending=window.__pendingCamera[0],video=document.querySelector('[data-cx-camera-video]');
+   return {result:window.__lifecycleResult,trackState:pending.track.readyState,
+    attached:video.srcObject===pending.stream};
+  });
+  assert.equal(stale.result,'false','stale request activated after leave/re-entry');
+  assert.equal(stale.trackState,'ended','stale camera track was not stopped');
+  assert.equal(stale.attached,false,'stale camera stream attached to preview');
+  assert.equal(await page.locator('[data-cx-camera-shutter]').isDisabled(),true);
+
+  // Control: a fresh request made while remaining in Camera still works and stops on exit.
+  await page.evaluate(()=>{
+   window.__lifecycleResult='pending';
+   CrushXSwipeCamera.activate().then(result=>{window.__lifecycleResult=String(result);});
+  });
+  await page.waitForFunction(()=>window.__pendingCamera.length===2);
+  await page.evaluate(()=>window.__pendingCamera[1].resolve());
+  await page.waitForFunction(()=>window.__lifecycleResult==='true');
+  const active=await page.evaluate(()=>{
+   const pending=window.__pendingCamera[1],video=document.querySelector('[data-cx-camera-video]');
+   return {trackState:pending.track.readyState,attached:video.srcObject===pending.stream};
+  });
+  assert.equal(active.trackState,'live');
+  assert.equal(active.attached,true,'fresh in-camera request did not attach');
+  assert.equal(await page.locator('[data-cx-camera-shutter]').isEnabled(),true);
+  await page.evaluate(()=>{navigate('home');window.__deferCamera=false;});
+  assert.equal(await page.evaluate(()=>window.__pendingCamera[1].track.readyState),'ended',
+   'active camera track was not stopped on exit');
+
   assert.deepEqual(writes,[],'No mock action may charge, upload or write to an external server');
   assert.deepEqual(errors,[],'No page JavaScript exceptions');
   console.log('PASS: Home left Camera; Camera right Home; reversible horizontal tabs; swipe ownership; 6 Reel action rails');
