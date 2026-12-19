@@ -13,7 +13,7 @@ namespace CrushX.LensEngine.Editor
 {
     public static class CrushXNativeARSceneTools
     {
-        private const string ScenePath = "Assets/Scenes/CrushXNativeAR.unity";
+        private const string ScenePath = "Assets/SCENES/CrushXNativeAR.unity";
         private const string DepthShaderPath = "Assets/Shaders/CrushXFaceDepth.shader";
         private const string DepthMaterialPath = "Assets/Materials/CrushXFaceDepth.mat";
         private const string FacePrefabPath = "Assets/Prefabs/CrushXARFace.prefab";

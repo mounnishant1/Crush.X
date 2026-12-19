@@ -164,8 +164,12 @@ class UnitySourceTests(unittest.TestCase):
             code=source(f'Editor/{name}.cs')
             self.assertIn('Assets/SCENES',code)
             self.assertNotIn('Assets/Scenes',code)
-            self.assertIn('EditorBuildSettings.scenes)',code)
-            self.assertIn('scenes.Exists',code)
+            # Transactional generation: tools delegate saving and build-scene merging.
+            self.assertIn('CrushXSceneGenerationSupport.GenerateScene(',code)
+        support=source('Editor/CrushXSceneGenerationSupport.cs')
+        self.assertIn('EditorBuildSettings.scenes = MergeBuildScenes(EditorBuildSettings.scenes, scenePath);',support)
+        self.assertIn('if (seen.Add(normalizedGeneratedPath))',support)
+        self.assertIn('result.Add(new EditorBuildSettingsScene(path, item.enabled));',support)
 
     def test_android_and_direct_dependency_configuration(self):
         manifest=json.loads((PROJECT/'Packages/manifest.json').read_text())['dependencies']

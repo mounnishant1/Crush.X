@@ -7,7 +7,7 @@ namespace CrushX.LensEngine.Editor
 {
     public static class CrushXSceneTools
     {
-        private const string ScenePath = "Assets/Scenes/CrushXMockDemo.unity";
+        private const string ScenePath = "Assets/SCENES/CrushXMockDemo.unity";
 
         [MenuItem("CrushX/Lens Engine/Create Mock Demo Scene")]
         public static void CreateMockDemoScene()
