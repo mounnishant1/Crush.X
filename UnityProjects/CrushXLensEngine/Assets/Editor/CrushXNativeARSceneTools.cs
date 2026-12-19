@@ -116,6 +116,16 @@ namespace CrushX.LensEngine.Editor
             var ui = new GameObject("CrushX Native Lens UI");
             SceneManager.MoveGameObjectToScene(ui, scene);
             ui.AddComponent<NativeLensUI>();
+            GameObject foxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CrushX/ImportedLenses/FoxMask/FoxMask_AR.prefab");
+            if (foxPrefab != null)
+            {
+                var bridge = new GameObject("CrushX_LensBridge");
+                SceneManager.MoveGameObjectToScene(bridge, scene);
+                var foxLens = bridge.AddComponent<CrushX.ImportedLenses.FoxMaskARLens>();
+                foxLens.faceManager = faceManager;
+                foxLens.foxMaskPrefab = foxPrefab;
+                foxLens.enabledOnStart = false;
+            }
             return IsValidNativeScene(scene);
         }
 
