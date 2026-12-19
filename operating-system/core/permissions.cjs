@@ -14,6 +14,7 @@ const POLICY=Object.freeze({
  'message:draft':'self',
  'camera:preflight':'self',
  'call:preflight':'self',
+ 'avatar:preset':'self',
  'aura:use':'self',
  'media:analyze':'self',
  'feed:personalize':'self'

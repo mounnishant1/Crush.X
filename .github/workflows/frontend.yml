@@ -12,6 +12,9 @@ on:
       - 'publishing-status.js'
       - 'publishing-status.css'
       - 'app-ai-workflows.js'
+      - 'avatar-core.js'
+      - 'avatar-studio.js'
+      - 'avatar-studio.css'
       - 'aura-x-assistant.js'
       - 'aura-remote-client.js'
       - 'aura-remote-ui.js'
@@ -126,6 +129,11 @@ jobs:
           node --test tests/aura-x-policy.test.cjs
           node --check aura-owner-coding.cjs
           node --check app-ai-workflows.js
+          node --check avatar-core.js
+          node --check avatar-studio.js
+          node --test tests/avatar-core.test.cjs
+          node --test tests/avatar-studio.test.cjs
+          node --test operating-system/tests/avatar-presets.test.cjs
           node --check aura-remote-client.js
           node --check aura-remote-ui.js
           node --test tests/aura-remote-client.test.cjs

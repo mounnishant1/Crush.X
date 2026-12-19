@@ -75,6 +75,7 @@
   let focusReturn = null, previousOverflow = '';
   let draftTimer = 0, saveTimer = 0;
   let recording = null;
+  let qualityName = 'balanced';
   const EXPRESSIONS = Object.freeze(Object.keys(core.EXPRESSION_PRESETS));
   const MOODS = Object.freeze([...new Set(Object.values(core.MOOD_EXPRESSION))]);
 
@@ -109,7 +110,8 @@
   /* ---------------- mesh + render ---------------- */
   function rebuild(commit) {
     try {
-      mesh = core.createRenderableAvatar(avatar, avatar.expression && avatar.expression.weights);
+      const detail = core.qualityProfile(qualityName).detail;
+      mesh = core.createRenderableAvatar(avatar, avatar.expression && avatar.expression.weights, { detail });
       if (commit) {
         history.commit(avatar);
         updateUndoRedo();
@@ -123,7 +125,7 @@
   }
   function draw() {
     if (!ctx || !mesh) return;
-    const dpr = Math.min(root.devicePixelRatio || 1, 2);
+    const dpr = core.clampPixelRatio(root.devicePixelRatio || 1, qualityName);
     const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
@@ -393,6 +395,26 @@
         file.value = '';
       });
       panel.append(importLabel, file);
+
+      const qualityLabel = node('label', 'cx-avatar-control-label', 'Render quality');
+      const qualityRow = node('div', 'cx-avatar-actions');
+      core.QUALITY_ORDER.forEach(name => {
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.className = 'cx-avatar-chip';
+        button.textContent = name;
+        button.setAttribute('aria-pressed', String(name === qualityName));
+        button.addEventListener('click', () => {
+          qualityName = name;
+          qualityRow.querySelectorAll('.cx-avatar-chip').forEach(b =>
+            b.setAttribute('aria-pressed', String(b.textContent === name)));
+          rebuild(false);
+          setStatus('ready', 'Quality set to ' + name + ' (max pixel ratio ' +
+            core.qualityProfile(name).maxPixelRatio + ').');
+        });
+        qualityRow.append(button);
+      });
+      panel.append(qualityLabel, qualityRow);
 
       const videoRow = node('div', 'cx-avatar-actions');
       const record = doc.createElement('button');

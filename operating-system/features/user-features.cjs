@@ -15,6 +15,13 @@ const editorArgs=x=>exactKeys(x,['kind','draftId','operations'])&&KINDS.has(x.ki
   exactKeys(op,['type','value'])&&['text','filter','crop','trim','sticker'].includes(op.type)&&text(op.value,320));
 const messageArgs=x=>exactKeys(x,['recipientId','draftId','text'])&&draftId(x.recipientId)&&
  (!Object.hasOwn(x,'draftId')||draftId(x.draftId))&&text(x.text,4000);
+// Avatar presets store a validated definition JSON blob plus a bounded display
+// name. The 4096-char definition cap matches the task engine payload limit and
+// leaves ~4x headroom over a full avatar JSON (~900 chars). Never accepts
+// biometric samples, face images or tracking frames.
+const avatarPresetArgs=x=>!!(exactKeys(x,['presetName','definition'])&&
+ typeof x.presetName==='string'&&x.presetName.trim().length>=1&&x.presetName.trim().length<=40&&
+ typeof x.definition==='string'&&x.definition.length>=2&&x.definition.length<=4096);
 const empty=x=>exactKeys(x,[])&&Object.keys(x).length===0;
 function assertSaved(reply){
  if(!reply||reply.saved!==true||!draftId(reply.draftId))throw Error('DRAFT_NOT_ACKNOWLEDGED');
@@ -45,6 +52,9 @@ function registerUserFeatures({tasks,aura,adapters={}}={}){
  bind('content.save-draft','content.save-draft','content:draft',adapters.saveContentDraft,contentArgs,
   (reply,req)=>({...assertSaved(reply),kind:req.kind}));
  bind('messages.save-draft','messages.save-draft','message:draft',adapters.saveMessageDraft,messageArgs,assertSaved);
+ bind('avatar.save-preset','avatar.save-preset','avatar:preset',adapters.saveAvatarPreset,avatarPresetArgs,
+  (reply,req)=>{if(!reply||reply.saved!==true||!draftId(reply.presetId))throw Error('PRESET_NOT_ACKNOWLEDGED');
+   return {saved:true,presetId:reply.presetId,applied:false,presetName:req.presetName.trim().slice(0,40)};});
  return Object.freeze({configured:Object.freeze(configured)});
 }
-module.exports=Object.freeze({registerUserFeatures,contentArgs,editorArgs,messageArgs,assertSaved,assertPreflight});
+module.exports=Object.freeze({registerUserFeatures,contentArgs,editorArgs,messageArgs,avatarPresetArgs,assertSaved,assertPreflight});

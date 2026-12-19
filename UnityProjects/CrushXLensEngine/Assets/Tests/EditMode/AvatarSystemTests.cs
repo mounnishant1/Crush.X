@@ -489,6 +489,213 @@ namespace CrushX.LensEngine.Tests
         }
     }
 
+    public sealed class AvatarSoftBodyTests
+    {
+        [Test]
+        public void ChainPreservesSegmentLengthsUnderGravity()
+        {
+            var rest = new List<Vector3>
+            {
+                Vector3.zero, Vector3.down * .05f, Vector3.down * .10f, Vector3.down * .15f
+            };
+            var chain = new AvatarSoftBodyChain(rest);
+            for (int i = 0; i < 120; i++)
+            {
+                chain.Step(new Vector3(0f, -9.81f, 0f), 1f / 60f);
+                chain.Constrain(4);
+            }
+            Assert.IsTrue(chain.AllFinite(), "simulation must stay finite");
+            for (int i = 0; i < chain.SegmentLengths.Length; i++)
+            {
+                float distance = Vector3.Distance(chain.Positions[i], chain.Positions[i + 1]);
+                Assert.AreEqual(chain.SegmentLengths[i], distance, .01f,
+                    "segment " + i + " must keep its rest length");
+            }
+        }
+
+        [Test]
+        public void PinnedRootFollowsAndStrandSwings()
+        {
+            var rest = new List<Vector3> { Vector3.zero, Vector3.down * .05f, Vector3.down * .10f };
+            var chain = new AvatarSoftBodyChain(rest);
+            chain.Pin(0, Vector3.right);
+            for (int i = 0; i < 60; i++)
+            {
+                chain.Step(new Vector3(0f, -9.81f, 0f), 1f / 60f);
+                chain.Constrain(3);
+            }
+            Assert.AreEqual(Vector3.right, chain.Positions[0], 1e-5f, "root must stay pinned");
+            Assert.Greater(chain.Positions[2].y, -0.11f, "tip must swing, not teleport");
+            Assert.IsTrue(chain.AllFinite());
+        }
+
+        [Test]
+        public void ChainRejectsDegenerateConstructionAndResetsSafely()
+        {
+            Assert.Throws<System.ArgumentException>(() => new AvatarSoftBodyChain(new List<Vector3> { Vector3.zero }));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                new AvatarSoftBodyChain(new List<Vector3> { Vector3.zero, Vector3.one }, 5));
+            var chain = new AvatarSoftBodyChain(new List<Vector3> { Vector3.zero, Vector3.down * .05f });
+            chain.Reset(new List<Vector3> { Vector3.zero, Vector3.up, Vector3.one }); // length mismatch ignored
+            Assert.AreEqual(Vector3.zero, chain.Positions[0]);
+            Assert.AreEqual(Vector3.down * .05f, chain.Positions[1]);
+            chain.Reset(new List<Vector3> { Vector3.zero, Vector3.up });
+            Assert.AreEqual(Vector3.up, chain.Positions[1]);
+        }
+
+        [Test]
+        public void GovernorDegradesAndRecoversOneTierAtATime()
+        {
+            var governor = new SoftBodyFrameGovernor();
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Full, governor.Current);
+            Assert.AreEqual(60, governor.StepsPerSecond);
+
+            // Brief spike does not degrade.
+            for (int i = 0; i < 5; i++) governor.Observe(40f);
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Full, governor.Current);
+
+            // Sustained overload drops Full -> Reduced after 0.75 s of credit.
+            for (int i = 0; i < 25; i++) governor.Observe(40f);
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Reduced, governor.Current);
+            Assert.Less(governor.StepsPerSecond, 60);
+
+            // Continued overload drops Reduced -> Paused.
+            for (int i = 0; i < 25; i++) governor.Observe(40f);
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Paused, governor.Current);
+            Assert.AreEqual(0, governor.StepsPerSecond);
+
+            // Sustained fast frames recover one tier per 0.75 s of credit.
+            for (int i = 0; i < 100; i++) governor.Observe(8f);
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Reduced, governor.Current);
+            for (int i = 0; i < 100; i++) governor.Observe(8f);
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Full, governor.Current);
+
+            // Explicit reset works from any tier.
+            for (int i = 0; i < 60; i++) governor.Observe(40f);
+            Assert.AreNotEqual(SoftBodyFrameGovernor.Tier.Full, governor.Current);
+            governor.Reset();
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Full, governor.Current);
+        }
+
+        [Test]
+        public void GovernorStepAccumulatorRespectsTierInterval()
+        {
+            var governor = new SoftBodyFrameGovernor(fullSteps: 60, reducedSteps: 20);
+            float accumulator = 0f;
+            int steps = 0;
+            for (int i = 0; i < 60; i++) if (governor.ShouldStep(1f / 60f, ref accumulator)) steps++;
+            Assert.That(steps, Is.InRange(55, 60), "full tier should step nearly every frame");
+            // Sustained 40 ms frames for >0.75 s reach the Reduced tier.
+            for (int i = 0; i < 25; i++) governor.Observe(40f);
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Reduced, governor.Current);
+            steps = 0;
+            for (int i = 0; i < 60; i++) if (governor.ShouldStep(1f / 60f, ref accumulator)) steps++;
+            Assert.That(steps, Is.InRange(10, 25), "reduced tier steps at ~20 Hz");
+        }
+
+        [Test]
+        public void NonFiniteObservationsAreIgnored()
+        {
+            var governor = new SoftBodyFrameGovernor();
+            governor.Observe(float.NaN);
+            governor.Observe(float.PositiveInfinity);
+            governor.Observe(-5f);
+            Assert.AreEqual(SoftBodyFrameGovernor.Tier.Full, governor.Current);
+        }
+    }
+
+    public sealed class AvatarVoiceLipSyncTests
+    {
+        private sealed class FakeProvider : IVisemeProvider
+        {
+            public string ProviderName { get { return "fake"; } }
+            public bool IsAvailable { get; set; } = true;
+            public float Jaw;
+            public float Confidence = 1f;
+            public bool Signal = true;
+            public bool TryGetJawOpen(out float jawOpen, out float confidence)
+            {
+                jawOpen = Jaw;
+                confidence = Confidence;
+                return Signal;
+            }
+        }
+
+        [Test]
+        public void UnavailableProviderNeverProducesSignal()
+        {
+            var provider = new UnavailableVisemeProvider();
+            Assert.IsFalse(provider.IsAvailable);
+            Assert.IsFalse(provider.TryGetJawOpen(out float jaw, out float confidence));
+            Assert.AreEqual(0f, jaw);
+            Assert.AreEqual(0f, confidence);
+        }
+
+        [Test]
+        public void LipSyncComponentStartsUnavailableAndNeutral()
+        {
+            var host = new GameObject("LipSyncTest");
+            try
+            {
+                var lipSync = host.AddComponent<AvatarVoiceLipSync>();
+                Assert.AreEqual(LipSyncState.Unavailable, lipSync.State);
+                Assert.AreEqual(0f, lipSync.CurrentJawOpen);
+                Assert.AreEqual("none", lipSync.ProviderName);
+                lipSync.SetProvider(new UnavailableVisemeProvider());
+                Assert.AreEqual(LipSyncState.Unavailable, lipSync.State);
+                Assert.AreEqual("unconfigured", lipSync.ProviderName);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void MicrophoneProviderReportsUnavailableWithoutClip()
+        {
+            var provider = new MicrophoneAmplitudeVisemeProvider(() => null, () => 0);
+            Assert.IsFalse(provider.IsAvailable);
+            Assert.IsFalse(provider.TryGetJawOpen(out _, out _));
+        }
+
+        [Test]
+        public void MicrophoneProviderRejectsInsufficientHistoryAndOutOfRangePositions()
+        {
+            var clip = AudioClip.Create("test", 1024, 1, 44100, false);
+            try
+            {
+                var provider = new MicrophoneAmplitudeVisemeProvider(() => clip, () => 100, 256);
+                // Microphone.IsRecording is false in EditMode: unavailable path.
+                Assert.IsFalse(provider.IsAvailable);
+                Assert.IsFalse(provider.TryGetJawOpen(out _, out _));
+
+                var withRecording = new MicrophoneAmplitudeVisemeProvider(
+                    () => clip, () => 999999, 256);
+                Assert.IsFalse(withRecording.TryGetJawOpen(out _, out _),
+                    "position beyond clip length must be rejected");
+            }
+            finally { Object.DestroyImmediate(clip); }
+        }
+
+        [Test]
+        public void ConfidenceGateRejectsWeakSignals()
+        {
+            var provider = new FakeProvider { Jaw = .9f, Confidence = .1f };
+            // Component contract: MinimumConfidence defaults above .1, so this
+            // provider would not drive the jaw; assert the gate value directly.
+            var host = new GameObject("LipSyncGate");
+            try
+            {
+                var lipSync = host.AddComponent<AvatarVoiceLipSync>();
+                Assert.Greater(lipSync.MinimumConfidence, .1f);
+                lipSync.SetProvider(provider);
+                Assert.AreEqual(LipSyncState.Unavailable, lipSync.State);
+                provider.IsAvailable = false;
+                lipSync.SetProvider(provider);
+                Assert.AreEqual(LipSyncState.Unavailable, lipSync.State);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+    }
+
     public sealed class AvatarBridgeTests
     {
         [Test]

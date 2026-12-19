@@ -542,8 +542,10 @@
   }
 
   /* Build the complete avatar mesh from its definition. */
-  function buildAvatarMesh(avatarInput) {
+  function buildAvatarMesh(avatarInput, options) {
     const avatar = sanitizeAvatar(avatarInput);
+    const detail = clamp(num(options && options.detail, 1), 0.4, 1.6);
+    const seg = base => Math.max(6, Math.round(base * detail));
     const builder = createMeshBuilder();
     const skin = hexToRgb(avatar.skin.tone);
     const hair = hexToRgb(avatar.hair.color);
@@ -568,7 +570,7 @@
     builder.beginPart('head');
     const headDeform = makeHeadDeform(avatar);
     addSphere(builder, {
-      center: [0, headY, 0], radius: headR, segments: 20, rings: 14, color: skin,
+      center: [0, headY, 0], radius: headR, segments: seg(20), rings: seg(14), color: skin,
       deform: (p, u) => {
         // Deform in head-local space around canonical center, then recenter.
         const local = { x: p.x, y: p.y - headY + 1.62, z: p.z };
@@ -601,11 +603,11 @@
     const eyeZ = 0.235;
     for (const side of [-1, 1]) {
       addSphere(builder, {
-        center: [side * eyeSep, eyeY, eyeZ], radius: eyeR, segments: 12, rings: 8, color: eyeWhite
+        center: [side * eyeSep, eyeY, eyeZ], radius: eyeR, segments: seg(12), rings: seg(8), color: eyeWhite
       });
       addSphere(builder, {
         center: [side * eyeSep, eyeY, eyeZ + eyeR * 0.72], radius: eyeR * 0.5,
-        scale: [1, 1, 0.45], segments: 10, rings: 6, color: iris
+        scale: [1, 1, 0.45], segments: seg(10), rings: seg(6), color: iris
       });
     }
     builder.endPart();
@@ -651,7 +653,7 @@
       };
       addSphere(builder, {
         center: [0, headY, -0.01], radius: headR, scale: [volume, volume, volume],
-        segments: 18, rings: 12, color: hair, keep: keepCap,
+        segments: seg(18), rings: seg(12), color: hair, keep: keepCap,
         deform: (p) => {
           const ny = (p.y - headY) / headR;
           // Hair sits slightly proud of the skull, more at the back.
@@ -715,7 +717,7 @@
     const torsoColor = isDress ? top : top;
 
     builder.beginPart('neck');
-    addLimb(builder, [0, shoulderY + 0.02, 0.01], [0, headY - 0.26, 0], 0.070, 0.082, skin, 10);
+    addLimb(builder, [0, shoulderY + 0.02, 0.01], [0, headY - 0.26, 0], 0.070, 0.082, skin, seg(10));
     builder.endPart();
 
     builder.beginPart('torso');
@@ -726,7 +728,7 @@
         [chestY, chestR, chestR * 0.64],
         [shoulderY, shoulderR, shoulderR * 0.55]
       ],
-      segments: 14, color: torsoColor
+      segments: seg(14), color: torsoColor
     });
     builder.endPart();
 
@@ -1029,6 +1031,26 @@
       targetY: num(opts.targetY, 0.95),
       zoom
     };
+  }
+
+  /* Rendering quality profiles. Each profile bounds the pixel ratio used for
+   * the canvas backing store so low-end devices render fewer fragments while
+   * ultra keeps full retina detail. Detail scales sphere tessellation. */
+  const QUALITY_PROFILES = Object.freeze({
+    low: { maxPixelRatio: 1, detail: 0.6 },
+    balanced: { maxPixelRatio: 1.5, detail: 0.8 },
+    high: { maxPixelRatio: 2, detail: 1 },
+    ultra: { maxPixelRatio: 3, detail: 1.35 }
+  });
+  const QUALITY_ORDER = Object.freeze(['low', 'balanced', 'high', 'ultra']);
+
+  function qualityProfile(name) {
+    return QUALITY_PROFILES[name] || QUALITY_PROFILES.balanced;
+  }
+
+  function clampPixelRatio(ratio, profileName) {
+    const max = qualityProfile(profileName).maxPixelRatio;
+    return Math.max(1, Math.min(num(ratio, 1), max));
   }
 
   /* Render mesh into a 2D context. background=null → transparent (sticker). */
@@ -1488,8 +1510,8 @@
   }
 
   /* Rebuild + finalize pipeline used by UI and tests. */
-  function createRenderableAvatar(avatarInput, weights) {
-    const mesh = finalizeMeshParts(buildAvatarMesh(avatarInput));
+  function createRenderableAvatar(avatarInput, weights, options) {
+    const mesh = finalizeMeshParts(buildAvatarMesh(avatarInput, options));
     applyExpression(mesh, weights || (avatarInput && avatarInput.expression && avatarInput.expression.weights) || {});
     return mesh;
   }
@@ -1513,6 +1535,10 @@
     renderAvatarMesh,
     projectPoint,
     defaultCamera,
+    QUALITY_PROFILES,
+    QUALITY_ORDER,
+    qualityProfile,
+    clampPixelRatio,
     createHistory,
     storageKeys,
     memoryStorage,

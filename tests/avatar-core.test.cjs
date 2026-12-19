@@ -289,6 +289,27 @@ test('render pipeline produces camera projection without DOM', () => {
   assert.equal(fills2.length, 0, 'transparent sticker mode must not paint a background');
 });
 
+test('quality profiles bound pixel ratio and scale mesh detail', () => {
+  assert.deepEqual(core.QUALITY_ORDER, ['low', 'balanced', 'high', 'ultra']);
+  assert.equal(core.qualityProfile('low').maxPixelRatio, 1);
+  assert.equal(core.qualityProfile('ultra').maxPixelRatio, 3);
+  assert.equal(core.qualityProfile('unknown-profile').maxPixelRatio, 1.5, 'falls back to balanced');
+  // Device pixel ratios are clamped per profile (never below 1).
+  assert.equal(core.clampPixelRatio(3, 'low'), 1);
+  assert.equal(core.clampPixelRatio(3, 'balanced'), 1.5);
+  assert.equal(core.clampPixelRatio(0.5, 'ultra'), 1);
+  assert.equal(core.clampPixelRatio(Number.NaN, 'high'), 1, 'non-finite ratio falls back to the safe minimum');
+
+  const avatar = core.defaultAvatar();
+  const low = core.createRenderableAvatar(avatar, {}, { detail: core.qualityProfile('low').detail });
+  const ultra = core.createRenderableAvatar(avatar, {}, { detail: core.qualityProfile('ultra').detail });
+  assert.ok(ultra.triangleCount > low.triangleCount, 'ultra must tessellate more: ' + low.triangleCount + ' -> ' + ultra.triangleCount);
+  // Detail changes must not break GLB export validation.
+  const info = core.describeGLB(core.buildGLB(low, avatar));
+  assert.equal(info.ok, true, JSON.stringify(info.errors));
+  assert.equal(info.stats.vertexCount, low.vertexCount);
+});
+
 test('projection is deterministic and depth-aware', () => {
   const cam = core.defaultCamera(200, 200, { yaw: 0, pitch: 0, zoom: 1 });
   const a = core.projectPoint(0.1, 1.6, 0, cam);

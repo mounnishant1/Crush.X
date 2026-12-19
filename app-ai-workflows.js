@@ -30,7 +30,7 @@
   ['wallet','Wallet','Review gifts, ledger integrity, payment confirmations and dispute handling.'],
   ['offline','Offline nearby','Check QR pairing, device identity, encryption, reconnect and network transitions.'],
   ['music','Music','Review license eligibility, attribution, saved tracks, waveform and export sync.'],
-  ['avatar','Avatar','Check facial rig, pose transitions, flip controls, animation and privacy.'],
+  ['avatar','Avatar','Check facial rig, pose transitions, flip controls, animation and privacy. Open Avatar Studio from the profile screen to verify the 3D preview, expression presets, exports and that previews are labeled as manual (not face tracking).'],
   ['account','Account','Review login, Google/Cognito session, MFA and account switching.'],
   ['search','Search','Check query results, relevance, filters, history and profile/reel deep links.'],
   ['owner','Owner controls','Review audit receipts, deployment approval, system health and rollback gates.']

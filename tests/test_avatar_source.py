@@ -28,7 +28,8 @@ class AvatarUnitySourceTests(unittest.TestCase):
         expected = {
             'AvatarDefinition.cs', 'AvatarRig.cs', 'AvatarExpressionDriver.cs',
             'AvatarStudioController.cs', 'AvatarCustomizer.cs',
-            'AvatarBridgeReceiver.cs', 'AvatarProceduralMotion.cs', 'AvatarIK.cs'
+            'AvatarBridgeReceiver.cs', 'AvatarProceduralMotion.cs', 'AvatarIK.cs',
+            'AvatarSoftBody.cs', 'AvatarVoiceLipSync.cs'
         }
         present = {p.name for p in AVATAR.glob('*.cs')}
         self.assertEqual(expected, present)
@@ -161,6 +162,43 @@ class AvatarUnitySourceTests(unittest.TestCase):
             'Mathf.Clamp(cosAngle, -1f, 1f)',
         ]:
             self.assertIn(needle, code)
+
+    def test_softbody_physics_degrades_instead_of_dropping_frames(self):
+        code = source('AvatarSoftBody.cs')
+        for needle in [
+            'class AvatarSoftBodyChain', 'public void Step(Vector3 gravity, float dt)',
+            'public void Constrain', 'AllFinite',
+            'class SoftBodyFrameGovernor', 'enum Tier { Full, Reduced, Paused }',
+            'slowSeconds >= .75f', 'Tier.Reduced : Tier.Paused',
+            'ShouldStep', 'AvatarSoftBodyDriver',
+        ]:
+            self.assertIn(needle, code)
+        # Governor never claims a frame rate; it changes simulation rate only.
+        self.assertNotIn('Application.targetFrameRate', code)
+
+    def test_voice_lip_sync_requires_a_real_provider_and_decays_to_neutral(self):
+        code = source('AvatarVoiceLipSync.cs')
+        for needle in [
+            'interface IVisemeProvider', 'enum LipSyncState { Unavailable, Listening, Speaking }',
+            'class AvatarVoiceLipSync', 'MinimumConfidence',
+            'class MicrophoneAmplitudeVisemeProvider', 'Microphone.IsRecording',
+            'class UnavailableVisemeProvider', 'IsAvailable { get { return false; } }',
+            'LipSyncState.Unavailable',
+        ]:
+            self.assertIn(needle, code)
+        # No fabricated speech: the unavailable provider returns false, always.
+        unavailable = code.split('class UnavailableVisemeProvider', 1)[1]
+        self.assertIn('return false;', unavailable)
+        self.assertNotIn('Random', code)
+
+    def test_quality_profiles_bound_pixel_ratio_and_scale_detail(self):
+        core = repo_file('avatar-core.js')
+        for needle in [
+            'QUALITY_PROFILES', 'low: { maxPixelRatio: 1, detail: 0.6 }',
+            'ultra: { maxPixelRatio: 3, detail: 1.35 }',
+            'clampPixelRatio', 'qualityProfile',
+        ]:
+            self.assertIn(needle, core)
 
     def test_editmode_tests_cover_every_avatar_subsystem(self):
         tests = (ASSETS / 'Tests' / 'EditMode' / 'AvatarSystemTests.cs').read_text()
