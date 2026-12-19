@@ -5,6 +5,7 @@
 const {TOPICS}=require('../../content-intelligence.js');
 const SAFE_TOPICS=new Set(TOPICS);
 const requestId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{8,128}$/.test(x);
+const validUuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const isRecord=x=>!!x&&typeof x==='object'&&!Array.isArray(x)&&
  [Object.prototype,null].includes(Object.getPrototypeOf(x));
 const exact=(x,keys)=>isRecord(x)&&Object.keys(x).every(k=>keys.includes(k));
@@ -111,7 +112,7 @@ function createContentHttpHandler({system,verifyCredential,checkActiveAccount,
      args:{question:body.question},resourceOwner:subject,idempotencyKey:body.requestId}));
    }
    const match=/^\/v1\/content\/jobs\/([0-9a-f-]{36})$/i.exec(url.pathname);
-   if(req.method==='GET'&&match) {
+   if(req.method==='GET'&&match&&validUuid(match[1])) {
     const receipt=await system.tasks.inspect({credential,jobId:match[1]});
     if(receipt.status!=='completed')return send(res,200,receipt);
     const result=receipt.result;

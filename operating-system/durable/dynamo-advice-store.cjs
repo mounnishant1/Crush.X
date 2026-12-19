@@ -5,6 +5,7 @@
 // are authoritative, so duplicate workers cannot own a lease concurrently.
 const {randomUUID}=require('node:crypto');
 const QUEUE='AURA_READY_V1',pad=t=>String(t).padStart(16,'0');
+const JOB_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
  const required=['GetCommand','PutCommand','UpdateCommand','DeleteCommand','QueryCommand'];
  if(typeof client?.send!=='function'||!commands||required.some(k=>typeof commands[k]!=='function')||
@@ -16,12 +17,13 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
  const conditional=e=>e?.name==='ConditionalCheckFailedException'||e?.name==='TransactionCanceledException'&&
    Array.isArray(e.CancellationReasons)&&e.CancellationReasons.some(r=>r?.Code==='ConditionalCheckFailed');
  async function get(id){
-  if(typeof id!=='string'||!/^[-a-f0-9]{36}$/.test(id))return null;
+  if(typeof id!=='string'||!JOB_ID.test(id))return null;
   const result=await client.send(new commands.GetCommand({TableName:tableName,Key:key(id),ConsistentRead:true}));
   const item=result?.Item;
   return item?.id===id?item:null;
  }
  async function insert(job){
+  if(!job||typeof job.id!=='string'||!JOB_ID.test(job.id))throw Error('DYNAMO_ADVICE_JOB_INVALID');
   const item={...job,...key(job.id),GSI1PK:QUEUE,
    GSI1SK:dueKey(job.nextRunAt,job.id),
    dueAt:job.nextRunAt,ttl:Math.ceil(job.expiresAt/1000)};
@@ -38,7 +40,8 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
    ExpressionAttributeValues:{':pk':QUEUE,':max':dueKey(now,'~')},
    ScanIndexForward:true,Limit:40}));
   for(const item of results?.Items||[]){
-   if(!item?.id||!['queued','running'].includes(item.status)||item.dueAt>now||
+   if(typeof item?.id!=='string'||!JOB_ID.test(item.id)||
+     !['queued','running'].includes(item.status)||item.dueAt>now||
      item.expiresAt<=now)continue;
    const leaseToken=randomUUID(),leaseUntil=now+leaseMs;
    try{
@@ -59,7 +62,7 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
  }
  async function settle({id,leaseToken,status,code,sealedResult,now}){
   if(!['completed','failed','blocked'].includes(status)||typeof leaseToken!=='string'||
-    typeof id!=='string')throw Error('DYNAMO_SETTLE_INVALID');
+    typeof id!=='string'||!JOB_ID.test(id))throw Error('DYNAMO_SETTLE_INVALID');
   try{
    await client.send(new commands.UpdateCommand({
     TableName:tableName,Key:key(id),
@@ -72,6 +75,7 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
   }catch(e){if(conditional(e))return false;throw e;}
  }
  async function cancel({id,subject,now}){
+  if(typeof id!=='string'||!JOB_ID.test(id))throw Error('DYNAMO_CANCEL_INVALID');
   try{
    await client.send(new commands.UpdateCommand({
     TableName:tableName,Key:key(id),
@@ -84,6 +88,7 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
   }catch(e){if(conditional(e))return false;throw e;}
  }
  async function purge({id,subject}){
+  if(typeof id!=='string'||!JOB_ID.test(id))throw Error('DYNAMO_PURGE_INVALID');
   try{
    await client.send(new commands.DeleteCommand({TableName:tableName,Key:key(id),
     ConditionExpression:'#subject = :subject AND #s <> :running',

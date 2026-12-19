@@ -2,7 +2,9 @@
     "name":  "CrushXLensEngine.EditMode",
     "rootNamespace":  "CrushX.LensEngine.Tests",
     "references":  [
-                       "CrushXLensEngine.Runtime"
+                       "CrushXLensEngine.Runtime",
+                       "CrushXLensEngine.Editor",
+                       "Unity.XR.CoreUtils"
                    ],
     "optionalUnityReferences":  [
                                     "TestAssemblies"

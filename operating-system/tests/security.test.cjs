@@ -7,7 +7,7 @@ const {createEventBus}=require('../core/kernel.cjs');
 const {createTaskEngine}=require('../core/task-engine.cjs');
 const {createAuraGateway}=require('../core/aura-gateway.cjs');
 
-function fixture({sinkFailsFor='',maxJobs=20}={}){
+function fixture({sinkFailsFor='',maxJobs=20,beforeAuditSink}={}){
  let time=10000,handled=0;
  const roles=new Map([['owner-1',['owner']],['alice',['user']],['bob',['user']]]);
  const verifyCredential=async credential=>{
@@ -19,6 +19,7 @@ function fixture({sinkFailsFor='',maxJobs=20}={}){
  const p=createPermissionEngine({verifyCredential,getRoles:async sub=>roles.get(sub)||[],
   ownerSubject:'owner-1',now:()=>time,grantTtlMs:60000});
  const stored=[],audit=createAuditLedger({now:()=>time,sink:async entry=>{
+  if(beforeAuditSink)await beforeAuditSink(entry);
   if(entry.event.event===sinkFailsFor)return false;
   stored.push(entry);return true;
  }});
@@ -35,6 +36,17 @@ function fixture({sinkFailsFor='',maxJobs=20}={}){
  aura.registerTool({name:'admin.delete',action:'os.health',risk:'high',validateArgs:()=>true});
  aura.seal();
  return {p,tasks,aura,stored,roles,get handled(){return handled;},tick:n=>time+=n};
+}
+function acceptanceBarrier(){
+ let release,calls=0;
+ const gate=new Promise(resolve=>{release=resolve;});
+ return {
+  beforeAuditSink:async entry=>{
+   if(entry.event.event==='task.accepted'){calls++;await gate;}
+  },
+  release:()=>release(),
+  get calls(){return calls;}
+ };
 }
 test('forged client role cannot obtain owner capability',async()=>{
  const x=fixture();
@@ -84,6 +96,56 @@ test('idempotent replay does not execute twice and conflicts are rejected',async
  await x.tasks.runNext();
  assert.equal(x.handled,1);
  assert.equal((await x.tasks.inspect({credential:'alice',jobId:first.jobId})).status,'completed');
+});
+
+test('concurrent idempotent submissions share one job and acceptance receipt',async()=>{
+ const barrier=acceptanceBarrier(),x=fixture({beforeAuditSink:barrier.beforeAuditSink});
+ const input={credential:'alice',action:'account.preview',payload:{value:'one'},
+  resourceOwner:'alice',idempotencyKey:'concurrent-0001'};
+ const first=x.tasks.submit(input),second=x.tasks.submit(input);
+ const both=Promise.all([first,second]);
+ await new Promise(resolve=>setImmediate(resolve));
+ barrier.release();
+ const [a,b]=await both;
+ assert.equal(b.jobId,a.jobId);
+ assert.equal(barrier.calls,1);
+ assert.equal(x.tasks.metrics().queued,1);
+ await x.tasks.runNext();
+ assert.equal(x.handled,1);
+});
+
+test('concurrent idempotency conflict cannot create a second job',async()=>{
+ const barrier=acceptanceBarrier(),x=fixture({beforeAuditSink:barrier.beforeAuditSink});
+ const input={credential:'alice',action:'account.preview',payload:{value:'one'},
+  resourceOwner:'alice',idempotencyKey:'concurrent-0002'};
+ const first=x.tasks.submit(input);
+ const second=x.tasks.submit({...input,payload:{value:'other'}});
+ const secondOutcome=second.then(()=>null,error=>error);
+ await new Promise(resolve=>setImmediate(resolve));
+ barrier.release();
+ const accepted=await first,conflict=await secondOutcome;
+ assert.match(conflict?.message||'',/IDEMPOTENCY_CONFLICT/);
+ assert.equal(barrier.calls,1);
+ assert.equal(x.tasks.metrics().queued,1);
+ await x.tasks.runNext();
+ assert.equal(x.handled,1);
+ assert.equal((await x.tasks.inspect({credential:'alice',jobId:accepted.jobId})).result.value,'one');
+});
+
+test('failed acceptance audit does not poison a later idempotent retry',async()=>{
+ let fail=true;
+ const x=fixture({maxJobs:1,beforeAuditSink:async entry=>{
+  if(fail&&entry.event.event==='task.accepted')throw Error('ACCEPTANCE_AUDIT_UNAVAILABLE');
+ }});
+ const input={credential:'alice',action:'account.preview',payload:{value:'one'},
+  resourceOwner:'alice',idempotencyKey:'concurrent-0003'};
+ await assert.rejects(x.tasks.submit(input),/ACCEPTANCE_AUDIT_UNAVAILABLE/);
+ assert.equal(x.tasks.metrics().queued,0);
+ fail=false;
+ const retry=await x.tasks.submit(input);
+ assert.equal(retry.status,'queued');
+ await x.tasks.runNext();
+ assert.equal(x.handled,1);
 });
 
 test('task retry backs off and completes without leaking backend exceptions',async()=>{
@@ -163,6 +225,24 @@ test('bounded in-memory queue refuses excess jobs',async()=>{
   args:{},resourceOwner:'alice',idempotencyKey:'cap-00001'});
  await assert.rejects(x.aura.invoke({credential:'alice',toolName:'account.preview',
   args:{},resourceOwner:'alice',idempotencyKey:'cap-00002'}),/TASK_CAPACITY_REACHED/);
+});
+
+test('concurrent submissions cannot overshoot bounded queue capacity',async()=>{
+ const barrier=acceptanceBarrier(),x=fixture({maxJobs:1,beforeAuditSink:barrier.beforeAuditSink});
+ const input=idempotencyKey=>({credential:'alice',action:'account.preview',payload:{},
+  resourceOwner:'alice',idempotencyKey});
+ const first=x.tasks.submit(input('capacity-0001')),second=x.tasks.submit(input('capacity-0002'));
+ const outcomes=Promise.all([first,second].map(promise=>promise.then(
+  value=>({value}),error=>({error}))));
+ await new Promise(resolve=>setImmediate(resolve));
+ barrier.release();
+ const results=await outcomes;
+ const accepted=results.find(result=>result.value)?.value;
+ const rejected=results.find(result=>result.error)?.error;
+ assert.equal(accepted?.status,'queued');
+ assert.match(rejected?.message||'',/TASK_CAPACITY_REACHED/);
+ assert.equal(barrier.calls,1);
+ assert.equal(x.tasks.metrics().queued,1);
 });
 
 test('parallel workers cannot both select the same job',async()=>{
