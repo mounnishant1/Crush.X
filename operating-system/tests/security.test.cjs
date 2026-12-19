@@ -134,7 +134,7 @@ test('concurrent idempotency conflict cannot create a second job',async()=>{
 
 test('failed acceptance audit does not poison a later idempotent retry',async()=>{
  let fail=true;
- const x=fixture({beforeAuditSink:async entry=>{
+ const x=fixture({maxJobs:1,beforeAuditSink:async entry=>{
   if(fail&&entry.event.event==='task.accepted')throw Error('ACCEPTANCE_AUDIT_UNAVAILABLE');
  }});
  const input={credential:'alice',action:'account.preview',payload:{value:'one'},
@@ -225,6 +225,24 @@ test('bounded in-memory queue refuses excess jobs',async()=>{
   args:{},resourceOwner:'alice',idempotencyKey:'cap-00001'});
  await assert.rejects(x.aura.invoke({credential:'alice',toolName:'account.preview',
   args:{},resourceOwner:'alice',idempotencyKey:'cap-00002'}),/TASK_CAPACITY_REACHED/);
+});
+
+test('concurrent submissions cannot overshoot bounded queue capacity',async()=>{
+ const barrier=acceptanceBarrier(),x=fixture({maxJobs:1,beforeAuditSink:barrier.beforeAuditSink});
+ const input=idempotencyKey=>({credential:'alice',action:'account.preview',payload:{},
+  resourceOwner:'alice',idempotencyKey});
+ const first=x.tasks.submit(input('capacity-0001')),second=x.tasks.submit(input('capacity-0002'));
+ const outcomes=Promise.all([first,second].map(promise=>promise.then(
+  value=>({value}),error=>({error}))));
+ await new Promise(resolve=>setImmediate(resolve));
+ barrier.release();
+ const results=await outcomes;
+ const accepted=results.find(result=>result.value)?.value;
+ const rejected=results.find(result=>result.error)?.error;
+ assert.equal(accepted?.status,'queued');
+ assert.match(rejected?.message||'',/TASK_CAPACITY_REACHED/);
+ assert.equal(barrier.calls,1);
+ assert.equal(x.tasks.metrics().queued,1);
 });
 
 test('parallel workers cannot both select the same job',async()=>{

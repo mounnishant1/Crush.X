@@ -31,7 +31,7 @@ function safeJson(value){
 function createTaskEngine({permissions,audit,events,now=Date.now,maxJobs=256,backoffMs=1000}={}){
  if(!permissions||typeof permissions.issue!=='function'||typeof permissions.check!=='function'||!audit||typeof audit.record!=='function'||!events||typeof events.publish!=='function'||typeof now!=='function'||!Number.isSafeInteger(maxJobs)||maxJobs<1||!Number.isSafeInteger(backoffMs)||backoffMs<1)throw TypeError('TASK_ENGINE_DEPENDENCIES_REQUIRED');
  const actions=new Map(),jobs=new Map(),keys=new Map(),pendingSubmissions=new Map();
- let sealed=false;
+ let sealed=false,acceptingJobs=0;
  function registerAction({name,capability,handler,maxAttempts=1}={}){
   if(sealed)throw Error('TASK_REGISTRY_SEALED');
   if(!ACTION.test(name||'')||actions.has(name)||!permissions.capabilities.includes(capability)||typeof handler!=='function'||!Number.isSafeInteger(maxAttempts)||maxAttempts<1||maxAttempts>5)throw Error('INVALID_TASK_ACTION');
@@ -48,14 +48,24 @@ function createTaskEngine({permissions,audit,events,now=Date.now,maxJobs=256,bac
   return createHash('sha256').update(JSON.stringify(input)).digest('hex');
  }
  async function commitSubmission({action,def,copy,grant,resourceOwner,k,fp}){
-  if(jobs.size>=maxJobs)throw Error('TASK_CAPACITY_REACHED');
-  const job={id:randomUUID(),action,status:'queued',attempts:0,nextRunAt:now(),payload:copy,
-   subject:grant.subject,resourceOwner:resourceOwner||null,grant,def,result:null,code:null};
-  // Deny submission if the audit cannot persist the receipt.
-  await audit.record({event:'task.accepted',jobId:job.id,subject:job.subject,capability:def.capability});
-  jobs.set(job.id,job);keys.set(k,{jobId:job.id,fingerprint:fp});
-  await events.publish('task.accepted',{jobId:job.id,status:'queued'});
-  return receipt(job);
+  // Reserve before the first await so different keys cannot overshoot capacity.
+  if(jobs.size+acceptingJobs>=maxJobs)throw Error('TASK_CAPACITY_REACHED');
+  acceptingJobs++;
+  let reserved=true;
+  try{
+   const job={id:randomUUID(),action,status:'queued',attempts:0,nextRunAt:now(),payload:copy,
+    subject:grant.subject,resourceOwner:resourceOwner||null,grant,def,result:null,code:null};
+   // Deny submission if the audit cannot persist the receipt.
+   await audit.record({event:'task.accepted',jobId:job.id,subject:job.subject,capability:def.capability});
+   jobs.set(job.id,job);keys.set(k,{jobId:job.id,fingerprint:fp});
+   // The registered job now owns the slot while its event is published.
+   acceptingJobs--;reserved=false;
+   await events.publish('task.accepted',{jobId:job.id,status:'queued'});
+   return receipt(job);
+  }finally{
+   // Failed construction or acceptance audit releases the unused reservation.
+   if(reserved){acceptingJobs--;reserved=false;}
+  }
  }
  async function submit({credential,action,payload={},resourceOwner,idempotencyKey}={}){
   if(!sealed)throw Error('TASK_REGISTRY_OPEN');
