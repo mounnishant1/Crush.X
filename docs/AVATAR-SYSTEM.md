@@ -57,6 +57,7 @@ placement gating).
 | Node test suites (all) | **PASS 47 / 47** | `for f in tests/*.test.cjs operating-system/tests/*.test.cjs; do node --test "$f"; done` |
 | Python source tests | **PASS** (10 skipped: optional AWS/Java/asset fixtures, pre-existing) | `python3 -m unittest discover -s tests -p 'test_*.py'` |
 | Legacy node scripts | **PASS** (home-ui, experience-flows, social-*, story-*, expression-picker, heads-up, message-presence, story-editor, coins, music, message-push, aura-owner-coding) | `node tests/<script>.cjs` |
+| **CI on PR #102 (all checks)** | **PASS 13/13** — `frontend` (includes Playwright browser suite + avatar suites), `browser`, `node-tests`, `os-contracts`, `source`, `source-unit`, `source-integration`, `content-api`, `postgres`, `preview-mock`, `mobile-chromium` ×2 | GitHub Actions, 19 Dec 2026 |
 | `node --check` on new/changed JS | **PASS** | `node --check avatar-core.js avatar-studio.js app-ai-workflows.js …` |
 | C# syntax (tree-sitter, all Avatar files + tests) | **PASS** — 0 parse errors | `tests/test_avatar_source.py::test_avatar_sources_parse_as_csharp_when_parser_available` and full `test_unity_source.py` syntax sweep |
 | `.meta` GUID integrity (whole project) | **PASS** — unique, no orphans | `tests/test_unity_source.py::test_metadata_and_asset_guid_integrity` |
@@ -87,7 +88,7 @@ Quality profile mesh size: low 2,088 tris → ultra 4,214 tris (balanced
 | Unity compilation / package resolve | Same | Unity `-batchmode -quit -projectPath UnityProjects/CrushXLensEngine -runTests -testPlatform EditMode` |
 | Gradle/JVM builds | No `java`/`gradle` on PATH | `gradle assembleDebug` in the Android host with JDK 17 |
 | APK on OnePlus 9 Pro LE2121 | No device, no APK built | `adb install -r app.apk` + manual avatar/AR/lip-sync checklist |
-| Playwright browser suites (`tests/*-browser.cjs`, `tests/frontend.cjs`) | No Chromium and no `playwright` module in sandbox (npm registry reachable; browser CDN not verified) | CI `frontend.yml` runs them; locally: `npm i playwright && npx playwright install chromium`, serve `:8000`, `node tests/frontend.cjs` |
+| Playwright browser suites (`tests/*-browser.cjs`, `tests/frontend.cjs`) | No Chromium and no `playwright` module in this sandbox | **Executed in CI and PASS** (PR #102 `frontend` job, 19 Dec 2026, 1m15s — runs the full browser suite with avatar modules loaded). Locally: `npm i playwright && npx playwright install chromium`, serve `:8000`, `node tests/frontend.cjs` |
 | On-device face tracking / ARCore / camera | Needs physical device | Device test matrix below |
 | Voice provider (real TTS/ASR viseme) | No provider configured; microphone RMS path is implemented but unverified without a device mic | Device test: speak → jaw follows loudness; silence → neutral |
 | Live AWS/backend integration | No credentials (pre-existing condition) | Read-only role + staging account |
@@ -169,7 +170,7 @@ d9686679a17a052bd81a2959dce5fcc22ac0563a54cfd1f8c737c833b604c092  test_avatar_so
 | Scope | Decision | Reason |
 | --- | --- | --- |
 | Merge avatar **source** to the working branch / draft PR for review | **GO** | 47/47 node suites, full python source suite, tree-sitter C# syntax, GUID integrity and source contracts all executed green in this environment; CI (`frontend.yml`) updated to run the new suites on every PR. |
-| Deploy / promote to production | **NO-GO** | Unity EditMode/PlayMode, Gradle, APK-on-device, Playwright browser suites, ARCore/camera/voice verification have not run (environment blockers in §3). No merge to `main`, no deploy, no model promotion is part of this work. |
+| Deploy / promote to production | **NO-GO** | Unity EditMode/PlayMode, Gradle, APK-on-device, ARCore/camera/voice verification have not run (environment blockers in §3). Playwright browser suites **did** pass in CI on PR #102. No merge to `main`, no deploy, no model promotion is part of this work. |
 | Claim device performance, photorealism, or live tracking quality | **NO-GO** | Only host-CPU benchmarks and source contracts exist; device numbers require the §3 matrix. |
 
 **Responsible next step:** run `Run-UnityEditModeTests.ps1` on a Windows
