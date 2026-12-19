@@ -696,6 +696,114 @@ namespace CrushX.LensEngine.Tests
         }
     }
 
+    public sealed class AvatarArPlacementTests
+    {
+        private sealed class FakeFaceProvider : MonoBehaviour, CrushX.LensEngine.ITrackingProvider
+        {
+            public CrushX.LensEngine.FaceSample Sample;
+            public bool HasSample = true;
+            public string ProviderName { get { return "fake-face"; } }
+            public bool TryGetFace(out CrushX.LensEngine.FaceSample face)
+            {
+                face = Sample;
+                return HasSample;
+            }
+        }
+
+        [Test]
+        public void PlacementIsUnavailableWithoutArSession()
+        {
+            var host = new GameObject("ArPlacementTest");
+            var avatar = new GameObject("Avatar");
+            try
+            {
+                var placement = host.AddComponent<AvatarArPlacement>();
+                placement.AvatarRoot = avatar.transform;
+                // EditMode has no running AR session: plane placement must fail closed.
+                Assert.IsFalse(placement.TryPlaceOnPlane(new Vector2(100f, 100f)));
+                Assert.AreEqual(AvatarPlacementMode.Unavailable, placement.Mode);
+                StringAssert.Contains("AR session not ready", placement.LastStatus);
+                Assert.IsFalse(placement.TryAttachToFace());
+            }
+            finally
+            {
+                Object.DestroyImmediate(avatar);
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void PlacementRequiresAvatarRoot()
+        {
+            var host = new GameObject("ArPlacementNoRoot");
+            try
+            {
+                var placement = host.AddComponent<AvatarArPlacement>();
+                Assert.IsFalse(placement.TryPlaceOnPlane(Vector2.zero));
+                StringAssert.Contains("avatar root not assigned", placement.LastStatus);
+                Assert.IsFalse(placement.TryAttachToFace());
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void FaceAttachmentUsesRealProviderSamplesAndConfidenceGate()
+        {
+            var host = new GameObject("ArPlacementFace");
+            var avatar = new GameObject("Avatar");
+            try
+            {
+                var placement = host.AddComponent<AvatarArPlacement>();
+                var provider = host.AddComponent<FakeFaceProvider>();
+                placement.AvatarRoot = avatar.transform;
+                placement.TrackingProviderComponent = provider;
+                placement.AttachToFace = true;
+
+                // No sample: not placed.
+                provider.HasSample = false;
+                Assert.IsFalse(placement.TryAttachToFace());
+                Assert.AreEqual(AvatarPlacementMode.Unavailable, placement.Mode);
+
+                // Low confidence: rejected, avatar unmoved.
+                provider.HasSample = true;
+                provider.Sample = new CrushX.LensEngine.FaceSample
+                {
+                    Valid = true, Confidence = .2f,
+                    Position = new Vector3(1f, 2f, 3f), Rotation = Quaternion.identity
+                };
+                Assert.IsFalse(placement.TryAttachToFace());
+                StringAssert.Contains("below confidence", placement.LastStatus);
+                Assert.AreEqual(Vector3.zero, avatar.transform.position);
+
+                // Confident real sample: avatar takes the provider pose.
+                provider.Sample.Confidence = .9f;
+                Assert.IsTrue(placement.TryAttachToFace());
+                Assert.AreEqual(AvatarPlacementMode.Face, placement.Mode);
+                Assert.AreEqual(new Vector3(1f, 2f, 3f), avatar.transform.position);
+                StringAssert.Contains("attached to tracked face", placement.LastStatus);
+            }
+            finally
+            {
+                Object.DestroyImmediate(avatar);
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void DisablingPlacementResetsState()
+        {
+            var host = new GameObject("ArPlacementDisable");
+            try
+            {
+                var placement = host.AddComponent<AvatarArPlacement>();
+                placement.enabled = false;
+                Assert.AreEqual(AvatarPlacementMode.Unavailable, placement.Mode);
+                StringAssert.Contains("placement disabled", placement.LastStatus);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+    }
+
     public sealed class AvatarBridgeTests
     {
         [Test]

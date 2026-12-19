@@ -29,7 +29,7 @@ class AvatarUnitySourceTests(unittest.TestCase):
             'AvatarDefinition.cs', 'AvatarRig.cs', 'AvatarExpressionDriver.cs',
             'AvatarStudioController.cs', 'AvatarCustomizer.cs',
             'AvatarBridgeReceiver.cs', 'AvatarProceduralMotion.cs', 'AvatarIK.cs',
-            'AvatarSoftBody.cs', 'AvatarVoiceLipSync.cs'
+            'AvatarSoftBody.cs', 'AvatarVoiceLipSync.cs', 'AvatarArPlacement.cs'
         }
         present = {p.name for p in AVATAR.glob('*.cs')}
         self.assertEqual(expected, present)
@@ -163,6 +163,20 @@ class AvatarUnitySourceTests(unittest.TestCase):
         ]:
             self.assertIn(needle, code)
 
+    def test_ar_placement_requires_real_subsystems_and_never_simulates(self):
+        code = source('AvatarArPlacement.cs')
+        for needle in [
+            'public enum AvatarPlacementMode { Unavailable, Plane, Face }',
+            'ARRaycastManager', 'TrackableType.PlaneWithinPolygon',
+            'ARSessionState.Ready', 'MinimumFaceConfidence',
+            'ITrackingProvider', 'sample.Confidence < MinimumFaceConfidence',
+            'no plane hit at this point', 'AR session not ready',
+        ]:
+            self.assertIn(needle, code)
+        # Placement never fabricates a pose without a subsystem hit.
+        self.assertNotIn('Random', code)
+        self.assertNotIn('Vector3.one * Time', code)
+
     def test_softbody_physics_degrades_instead_of_dropping_frames(self):
         code = source('AvatarSoftBody.cs')
         for needle in [
@@ -206,6 +220,7 @@ class AvatarUnitySourceTests(unittest.TestCase):
             'AvatarDefinitionTests', 'AvatarRigTests', 'AvatarExpressionDriverTests',
             'AvatarProceduralMotionTests', 'AvatarIkTests',
             'AvatarStudioControllerTests', 'AvatarBridgeTests',
+            'AvatarSoftBodyTests', 'AvatarVoiceLipSyncTests', 'AvatarArPlacementTests',
         ]:
             self.assertIn(f'class {fixture}', tests)
         # Critical behaviors are asserted, not just instantiated.
@@ -218,6 +233,11 @@ class AvatarUnitySourceTests(unittest.TestCase):
             'DraftPersistsAndRestoresAcrossSessions',
             'DispatchRoutesCommandsAndFailsClosedOnUnknown',
             'ApplyRejectsOversizedPayloads',
+            'ChainPreservesSegmentLengthsUnderGravity',
+            'GovernorDegradesAndRecoversOneTierAtATime',
+            'UnavailableProviderNeverProducesSignal',
+            'FaceAttachmentUsesRealProviderSamplesAndConfidenceGate',
+            'PlacementIsUnavailableWithoutArSession',
         ]:
             self.assertIn(assertion, tests)
 
