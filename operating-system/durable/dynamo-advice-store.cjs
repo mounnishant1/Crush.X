@@ -40,7 +40,8 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
    ExpressionAttributeValues:{':pk':QUEUE,':max':dueKey(now,'~')},
    ScanIndexForward:true,Limit:40}));
   for(const item of results?.Items||[]){
-   if(!item?.id||!['queued','running'].includes(item.status)||item.dueAt>now||
+   if(typeof item?.id!=='string'||!JOB_ID.test(item.id)||
+     !['queued','running'].includes(item.status)||item.dueAt>now||
      item.expiresAt<=now)continue;
    const leaseToken=randomUUID(),leaseUntil=now+leaseMs;
    try{
@@ -61,7 +62,7 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
  }
  async function settle({id,leaseToken,status,code,sealedResult,now}){
   if(!['completed','failed','blocked'].includes(status)||typeof leaseToken!=='string'||
-    typeof id!=='string')throw Error('DYNAMO_SETTLE_INVALID');
+    typeof id!=='string'||!JOB_ID.test(id))throw Error('DYNAMO_SETTLE_INVALID');
   try{
    await client.send(new commands.UpdateCommand({
     TableName:tableName,Key:key(id),
@@ -74,6 +75,7 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
   }catch(e){if(conditional(e))return false;throw e;}
  }
  async function cancel({id,subject,now}){
+  if(typeof id!=='string'||!JOB_ID.test(id))throw Error('DYNAMO_CANCEL_INVALID');
   try{
    await client.send(new commands.UpdateCommand({
     TableName:tableName,Key:key(id),
@@ -86,6 +88,7 @@ function createDynamoAdviceStore({client,tableName,commands,gsi='GSI1'}={}){
   }catch(e){if(conditional(e))return false;throw e;}
  }
  async function purge({id,subject}){
+  if(typeof id!=='string'||!JOB_ID.test(id))throw Error('DYNAMO_PURGE_INVALID');
   try{
    await client.send(new commands.DeleteCommand({TableName:tableName,Key:key(id),
     ConditionExpression:'#subject = :subject AND #s <> :running',

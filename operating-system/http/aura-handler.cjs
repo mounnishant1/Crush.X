@@ -3,7 +3,7 @@
 // Use only behind TLS reverse proxy; authenticated worker executes queued jobs.
 const {MODULES,OWNER_MODULES}=require('../features/ai-workflows.cjs');
 const ALLOWED=new Set([...MODULES,...OWNER_MODULES]);
-const uuid=/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function createAuraHttpHandler({system,verifyCredential,allowedOrigins=[],now=Date.now}={}){
  if(!system?.aura?.invoke||!system?.tasks?.inspect||!system?.tasks?.cancel||
   typeof verifyCredential!=='function'||!Array.isArray(allowedOrigins)||
