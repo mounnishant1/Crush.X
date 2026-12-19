@@ -1,0 +1,11 @@
+{"dry_run": true, "event": "run_start", "stages": ["A", "B", "C"]}
+{"event": "stage_skipped", "stage": "A", "why": "no human-authored targets exist for this stage; refusing to synthesise training data"}
+{"event": "stage_planned", "stage": "B"}
+{"event": "stage_skipped", "stage": "C", "why": "no human-authored targets exist for this stage; refusing to synthesise training data"}
+{"event": "run_finish", "trained": [], "verdict": "completed"}
+{"dry_run": false, "event": "run_start", "stages": ["B"]}
+{"event": "preflight", "failed": ["cuda", "dataset_approval", "disk"], "ok": false}
+{"event": "run_refused", "why": "preflight"}
+{"dry_run": false, "event": "run_start", "stages": ["B"]}
+{"event": "preflight", "failed": ["cuda", "dataset_approval", "disk"], "ok": false}
+{"event": "run_refused", "why": "preflight"}

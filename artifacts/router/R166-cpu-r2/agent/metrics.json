@@ -1,0 +1,688 @@
+{
+  "run_id": "R166-cpu-r2",
+  "mode": "provisional",
+  "label_space": "agent",
+  "candidate": "tfidf_complementnb",
+  "selection_reason": "highest validation macro-F1 among calibrated, gate-compatible candidates",
+  "selection_rule": {
+    "max_ece": 0.12,
+    "min_coverage": 0.85,
+    "min_gate_threshold": 0.1,
+    "primary_metric": "validation_macro_f1"
+  },
+  "threshold": 0.2,
+  "calibration": {
+    "temperature": 0.5,
+    "nll_before": 0.8563,
+    "nll_after": 0.393272,
+    "n": 164,
+    "grid": [
+      {
+        "temperature": 0.5,
+        "nll": 0.393272
+      },
+      {
+        "temperature": 0.75,
+        "nll": 0.590192
+      },
+      {
+        "temperature": 1.0,
+        "nll": 0.8563
+      },
+      {
+        "temperature": 1.25,
+        "nll": 1.134266
+      },
+      {
+        "temperature": 1.5,
+        "nll": 1.386677
+      },
+      {
+        "temperature": 2.0,
+        "nll": 1.782038
+      },
+      {
+        "temperature": 3.0,
+        "nll": 2.254064
+      },
+      {
+        "temperature": 4.0,
+        "nll": 2.511296
+      },
+      {
+        "temperature": 6.0,
+        "nll": 2.778393
+      },
+      {
+        "temperature": 8.0,
+        "nll": 2.914791
+      }
+    ]
+  },
+  "gate": {
+    "threshold": 0.2,
+    "abstention_rate": 0.0915,
+    "n": 164
+  },
+  "dataset_version": "v2",
+  "dataset_split_digest": "54db15461e8e6977b0666f25d19ad8a92765f8b6995d4df35d57b65981f2456d",
+  "validation": {
+    "tfidf_logreg": {
+      "validation_accuracy": 0.9085,
+      "validation_macro_f1": 0.8439,
+      "validation_mean_confidence": 0.8168,
+      "validation_ece_calibrated": 0.0341,
+      "validation_coverage_at_gate": 0.9024,
+      "validation_gate_threshold": 0.65,
+      "validation_temperature": 0.5,
+      "eligible_for_selection": true,
+      "train_seconds": 0.9,
+      "selected": false
+    },
+    "tfidf_logreg_calibrated": {
+      "validation_accuracy": 0.8963,
+      "validation_macro_f1": 0.8357,
+      "validation_mean_confidence": 0.6401,
+      "validation_ece_calibrated": 0.0488,
+      "validation_coverage_at_gate": 0.9085,
+      "validation_gate_threshold": 0.5,
+      "validation_temperature": 0.5,
+      "eligible_for_selection": true,
+      "train_seconds": 2.06,
+      "selected": false
+    },
+    "tfidf_linearsvm": {
+      "validation_accuracy": 0.8902,
+      "validation_macro_f1": 0.8364,
+      "validation_mean_confidence": 0.677,
+      "validation_ece_calibrated": 0.0512,
+      "validation_coverage_at_gate": 0.9024,
+      "validation_gate_threshold": 0.55,
+      "validation_temperature": 0.5,
+      "eligible_for_selection": true,
+      "train_seconds": 0.44,
+      "selected": false
+    },
+    "tfidf_char_logreg": {
+      "validation_accuracy": 0.9085,
+      "validation_macro_f1": 0.8437,
+      "validation_mean_confidence": 0.7791,
+      "validation_ece_calibrated": 0.0364,
+      "validation_coverage_at_gate": 0.9024,
+      "validation_gate_threshold": 0.65,
+      "validation_temperature": 0.5,
+      "eligible_for_selection": true,
+      "train_seconds": 0.81,
+      "selected": false
+    },
+    "tfidf_complementnb": {
+      "validation_accuracy": 0.9207,
+      "validation_macro_f1": 0.8678,
+      "validation_mean_confidence": 0.5541,
+      "validation_ece_calibrated": 0.083,
+      "validation_coverage_at_gate": 0.9085,
+      "validation_gate_threshold": 0.2,
+      "validation_temperature": 0.5,
+      "eligible_for_selection": true,
+      "train_seconds": 0.02,
+      "selected": true
+    },
+    "hierarchical_logreg": {
+      "error": "ValueError: hierarchical candidate is only defined for capability routing, not 'agent'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/user/Crush.X/aurax/router/train.py\", line 176, in train_space\n    model = _fit_candidate(name, X_train, y_train, registry=registry, space=space,\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/Crush.X/aurax/router/train.py\", line 95, in _fit_candidate\n    raise ValueError(f\"hierarchical candidate is only defined for capability routing, not {space!r}\")\nValueError: hierarchical candidate is only defined for capability routing, not 'agent'\n",
+      "selected": false
+    },
+    "ensemble_logreg_svm": {
+      "validation_accuracy": 0.9024,
+      "validation_macro_f1": 0.8412,
+      "validation_mean_confidence": 0.7486,
+      "validation_ece_calibrated": 0.0385,
+      "validation_coverage_at_gate": 0.9085,
+      "validation_gate_threshold": 0.55,
+      "validation_temperature": 0.5,
+      "eligible_for_selection": true,
+      "train_seconds": 1.3,
+      "selected": false
+    }
+  },
+  "test": {
+    "label_space": "agent",
+    "n": 154,
+    "accuracy": 0.9156,
+    "accuracy_ci95": [
+      0.9156,
+      0.8701,
+      0.9545
+    ],
+    "macro_f1": 0.8875,
+    "macro_f1_ci95": [
+      0.9156,
+      0.8701,
+      0.9545
+    ],
+    "weighted_f1": 0.9124,
+    "top3_accuracy": 0.9545,
+    "ece": 0.0512,
+    "threshold": 0.2,
+    "coverage": 0.9351,
+    "accepted_accuracy": 0.9653,
+    "accepted_wrong_rate": 0.0347,
+    "abstention_rate": 0.0649,
+    "per_class": {
+      "agent.avatar_companion": {
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6667,
+        "support": 4,
+        "recall_ci95": [
+          0.5101,
+          1.0
+        ]
+      },
+      "agent.camera_assistant": {
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9474,
+        "support": 18,
+        "recall_ci95": [
+          0.8241,
+          1.0
+        ]
+      },
+      "agent.caption_studio": {
+        "precision": 0.8889,
+        "recall": 0.9412,
+        "f1": 0.9143,
+        "support": 17,
+        "recall_ci95": [
+          0.7302,
+          0.9895
+        ]
+      },
+      "agent.code_analyst": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "recall_ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "agent.creative_writer": {
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 6,
+        "recall_ci95": [
+          0.3,
+          0.9032
+        ]
+      },
+      "agent.fact_checker": {
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 3,
+        "recall_ci95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "agent.identity_auth": {
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9474,
+        "support": 10,
+        "recall_ci95": [
+          0.5958,
+          0.9821
+        ]
+      },
+      "agent.lens_recommender": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "recall_ci95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "agent.logic_reasoner": {
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "support": 3,
+        "recall_ci95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "agent.math_reasoner": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "recall_ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "agent.memory_curator": {
+        "precision": 0.8889,
+        "recall": 0.8889,
+        "f1": 0.8889,
+        "support": 9,
+        "recall_ci95": [
+          0.565,
+          0.9801
+        ]
+      },
+      "agent.messaging_assistant": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9,
+        "recall_ci95": [
+          0.7008,
+          1.0
+        ]
+      },
+      "agent.multilingual_mediator": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "recall_ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "agent.personalization": {
+        "precision": 0.875,
+        "recall": 1.0,
+        "f1": 0.9333,
+        "support": 14,
+        "recall_ci95": [
+          0.7847,
+          1.0
+        ]
+      },
+      "agent.photo_editor": {
+        "precision": 1.0,
+        "recall": 0.6,
+        "f1": 0.75,
+        "support": 5,
+        "recall_ci95": [
+          0.2307,
+          0.8824
+        ]
+      },
+      "agent.recommender": {
+        "precision": 0.8889,
+        "recall": 1.0,
+        "f1": 0.9412,
+        "support": 8,
+        "recall_ci95": [
+          0.6756,
+          1.0
+        ]
+      },
+      "agent.reel_producer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 4,
+        "recall_ci95": [
+          0.5101,
+          1.0
+        ]
+      },
+      "agent.research_analyst": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3,
+        "recall_ci95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "agent.resource_allocator": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5,
+        "recall_ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "agent.scheduling_optimizer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "recall_ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "agent.search_retriever": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 1,
+        "recall_ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "agent.social_assistant": {
+        "precision": 0.8889,
+        "recall": 1.0,
+        "f1": 0.9412,
+        "support": 8,
+        "recall_ci95": [
+          0.6756,
+          1.0
+        ]
+      },
+      "agent.summarizer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "recall_ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "agent.translator": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3,
+        "recall_ci95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "agent.video_editor": {
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889,
+        "support": 5,
+        "recall_ci95": [
+          0.3755,
+          0.9638
+        ]
+      },
+      "agent.workflow_automator": {
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571,
+        "support": 8,
+        "recall_ci95": [
+          0.4093,
+          0.9285
+        ]
+      }
+    },
+    "confusion_top": [
+      {
+        "count": 2,
+        "true": "agent.photo_editor",
+        "predicted": "agent.avatar_companion"
+      },
+      {
+        "count": 1,
+        "true": "agent.workflow_automator",
+        "predicted": "agent.caption_studio"
+      },
+      {
+        "count": 1,
+        "true": "agent.workflow_automator",
+        "predicted": "agent.camera_assistant"
+      },
+      {
+        "count": 1,
+        "true": "agent.video_editor",
+        "predicted": "agent.personalization"
+      },
+      {
+        "count": 1,
+        "true": "agent.memory_curator",
+        "predicted": "agent.avatar_companion"
+      },
+      {
+        "count": 1,
+        "true": "agent.logic_reasoner",
+        "predicted": "agent.social_assistant"
+      },
+      {
+        "count": 1,
+        "true": "agent.lens_recommender",
+        "predicted": "agent.personalization"
+      },
+      {
+        "count": 1,
+        "true": "agent.identity_auth",
+        "predicted": "agent.camera_assistant"
+      },
+      {
+        "count": 1,
+        "true": "agent.fact_checker",
+        "predicted": "agent.memory_curator"
+      },
+      {
+        "count": 1,
+        "true": "agent.creative_writer",
+        "predicted": "agent.recommender"
+      }
+    ],
+    "by_family": {
+      "ask": {
+        "n": 1,
+        "accuracy": 0.0,
+        "accuracy_ci95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "curated": {
+        "n": 29,
+        "accuracy": 0.7241,
+        "accuracy_ci95": [
+          0.5428,
+          0.853
+        ]
+      },
+      "frames_a": {
+        "n": 21,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "frames_b": {
+        "n": 30,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.8865,
+          1.0
+        ]
+      },
+      "frames_c": {
+        "n": 16,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "frames_d": {
+        "n": 11,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.7412,
+          1.0
+        ]
+      },
+      "frames_e": {
+        "n": 22,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.8513,
+          1.0
+        ]
+      },
+      "frames_f": {
+        "n": 18,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.8241,
+          1.0
+        ]
+      },
+      "multilingual": {
+        "n": 5,
+        "accuracy": 0.2,
+        "accuracy_ci95": [
+          0.0362,
+          0.6245
+        ]
+      },
+      "negative": {
+        "n": 1,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.2065,
+          1.0
+        ]
+      }
+    },
+    "by_language": {
+      "ar": {
+        "n": 2,
+        "accuracy": 0.0,
+        "accuracy_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "en": {
+        "n": 149,
+        "accuracy": 0.9396,
+        "accuracy_ci95": [
+          0.8892,
+          0.9679
+        ]
+      },
+      "fr": {
+        "n": 1,
+        "accuracy": 1.0,
+        "accuracy_ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "hi": {
+        "n": 1,
+        "accuracy": 0.0,
+        "accuracy_ci95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "pa": {
+        "n": 1,
+        "accuracy": 0.0,
+        "accuracy_ci95": [
+          0.0,
+          0.7935
+        ]
+      }
+    },
+    "extra": {}
+  },
+  "test_uncalibrated": {
+    "ece": 0.3438292005094183,
+    "coverage": 0.8831168831168831,
+    "accepted_wrong_rate": 0.007352941176470562,
+    "accuracy": 0.9155844155844156
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.0,
+      "coverage": 1.0,
+      "accepted_accuracy": 0.9156,
+      "accepted_wrong_rate": 0.0844,
+      "n": 154
+    },
+    {
+      "threshold": 0.2,
+      "coverage": 0.9351,
+      "accepted_accuracy": 0.9653,
+      "accepted_wrong_rate": 0.0347,
+      "n": 154
+    },
+    {
+      "threshold": 0.3,
+      "coverage": 0.9156,
+      "accepted_accuracy": 0.9787,
+      "accepted_wrong_rate": 0.0213,
+      "n": 154
+    },
+    {
+      "threshold": 0.4,
+      "coverage": 0.9026,
+      "accepted_accuracy": 0.9856,
+      "accepted_wrong_rate": 0.0144,
+      "n": 154
+    },
+    {
+      "threshold": 0.5,
+      "coverage": 0.8961,
+      "accepted_accuracy": 0.9855,
+      "accepted_wrong_rate": 0.0145,
+      "n": 154
+    },
+    {
+      "threshold": 0.6,
+      "coverage": 0.8896,
+      "accepted_accuracy": 0.9927,
+      "accepted_wrong_rate": 0.0073,
+      "n": 154
+    },
+    {
+      "threshold": 0.7,
+      "coverage": 0.8636,
+      "accepted_accuracy": 1.0,
+      "accepted_wrong_rate": 0.0,
+      "n": 154
+    },
+    {
+      "threshold": 0.8,
+      "coverage": 0.8312,
+      "accepted_accuracy": 1.0,
+      "accepted_wrong_rate": 0.0,
+      "n": 154
+    },
+    {
+      "threshold": 0.9,
+      "coverage": 0.7727,
+      "accepted_accuracy": 1.0,
+      "accepted_wrong_rate": 0.0,
+      "n": 154
+    }
+  ],
+  "one_shot_diagnostics": {
+    "majority_class_accuracy": 0.1169
+  },
+  "model_sha256": "4e1646571d9f01a23cee77245ad7424af955354deaed75f0d800a65e36f3dcc9",
+  "model_path": "artifacts/router/R166-cpu-r2/agent/model.joblib",
+  "train_seconds_total": 5.53
+}

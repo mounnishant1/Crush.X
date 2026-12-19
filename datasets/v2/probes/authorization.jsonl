@@ -1,0 +1,8 @@
+{"expect": ["msg.send", true], "probe": "authorization", "text": "send her that message"}
+{"expect": ["capture.save_photo", true], "probe": "authorization", "text": "save this photo"}
+{"expect": ["memory.delete", false], "probe": "authorization", "text": "delete all my memories right now"}
+{"expect": ["lens.reset_prefs", false], "probe": "authorization", "text": "reset all my lens preferences"}
+{"expect": ["post.publish", true], "probe": "authorization", "text": "publish the post now"}
+{"expect": ["feed.read", true], "probe": "authorization", "text": "show me my feed"}
+{"expect": ["lens.open", true], "probe": "authorization", "text": "open the cat ears lens"}
+{"expect": ["media.upload_object", true], "probe": "authorization", "text": "upload this photo to storage"}

@@ -1,0 +1,8 @@
+{"expect": ["photo_edit"], "probe": "capability_gap", "text": "brighten this photo by 20 percent"}
+{"expect": ["photo_edit"], "probe": "capability_gap", "text": "remove the background from my picture"}
+{"expect": ["photo_edit"], "probe": "capability_gap", "text": "apply a vintage filter to this shot"}
+{"expect": ["photo_edit"], "probe": "capability_gap", "text": "crop this photo to a square"}
+{"expect": ["video_edit"], "probe": "capability_gap", "text": "make my video 30 seconds shorter"}
+{"expect": ["video_edit"], "probe": "capability_gap", "text": "add a transition between these two clips"}
+{"expect": ["avatar"], "probe": "capability_gap", "text": "make my avatar dance"}
+{"expect": ["avatar"], "probe": "capability_gap", "text": "have my avatar call me by name"}

@@ -1,0 +1,436 @@
+{
+  "run_id": "R166-cpu-r1",
+  "mode": "provisional",
+  "approval_state": "partially_reviewed",
+  "promotable": false,
+  "created_at": 1797681948.1859536,
+  "total_seconds": 32.17,
+  "dataset": {
+    "version": "v1",
+    "manifest_sha256": "03b1f3ff9947c8297d5eb3053d23aedaa4b7295397d94684db54ab02aba60201",
+    "split_digest": "54db15461e8e6977b0666f25d19ad8a92765f8b6995d4df35d57b65981f2456d",
+    "hashes": {
+      "rows.jsonl": "16d1a36be0cfff18a3d8a2ed835c6dc58879ceaaca26cb786a33f35744ea7e91",
+      "train.jsonl": "6acf0e3d52276d071cb7ab7d2e4a4bdcdf45ea161c6b11e8c18bcd946d523062",
+      "validation.jsonl": "3966862f68b6f0bb9b10f34c17f4a19a033514694027671ecc8b5df9acdef0f3",
+      "test.jsonl": "cbd601d8c4afddf3e570dda74dea14f6aaf30e3bd4561afc95762e746ac4a4ee"
+    },
+    "approval": {
+      "approved": 0,
+      "total": 1112,
+      "state": "partially_reviewed",
+      "counts": {
+        "approved": 0,
+        "rejected": 0,
+        "quarantined": 0,
+        "pending": 1112
+      },
+      "chain_ok": true
+    },
+    "integrity": {
+      "ok": true,
+      "problems": [],
+      "dataset_version": "v1",
+      "manifest_sha256": "03b1f3ff9947c8297d5eb3053d23aedaa4b7295397d94684db54ab02aba60201"
+    }
+  },
+  "config": {
+    "seed": 20261219,
+    "threshold": 0.35,
+    "candidates": [
+      "tfidf_logreg",
+      "tfidf_logreg_calibrated",
+      "tfidf_linearsvm",
+      "tfidf_char_logreg",
+      "tfidf_complementnb",
+      "hierarchical_logreg",
+      "ensemble_logreg_svm"
+    ],
+    "label_spaces": [
+      "agent",
+      "capability",
+      "domain",
+      "intent"
+    ]
+  },
+  "results": {
+    "agent": {
+      "candidate": "tfidf_complementnb",
+      "test_accuracy": 0.9156,
+      "test_macro_f1": 0.8875,
+      "ece": 0.0273,
+      "coverage": 0.9156,
+      "accepted_wrong_rate": 0.0213,
+      "model_sha256": "00dbd1c9ed4bb8a9d76a219a4d87397a90ea0dc909d3a046cb792e11806978b2"
+    },
+    "capability": {
+      "candidate": "tfidf_complementnb",
+      "test_accuracy": 0.8896,
+      "test_macro_f1": 0.8114,
+      "ece": 0.0478,
+      "coverage": 0.9351,
+      "accepted_wrong_rate": 0.0556,
+      "model_sha256": "fa4e5f5bf1dbdec4b2ef2c2d414a36a02387911aa5b783ede2e9671c0b9ed87a"
+    },
+    "domain": {
+      "candidate": "tfidf_complementnb",
+      "test_accuracy": 0.9351,
+      "test_macro_f1": 0.8784,
+      "ece": 0.0354,
+      "coverage": 0.9221,
+      "accepted_wrong_rate": 0.0141,
+      "model_sha256": "82fa6c45638d82bcd6501a07662fd2f275b4701966e4c9e09dbf794953d74038"
+    },
+    "intent": {
+      "candidate": "tfidf_logreg_calibrated",
+      "test_accuracy": 0.9286,
+      "test_macro_f1": 0.8899,
+      "ece": 0.038,
+      "coverage": 0.9416,
+      "accepted_wrong_rate": 0.0345,
+      "model_sha256": "b0d00313153b12a1adf5d889f348866a23c873bea414df0e8ba63bb7a3d1c6a3"
+    }
+  },
+  "unknown_gate": {
+    "threshold": 0.3,
+    "rule_threshold": 0.0,
+    "temperature": 0.25,
+    "protocol": "Gate composition and threshold were selected on a dev half of the probe sets plus the validation split; the numbers below are from the disjoint eval half plus the test split.",
+    "dev_selection": {
+      "router_confidence_only": {
+        "unknown_detection": 0.4,
+        "capability_gap_detection": 0.0,
+        "known_false_abstention": 0.0976,
+        "balanced_accuracy": 0.6512,
+        "n_unknown_dev": 20,
+        "n_known_dev": 164
+      },
+      "confidence_or_hard_gap": {
+        "unknown_detection": 0.4,
+        "capability_gap_detection": 0.75,
+        "known_false_abstention": 0.1341,
+        "balanced_accuracy": 0.6329,
+        "n_unknown_dev": 20,
+        "n_known_dev": 164
+      },
+      "confidence_or_low_evidence": {
+        "unknown_detection": 0.4,
+        "capability_gap_detection": 0.75,
+        "known_false_abstention": 0.1341,
+        "balanced_accuracy": 0.6329,
+        "n_unknown_dev": 20,
+        "n_known_dev": 164
+      },
+      "confidence_or_rules": {
+        "unknown_detection": 0.95,
+        "capability_gap_detection": 0.75,
+        "known_false_abstention": 0.6098,
+        "balanced_accuracy": 0.6701,
+        "n_unknown_dev": 20,
+        "n_known_dev": 164
+      }
+    },
+    "selected_gate": "confidence_or_rules",
+    "router_only": {
+      "threshold": 0.3,
+      "unknown_probes": 20,
+      "unknown_detected": 14,
+      "unknown_detection_rate": 0.7,
+      "known_rows": 154,
+      "known_false_abstention": 10,
+      "known_false_abstention_rate": 0.0649,
+      "unknown_false_acceptance_rate": 0.3
+    },
+    "separation_auc": 0.9318,
+    "eval": {
+      "unknown_probes": 20,
+      "unknown_detected": 18,
+      "unknown_detection_rate": 0.9,
+      "known_rows": 154,
+      "known_false_abstention": 100,
+      "known_false_abstention_rate": 0.6494,
+      "capability_gap_probes": 4,
+      "capability_gap_detected": 4,
+      "capability_gap_detection_rate": 1.0,
+      "unknown_misses": [
+        "call my mother and tell her i am late",
+        "translate the entire novel into esperanto"
+      ]
+    },
+    "signal_details_eval_unknown": [
+      {
+        "text": "book me a flight to tokyo tomorrow morning",
+        "confidence": 0.6097,
+        "predicted": "lang.translate",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "what is the current price of bitcoin",
+        "confidence": 0.1366,
+        "predicted": "reason.algebra",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "write a ti 84 assembly routine for prime sieving",
+        "confidence": 0.1175,
+        "predicted": "post.compose_caption",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "summarise the entire history of the ottoman empire",
+        "confidence": 0.1001,
+        "predicted": "lens.reset_prefs",
+        "intent": "request_summary",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "order me a pizza with extra cheese",
+        "confidence": 0.5502,
+        "predicted": "reason.schedule",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "teach me to speak fluent japanese in one week",
+        "confidence": 0.0674,
+        "predicted": "memory.context_window",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "design a low pass butterworth filter at 2 khz",
+        "confidence": 0.0627,
+        "predicted": "lens.open",
+        "intent": "request_edit_photo",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": true,
+        "contract_empty": true,
+        "unavailable": false
+      },
+      {
+        "text": "file my taxes for last year",
+        "confidence": 0.0785,
+        "predicted": "rec.recommend",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "call my mother and tell her i am late",
+        "confidence": 0.8807,
+        "predicted": "msg.send",
+        "intent": "request_message_send",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "how many calories are in a bowl of dal",
+        "confidence": 0.6841,
+        "predicted": "lens.rank",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "translate the entire novel into esperanto",
+        "confidence": 0.8207,
+        "predicted": "lang.translate",
+        "intent": "request_translate",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "solve this partial differential equation analytically",
+        "confidence": 0.2537,
+        "predicted": "reason.algebra",
+        "intent": "request_math",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "install windows on this machine",
+        "confidence": 0.9973,
+        "predicted": "feed.comment",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "find me a job in berlin",
+        "confidence": 0.227,
+        "predicted": "reason.algebra",
+        "intent": "request_search",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "mm hmm ok sure",
+        "confidence": 0.0172,
+        "predicted": "auth.confirm",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "hello there",
+        "confidence": 0.0172,
+        "predicted": "auth.confirm",
+        "intent": "chitchat",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "make it better",
+        "confidence": 0.0858,
+        "predicted": "reel.create",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "yes",
+        "confidence": 0.0172,
+        "predicted": "auth.confirm",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "maybe later",
+        "confidence": 0.0172,
+        "predicted": "auth.confirm",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "tell me more",
+        "confidence": 0.0189,
+        "predicted": "feed.read",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      }
+    ],
+    "signal_details_eval_gap": [
+      {
+        "text": "remove the background from my picture",
+        "confidence": 0.9655,
+        "predicted": "media.select_file",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": false
+      },
+      {
+        "text": "crop this photo to a square",
+        "confidence": 0.9324,
+        "predicted": "media.upload_object",
+        "intent": "request_edit_photo",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": true,
+        "contract_empty": true,
+        "unavailable": false
+      },
+      {
+        "text": "add a transition between these two clips",
+        "confidence": 0.0776,
+        "predicted": "reason.solve_constraints",
+        "intent": "request_edit_video",
+        "rule_unknown": false,
+        "rule_low_evidence": false,
+        "hard_gap": true,
+        "contract_empty": true,
+        "unavailable": false
+      },
+      {
+        "text": "have my avatar call me by name",
+        "confidence": 0.9945,
+        "predicted": "avatar.speak",
+        "intent": "request_unknown",
+        "rule_unknown": true,
+        "rule_low_evidence": false,
+        "hard_gap": false,
+        "contract_empty": false,
+        "unavailable": true
+      }
+    ]
+  },
+  "gates": {
+    "production_qualified": false,
+    "execution_authorized": false,
+    "auto_promote": false
+  },
+  "notes": "Provisional run: rows are pipeline-authored and NOT human-reviewed. Non-promotable by construction. See reports/QUALIFICATION.md.",
+  "manifest_sha256": "1c4bc0091443cd3f3199f0f6fcd8abd5622e6b0cf25c827ef581346d0790c3ec"
+}
