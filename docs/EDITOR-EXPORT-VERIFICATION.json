@@ -1,0 +1,24 @@
+{
+ "date": "2026-12-20",
+ "imagePng": {
+  "status": "verified",
+  "pipeline": "renderFrame(RGBA, color engine) -> zlib PNG encode -> decodePNG (signature/CRC/IHDR/IDAT/filter checks) -> pixel assertions",
+  "artifact": "docs/samples/editor-x-sample-export.png",
+  "bytes": 29136,
+  "sha256": "0fbd9644ade9622d0aa6f166028080ea0d8e51bc99056070468389f7ad860a94",
+  "dimensions": "96x96",
+  "tests": [
+   "tests/editor-png.test.cjs (6 tests incl. corrupt-input rejection)"
+  ]
+ },
+ "videoMp4": {
+  "status": "not_implemented",
+  "reason": "no WebCodecs/native encoder in this runtime; executor requires real encoder + verifier by design",
+  "guardrail": "createExportJob cannot reach 'verified' without a verifier returning verified=true; empty output fails",
+  "planLayer": "destination presets + capability gating + deterministic size estimates implemented and tested"
+ },
+ "historicalDeterministicExport": {
+  "kb31": "not located in repo/branches \u2014 recorded unverified; deterministic plan + PNG pipeline established as the honest foundation"
+ },
+ "simulatedReceipts": "none issued"
+}

@@ -234,6 +234,420 @@
     apply: (p, a) => bump(p, { exportSettings: a.settings === null ? null : { ...a.settings } })
   });
 
+  /* ---------- clip commands (shared by session + direct history use) ---------- */
+
+  register('clip.add', {
+    validate: (p, a) => {
+      if (!p.tracks.some(t => t.id === a.trackId)) throw new CommandError('track not found', 'NOT_FOUND');
+      timelineMod().addClip(p, { trackId: a.trackId, clip: a.clip, position: a.position || undefined });
+    },
+    apply: (p, a) => timelineMod().addClip(p, { trackId: a.trackId, clip: a.clip, position: a.position || undefined }).project
+  });
+  register('clip.remove', {
+    validate: (p, a) => timelineMod().removeClip(p, { clipId: a.clipId, ripple: !!a.ripple }),
+    apply: (p, a) => timelineMod().removeClip(p, { clipId: a.clipId, ripple: !!a.ripple }).project
+  });
+  register('clip.trim', {
+    validate: (p, a) => timelineMod().trimClip(p, { clipId: a.clipId, edge: a.edge, toFrame: a.toFrame }),
+    apply: (p, a) => timelineMod().trimClip(p, { clipId: a.clipId, edge: a.edge, toFrame: a.toFrame }).project
+  });
+  register('clip.split', {
+    validate: (p, a) => timelineMod().splitClip(p, { clipId: a.clipId, atFrame: a.atFrame }),
+    apply: (p, a) => timelineMod().splitClip(p, { clipId: a.clipId, atFrame: a.atFrame }).project
+  });
+  register('clip.move', {
+    validate: (p, a) => timelineMod().moveClip(p, { clipId: a.clipId, toStartFrame: a.toStartFrame, toTrackId: a.toTrackId, mode: a.mode }),
+    apply: (p, a) => timelineMod().moveClip(p, { clipId: a.clipId, toStartFrame: a.toStartFrame, toTrackId: a.toTrackId, mode: a.mode }).project
+  });
+
+  /* ---------- creative commands (text, stickers, speed, grouping) ---------- */
+
+  const isNodeEnv = typeof module === 'object' && module.exports;
+  function timelineMod() {
+    if (isNodeEnv) return require('./timeline.cjs');
+    if (typeof window !== 'undefined' && window.CrushXTimeline) return window.CrushXTimeline;
+    throw new CommandError('timeline engine not loaded', 'NO_TIMELINE');
+  }
+  const ENGINE_GLOBALS = Object.freeze({
+    text: 'CrushXTextEngine',
+    stickers: 'CrushXStickerEngine',
+    effects: 'CrushXEffectsEngine',
+    audio: 'CrushXAudioEngine',
+    captions: 'CrushXCaptionsEngine'
+  });
+  function engine(name) {
+    // lazy resolution so browser script order never matters
+    if (isNodeEnv) return require(`./${name}.cjs`);
+    if (typeof window !== 'undefined') return window[ENGINE_GLOBALS[name]] || null;
+    return null;
+  }
+
+  function findClipIn(project, clipId) {
+    for (const t of project.tracks) {
+      const c = t.clips.find(x => x.id === clipId);
+      if (c) return { track: t, clip: c };
+    }
+    return null;
+  }
+
+  register('clip.text', {
+    validate: (p, a) => {
+      const found = a.clipId ? findClipIn(p, a.clipId) : null;
+      if (a.clipId && !found) throw new CommandError('clip not found', 'NOT_FOUND');
+      const textEng = engine('text');
+      const payload = { content: a.content, style: a.style, animation: a.animation };
+      if (textEng) textEng.validateTextPayload(payload);
+      else {
+        if (typeof a.content !== 'string' || !a.content.length || a.content.length > 4000)
+          throw new CommandError('bad content', 'BAD_CONTENT');
+      }
+    },
+    apply: (p, a) => {
+      const found = a.clipId ? findClipIn(p, a.clipId) : null;
+      const textEng = engine('text');
+      const payload = textEng ? textEng.validateTextPayload({ content: a.content, style: a.style, animation: a.animation })
+        : { content: a.content, style: a.style || {}, animation: a.animation || 'none' };
+      if (found) {
+        if (found.track.locked) throw new CommandError('track is locked', 'LOCKED');
+        if (found.clip.kind !== 'text') throw new CommandError('clip is not a text clip', 'NOT_TEXT');
+        return bump(p, {
+          tracks: p.tracks.map(t => t.id === found.track.id
+            ? { ...t, clips: t.clips.map(c => c.id === a.clipId ? { ...c, text: payload, label: payload.content.slice(0, 24) } : c) }
+            : t)
+        });
+      }
+      // create a new text clip at the playhead (or given frame)
+      const track = p.tracks.find(t => t.kind === 'text' && !t.locked) || null;
+      if (!track) throw new CommandError('no text track available', 'NO_TRACK');
+      if (track.clips.length >= schema.LIMITS.maxClipsPerTrack) throw new CommandError('clip limit reached', 'LIMIT');
+      const clip = schema.freshClip({
+        kind: 'text',
+        startFrame: Number.isInteger(a.startFrame) ? a.startFrame : 0,
+        durationFrames: Number.isInteger(a.durationFrames) && a.durationFrames >= 1 ? a.durationFrames : 90,
+        idGen: a.idGen
+      });
+      if (a.id) clip.id = a.id;
+      clip.text = payload;
+      clip.label = payload.content.slice(0, 24);
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === track.id ? { ...t, clips: [...t.clips, clip].sort((x, y) => x.startFrame - y.startFrame) } : t),
+        durationFrames: Math.max(p.durationFrames, clip.startFrame + clip.durationFrames)
+      });
+    }
+  });
+
+  register('sticker.add', {
+    validate: (p, a) => {
+      const stickerEng = engine('stickers');
+      const sticker = { ...((stickerEng && stickerEng.defaultSticker()) || {}), ...(a.sticker || {}) };
+      if (stickerEng) stickerEng.validateSticker(sticker);
+      if (p.tracks.every(t => t.kind !== 'sticker' || t.locked)) throw new CommandError('no sticker track available', 'NO_TRACK');
+    },
+    apply: (p, a) => {
+      const stickerEng = engine('stickers');
+      const base = stickerEng ? stickerEng.defaultSticker() : {};
+      const sticker = stickerEng ? stickerEng.validateSticker({ ...base, ...(a.sticker || {}) }) : { ...base, ...(a.sticker || {}) };
+      const track = p.tracks.find(t => t.kind === 'sticker' && !t.locked);
+      if (!track) throw new CommandError('no sticker track available', 'NO_TRACK');
+      const clip = schema.freshClip({
+        kind: 'sticker',
+        startFrame: sticker.timing.startFrame,
+        durationFrames: sticker.timing.durationFrames,
+        idGen: a.idGen
+      });
+      if (a.id) clip.id = a.id;
+      clip.sticker = sticker;
+      clip.label = sticker.emoji || sticker.assetId || 'sticker';
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === track.id ? { ...t, clips: [...t.clips, clip].sort((x, y) => x.startFrame - y.startFrame) } : t),
+        durationFrames: Math.max(p.durationFrames, clip.startFrame + clip.durationFrames)
+      });
+    }
+  });
+
+  register('sticker.update', {
+    validate: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      if (!found) throw new CommandError('clip not found', 'NOT_FOUND');
+      if (found.clip.kind !== 'sticker') throw new CommandError('not a sticker clip', 'NOT_STICKER');
+      const stickerEng = engine('stickers');
+      if (stickerEng) stickerEng.validateSticker({ ...found.clip.sticker, ...(a.patch || {}) });
+    },
+    apply: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      const stickerEng = engine('stickers');
+      const merged = { ...found.clip.sticker, ...(a.patch || {}) };
+      const sticker = stickerEng ? stickerEng.validateSticker(merged) : merged;
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === found.track.id
+          ? { ...t, clips: t.clips.map(c => c.id === a.clipId ? { ...c, sticker } : c) }
+          : t)
+      });
+    }
+  });
+
+  register('sticker.remove', {
+    validate: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      if (!found) throw new CommandError('clip not found', 'NOT_FOUND');
+      if (found.clip.kind !== 'sticker') throw new CommandError('not a sticker clip', 'NOT_STICKER');
+    },
+    apply: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      const tracks = p.tracks.map(t => t.id === found.track.id ? { ...t, clips: t.clips.filter(c => c.id !== a.clipId) } : t);
+      const durationFrames = tracks.reduce((end, t) => t.clips.reduce((e, c) => Math.max(e, c.startFrame + c.durationFrames), end), 0);
+      return bump(p, { tracks, durationFrames });
+    }
+  });
+
+  register('clip.speedRamp', {
+    validate: (p, a) => {
+      const found = a.clipId ? findClipIn(p, a.clipId) : null;
+      if (!found) throw new CommandError('clip not found', 'NOT_FOUND');
+      if (found.track.locked) throw new CommandError('track is locked', 'LOCKED');
+      const frames = Array.isArray(a.keyframes) ? a.keyframes : null;
+      if (frames) {
+        if (frames.length < 2 || frames.length > 64) throw new CommandError('need 2..64 keyframes', 'BAD_KF');
+        for (const kf of frames) {
+          if (!Number.isInteger(kf.frame) || kf.frame < 0 || !(kf.speed > 0 && kf.speed <= 16))
+            throw new CommandError('bad speed keyframe', 'BAD_KF');
+        }
+      } else {
+        const from = a.from == null ? 1 : a.from;
+        const to = a.to == null ? 2 : a.to;
+        if (!(from > 0 && from <= 16 && to > 0 && to <= 16)) throw new CommandError('speeds must be (0,16]', 'BAD_SPEED');
+      }
+    },
+    apply: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      let keyframes = a.keyframes;
+      if (!keyframes) {
+        const from = a.from == null ? 1 : a.from;
+        const to = a.to == null ? 2 : a.to;
+        const dur = found.clip.durationFrames;
+        keyframes = [
+          { frame: 0, speed: from },
+          { frame: Math.max(1, Math.floor(dur / 2)), speed: (from + to) / 2 },
+          { frame: Math.max(2, dur - 1), speed: to }
+        ];
+      }
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === found.track.id
+          ? { ...t, clips: t.clips.map(c => c.id === a.clipId ? { ...c, speedKeyframes: keyframes.map(k => ({ ...k })) } : c) }
+          : t)
+      });
+    }
+  });
+
+  register('clip.reverse', {
+    validate: (p, a) => { if (!findClipIn(p, a.clipId)) throw new CommandError('clip not found', 'NOT_FOUND'); },
+    apply: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === found.track.id
+          ? { ...t, clips: t.clips.map(c => c.id === a.clipId ? { ...c, reversed: !c.reversed } : c) }
+          : t)
+      });
+    }
+  });
+
+  register('clip.loop', {
+    validate: (p, a) => { if (!findClipIn(p, a.clipId)) throw new CommandError('clip not found', 'NOT_FOUND'); },
+    apply: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === found.track.id
+          ? { ...t, clips: t.clips.map(c => c.id === a.clipId ? { ...c, loop: !c.loop } : c) }
+          : t)
+      });
+    }
+  });
+
+  register('clip.freeze', {
+    validate: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      if (!found) throw new CommandError('clip not found', 'NOT_FOUND');
+      if (!Number.isInteger(a.atFrame) || a.atFrame < 0) throw new CommandError('bad atFrame', 'BAD_FRAME');
+      if (found.track.locked) throw new CommandError('track is locked', 'LOCKED');
+    },
+    apply: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      const dur = Number.isInteger(a.durationFrames) && a.durationFrames >= 1 ? a.durationFrames : 30;
+      const at = Math.max(found.clip.startFrame + 1, Math.min(a.atFrame, found.clip.startFrame + found.clip.durationFrames - 1));
+      const clip = found.clip;
+      const leftDur = at - clip.startFrame;
+      const rightStart = at + dur;
+      const rightDur = clip.startFrame + clip.durationFrames - at;
+      // split original around the freeze: left keeps id, right becomes a tail
+      const left = { ...clip, durationFrames: leftDur, transitionOut: null, keyframes: clip.keyframes.filter(k => k.frame < leftDur) };
+      const right = {
+        ...clip,
+        id: `${clip.id}_tail${at}`,
+        startFrame: rightStart,
+        durationFrames: rightDur,
+        sourceIn: clip.sourceIn + leftDur,
+        keyframes: clip.keyframes.filter(k => k.frame >= leftDur).map(k => ({ ...k, frame: k.frame - leftDur })),
+        transitionIn: null,
+        groupId: clip.groupId
+      };
+      const freezeClip = schema.freshClip({
+        kind: clip.kind,
+        startFrame: at,
+        durationFrames: dur,
+        sourceIn: clip.sourceIn + leftDur,
+        mediaId: clip.mediaId,
+        idGen: a.idGen
+      });
+      freezeClip.id = a.id || `${clip.id}_frz${at}`;
+      freezeClip.frozen = true;
+      freezeClip.label = `${clip.label || 'clip'} freeze`;
+      freezeClip.groupId = clip.groupId;
+      // ripple everything that started at/after the freeze point (except the split original)
+      const shifted = found.track.clips
+        .filter(c => c.id !== clip.id)
+        .map(c => c.startFrame >= at ? { ...c, startFrame: c.startFrame + dur } : c);
+      const nextTrack = {
+        ...found.track,
+        clips: [...shifted, left, freezeClip, right].sort((x, y) => x.startFrame - y.startFrame)
+      };
+      const durationFrames = p.tracks.reduce((end, t) => (t.id === nextTrack.id ? nextTrack : t)
+        .clips.reduce((e, c) => Math.max(e, c.startFrame + c.durationFrames), end), 0);
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === found.track.id ? nextTrack : t),
+        durationFrames
+      });
+    }
+  });
+
+  register('clip.setEffect', {
+    validate: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      if (!found) throw new CommandError('clip not found', 'NOT_FOUND');
+      const fx = engine('effects');
+      if (a.effect && fx) fx.validateEffect({ type: a.effect, timing: a.timing || { startFrame: 0, durationFrames: 60 }, intensity: a.intensity == null ? 1 : a.intensity });
+      else if (a.effect && typeof a.effect !== 'string') throw new CommandError('effect must be a type string', 'BAD_EFFECT');
+    },
+    apply: (p, a) => {
+      const found = findClipIn(p, a.clipId);
+      return bump(p, {
+        tracks: p.tracks.map(t => t.id === found.track.id
+          ? { ...t, clips: t.clips.map(c => c.id === a.clipId ? { ...c, effect: a.effect ? { type: a.effect, intensity: a.intensity == null ? 1 : a.intensity, params: a.params || {} } : null } : c) }
+          : t)
+      });
+    }
+  });
+
+  register('clip.group', {
+    validate: (p, a) => {
+      if (!Array.isArray(a.clipIds) || a.clipIds.length < 2) throw new CommandError('need >=2 clip ids', 'FEW_CLIPS');
+      for (const id of a.clipIds) if (!findClipIn(p, id)) throw new CommandError(`clip ${id} not found`, 'NOT_FOUND');
+    },
+    apply: (p, a) => {
+      const ids = new Set(a.clipIds);
+      const groupId = a.groupId || `grp_${Math.random().toString(36).slice(2, 10)}`;
+      return bump(p, {
+        tracks: p.tracks.map(t => ({
+          ...t,
+          clips: t.clips.map(c => ids.has(c.id) ? { ...c, groupId } : c)
+        }))
+      });
+    }
+  });
+
+  register('clip.ungroup', {
+    validate: (p, a) => { if (a.clipId && !findClipIn(p, a.clipId)) throw new CommandError('clip not found', 'NOT_FOUND'); },
+    apply: (p, a) => {
+      const found = a.clipId ? findClipIn(p, a.clipId) : null;
+      const gid = found ? found.clip.groupId : null;
+      return bump(p, {
+        tracks: p.tracks.map(t => ({
+          ...t,
+          clips: t.clips.map(c => {
+            const inScope = found ? c.groupId && c.groupId === gid : !!c.groupId;
+            if (!inScope) return c;
+            const { groupId, ...rest } = c;
+            void groupId;
+            return rest;
+          })
+        }))
+      });
+    }
+  });
+
+  register('track.group', {
+    validate: (p, a) => {
+      if (!Array.isArray(a.trackIds) || a.trackIds.length < 2) throw new CommandError('need >=2 track ids', 'FEW_TRACKS');
+      for (const id of a.trackIds) if (!p.tracks.some(t => t.id === id)) throw new CommandError(`track ${id} not found`, 'NOT_FOUND');
+    },
+    apply: (p, a) => {
+      const ids = new Set(a.trackIds);
+      const groupId = a.groupId || `tgrp_${Math.random().toString(36).slice(2, 10)}`;
+      return bump(p, { tracks: p.tracks.map(t => ids.has(t.id) ? { ...t, groupId } : t) });
+    }
+  });
+
+  register('timeline.beatSync', {
+    validate: (p, a) => {
+      const beats = a.beats;
+      if (beats !== undefined) {
+        if (!Array.isArray(beats) || beats.length < 2) throw new CommandError('beats need >=2 frames', 'FEW_BEATS');
+        for (const b of beats) if (!Number.isInteger(b) || b < 0) throw new CommandError('bad beat frame', 'BAD_FRAME');
+      }
+      const audioEng = engine('audio');
+      if (a.pcm && audioEng) audioEng.detectBeats(a.pcm); // throws on bad input
+    },
+    apply: (p, a) => {
+      let beats = a.beats;
+      if (!beats && a.pcm) {
+        const audioEng = engine('audio');
+        beats = audioEng.detectBeats(a.pcm, a.beatOptions || {}).beats;
+      }
+      if (!beats || beats.length < 2) throw new CommandError('no beats detected', 'NO_BEATS');
+      const existing = new Set(p.markers.map(m => m.frame));
+      const markers = [...p.markers];
+      for (const frame of beats) {
+        if (existing.has(frame)) continue;
+        if (markers.length >= schema.LIMITS.maxMarkers) break;
+        markers.push(schema.freshMarker({ frame, type: 'beat', label: 'beat' }));
+        existing.add(frame);
+      }
+      return bump(p, { markers: markers.sort((x, y) => x.frame - y.frame) });
+    }
+  });
+
+  register('caption.auto', {
+    validate: (p, a) => {
+      if (Array.isArray(a.cues)) {
+        if (!a.cues.length) throw new CommandError('empty cues', 'NO_CUES');
+        for (const cue of a.cues) {
+          if (!cue || typeof cue.text !== 'string' || !cue.text.trim()) throw new CommandError('cue text required', 'BAD_CUE');
+          if (!Number.isFinite(cue.startMs) || !Number.isFinite(cue.endMs) || cue.endMs <= cue.startMs) throw new CommandError('cue timing invalid', 'BAD_CUE');
+        }
+      } else if (!a.requiresCapability) {
+        throw new CommandError('cues required without provider capability', 'NO_CUES');
+      }
+    },
+    apply: (p, a) => {
+      const fps = p.fps || 30;
+      const incoming = (a.cues || []).map((cue, i) => ({
+        id: cue.id || `cap_${i + 1}_${Math.round(cue.startMs)}`,
+        text: cue.text.trim().slice(0, 500),
+        startFrame: Math.max(0, Math.round(cue.startMs / 1000 * fps)),
+        endFrame: Math.max(1, Math.round(cue.endMs / 1000 * fps)),
+        lang: cue.lang || a.language || 'en',
+        style: a.style || { preset: a.animated ? 'social' : 'caption', animated: !!a.animated, animation: a.animated ? 'pop' : 'fade' }
+      }));
+      const merged = [...p.captions];
+      for (const cap of incoming) {
+        const idx = merged.findIndex(c => c.id === cap.id);
+        if (idx >= 0) merged[idx] = cap;
+        else merged.push(cap);
+      }
+      merged.sort((x, y) => x.startFrame - y.startFrame);
+      return bump(p, { captions: merged });
+    }
+  });
+
   function pick(source, keys) {
     const out = {};
     for (const key of keys) if (source[key] !== undefined) out[key] = source[key];

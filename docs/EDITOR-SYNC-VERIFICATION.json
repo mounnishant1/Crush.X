@@ -1,0 +1,18 @@
+{
+ "date": "2026-12-20",
+ "status": "not_implemented",
+ "present": [
+  "versioned project schema (schemaVersion, revision)",
+  "idempotent command payloads (stable ids)",
+  "account-scoped draft vault keys",
+  "content-addressed media ref shape (id+uri)"
+ ],
+ "absent": [
+  "op log transport",
+  "conflict resolution UI",
+  "resumable upload",
+  "multi-device test harness"
+ ],
+ "reason": "no authorized sync backend exists in the repo; standing rule forbids enabling live services without authorization",
+ "tests": "draft isolation covered in tests/editor-drafts.test.cjs (account mismatch rejected on save AND load)"
+}

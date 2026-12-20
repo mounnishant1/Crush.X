@@ -122,18 +122,29 @@ for all of them, with destination-appropriate export presets layered on top.
 
 All suites run in CI (`whole-app-mock.yml` source-unit step).
 
-## 11. Roadmap (Phases B–K)
+## 11. Roadmap (Phases B–K) — status
 
-- **B** premium touch-first UI shell (quick/advanced modes, gestures, safe areas)
-- **C** timeline UI wired to `CrushXTimeline` (virtualized tracks, pinch zoom, scrub)
-- **D** creative tools (text engine, stickers, drawing) as schema-backed commands
-- **E** audio engine + captions/transcription providers (qualified only)
-- **F** AURA-X NL editing → validated reversible commands with confidence gating
-- **G** GPU/native export pipelines consuming `export-plan` + decode verification
-- **H** draft vault journals + SYNC op queue (versioned, conflict-aware)
-- **I** wire all 20 entry points through `createEditor`
-- **J** hardening: security, performance budgets, observability
-- **K** regression reconciliation + device QA + final qualification matrices
+- **B** premium touch-first UI shell — ✅ `ui.cjs`/`ui.css` (quick/advanced, safe areas, a11y)
+- **C** timeline UI — ✅ virtualized tracks, pinch zoom, pointer-owned trim/move/scrub
+- **D** creative tools — ✅ `text.cjs` (typography, curves, kinetic/karaoke schedules),
+  `stickers.cjs` (registry, keyframes, motion-track, interactive sidecar), schema-backed
+  commands (`clip.text`, `sticker.*`, `clip.freeze/reverse/loop/speedRamp/group`, …)
+- **E** audio + captions — ✅ `audio.cjs` (DSP: fades, ducking, meters, beat detection,
+  EQ, attribution), `captions.cjs` (SRT/VTT, **qualification-gated provider interface**);
+  no ASR provider connected yet → no transcripts fabricated
+- **F** AURA-X NL editing — ✅ `aura.cjs`: deterministic grammar → dry-run-validated,
+  capability-gated, authorization-checked, single-undo transactions
+- **G** export — ✅ `export-exec.cjs` (verifier-required job machine + recovery journal),
+  `png.cjs` (real encode/decode + CRC, verified sample artifact);
+  **video encode pending a real encoder runtime** (capability-gated, never simulated)
+- **H** draft vault — ✅ `drafts.cjs` (atomic journal, quarantine, versions, quota,
+  account isolation); **cross-device SYNC transport pending authorized backend**
+- **I** app integration — ✅ all engines loaded in `index.html`; media-detail **Edit**
+  opens the unified editor; remaining per-screen tool panels continue
+- **J** hardening — ✅ incremental: typed limits/validation everywhere, capability
+  fail-closed, no fabricated results, a11y/44px/safe-area; see `EDITOR-SECURITY-REPORT.md`
+- **K** qualification — ✅ deliverable set in `docs/EDITOR-*` (device QA honestly
+  marked NOT EXECUTED — hardware blocker)
 
 ## 12. Honest limitations (current)
 

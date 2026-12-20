@@ -158,7 +158,8 @@
       }
     };
 
-    /* Typed command handlers that delegate validation to the timeline engine. */
+    /* clip.* command types are registered by commands.cjs at module load;
+     * this guard only exists for hosts that ship a pre-registered registry. */
     if (!commands.has('clip.add')) {
       commands.register('clip.add', {
         validate: (p, a) => {

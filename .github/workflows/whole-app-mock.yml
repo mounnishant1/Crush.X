@@ -54,6 +54,11 @@ jobs:
           node --test tests/editor-timeline.test.cjs tests/editor-adjustments.test.cjs
           node --test tests/editor-export-plan.test.cjs tests/editor-session.test.cjs
           node --test tests/editor-ui.test.cjs
+          node --test tests/editor-text.test.cjs tests/editor-stickers.test.cjs
+          node --test tests/editor-effects.test.cjs tests/editor-audio.test.cjs
+          node --test tests/editor-captions.test.cjs tests/editor-creative.test.cjs
+          node --test tests/editor-drafts.test.cjs tests/editor-aura.test.cjs
+          node --test tests/editor-export-exec.test.cjs tests/editor-png.test.cjs
   preview-mock:
     runs-on: ubuntu-24.04
     timeout-minutes: 16

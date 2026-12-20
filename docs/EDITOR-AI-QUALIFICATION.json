@@ -1,0 +1,65 @@
+{
+ "generatedAt": "2026-12-20",
+ "policy": "No model is promoted without qualification evidence. AURA-X NL editing is a deterministic grammar (not a model) with capability gates.",
+ "providers": [],
+ "capabilityGates": {
+  "segmentation": {
+   "status": "unavailable",
+   "reason": "no qualified model bundle in repo; device runtime unverified",
+   "blockedActions": [
+    "media.removeBackground",
+    "ai.relight"
+   ]
+  },
+  "generativeFill": {
+   "status": "unavailable",
+   "reason": "no qualified generative model; licensing unreviewed",
+   "blockedActions": [
+    "ai.objectRemoval",
+    "ai.generateBackground"
+   ]
+  },
+  "asr_captions": {
+   "status": "unavailable",
+   "reason": "no qualified Whisper/ONNX provider connected; qualification requires accuracy eval on approved data",
+   "blockedActions": [
+    "caption.auto without explicit cues"
+   ]
+  },
+  "translation": {
+   "status": "interface-only",
+   "reason": "request/response contract implemented; provider must be qualified before use",
+   "blockedActions": [
+    "applyTranslationResponse on incomplete data"
+   ]
+  },
+  "beat_detection": {
+   "status": "available-local",
+   "kind": "dsp",
+   "evidence": "tests/editor-audio.test.cjs detects 4Hz synthetic onsets"
+  },
+  "aura_nl": {
+   "status": "available-local",
+   "kind": "deterministic-grammar",
+   "evidence": "tests/editor-aura.test.cjs 8 canonical requests + refusal paths"
+  }
+ },
+ "rejectedOrUnverified": [
+  {
+   "name": "R155-R165 AURA-X model auto-deploy",
+   "status": "not-pursued",
+   "reason": "standing rule: no auto-deploy without qualification; evidence not located in repo"
+  },
+  {
+   "name": "35 agents / 86 capabilities / 20 engines counts",
+   "status": "unverified",
+   "reason": "not present in source tree or any of 110 remote branches (grep-verified)"
+  }
+ ],
+ "fabricationControls": [
+  "transcribe() rejects non-qualified providers",
+  "translation requires complete cue responses",
+  "AI effects require capability flags at validate time",
+  "applyProposal requires explicit authorization for sensitive ops"
+ ]
+}

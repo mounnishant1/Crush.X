@@ -195,16 +195,30 @@
       assertNoOverlap(target, clipId, toStartFrame, clip.durationFrames);
     }
 
+    // Clip grouping: moving a grouped clip carries its group by the same delta.
+    let groupIds = null;
+    if (clip.groupId) {
+      groupIds = new Set();
+      for (const t of project.tracks) for (const c of t.clips) if (c.groupId === clip.groupId) groupIds.add(c.id);
+    }
     const moved = { ...clip, startFrame: toStartFrame };
     const next = touch(recomputeDuration({
       ...project,
       tracks: project.tracks.map(t => {
+        const delta = toStartFrame - clip.startFrame;
+        const shiftGroup = (c) => {
+          if (!groupIds || !groupIds.has(c.id) || c.id === clipId) return c;
+          const ns = Math.max(0, c.startFrame + delta);
+          return { ...c, startFrame: ns };
+        };
         if (t.id === target.id && t.id === fromTrack.id) {
-          const base = mode === 'overwrite' ? target.clips.filter(c => c.id !== clipId) : t.clips.filter(c => c.id !== clipId);
+          const base = (mode === 'overwrite' ? target.clips.filter(c => c.id === clipId || !overlaps(toStartFrame, clip.durationFrames, c.startFrame, c.durationFrames)) : t.clips.filter(c => c.id !== clipId))
+            .filter(c => c.id !== clipId)
+            .map(shiftGroup);
           return { ...t, clips: [...base, moved].sort((a, b) => a.startFrame - b.startFrame) };
         }
-        if (t.id === target.id) return { ...target, clips: [...target.clips, moved].sort((a, b) => a.startFrame - b.startFrame) };
-        if (t.id === fromTrack.id) return { ...t, clips: t.clips.filter(c => c.id !== clipId) };
+        if (t.id === target.id) return { ...target, clips: [...target.clips.map(shiftGroup), moved].sort((a, b) => a.startFrame - b.startFrame) };
+        if (t.id === fromTrack.id) return { ...t, clips: t.clips.filter(c => c.id !== clipId).map(shiftGroup) };
         return t;
       })
     }));

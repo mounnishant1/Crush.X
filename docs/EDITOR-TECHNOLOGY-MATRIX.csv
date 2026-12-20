@@ -1,0 +1,11 @@
+technology,version,license,support_status,role,decision,verification
+node:test,22.x (CI: 24),MIT,stable,test runner,used,verified in CI
+zlib (node),built-in,MIT,stable,PNG encode/decode,used,verified round-trip + CRC
+WebCodecs VideoEncoder,spec; runtime-dependent,W3C,candidate,video export,capability-gated,"not present in sandbox — gated, not claimed"
+canvas 2D,widely supported,W3C,living,preview + image export,used (browser),capability-detected
+Pointer Events,W3C,W3C,recommendation,gestures,used,tested via source contracts; browser CI
+env(safe-area-inset),CSS,W3C,living,mobile chrome,used,source-tested
+WebGPU,spec,W3C,candidate,future GPU render,evaluated-not-adopted,no runtime here; adoption blocked pending device QA
+FFmpeg,n/a,LGPL/GPL options,stable,video export option,not-adopted,licensing review required before adoption — blocker
+ONNX Runtime / MediaPipe,n/a,MIT/Apache,stable,AI segmentation etc.,not-adopted,model qualification + device runtime required — blocker
+Unity 6000.0.30f1,pinned,Unity EULA,pinned,Lens/Avatar,preserved,never migrated (standing rule)

@@ -160,6 +160,9 @@
       seenIds.add(track.id);
       check(TRACK_KINDS.includes(track.kind), `unknown track kind ${track.kind}`, `${tp}.kind`);
       check(Array.isArray(track.clips), 'clips must be an array', `${tp}.clips`);
+    if (track.groupId !== undefined && track.groupId !== null) {
+      check(typeof track.groupId === 'string' && track.groupId.length <= 64, 'track groupId must be a short string', `${tp}.groupId`);
+    }
       check(track.clips.length <= LIMITS.maxClipsPerTrack, 'too many clips on track', `${tp}.clips`);
       totalClips += track.clips.length;
       track.clips.forEach((clip, ci) => {
@@ -176,6 +179,37 @@
         check(isFrame(clip.sourceIn), 'sourceIn invalid', `${cp}.sourceIn`);
         check(typeof clip.speed === 'number' && clip.speed > 0 && clip.speed <= 16, 'speed must be (0,16]', `${cp}.speed`);
         check(Array.isArray(clip.keyframes), 'keyframes must be an array', `${cp}.keyframes`);
+        // creative fields (optional)
+        if (clip.speedKeyframes !== undefined && clip.speedKeyframes !== null) {
+          check(Array.isArray(clip.speedKeyframes) && clip.speedKeyframes.length <= 64, 'speedKeyframes must be an array (<=64)', `${cp}.speedKeyframes`);
+          clip.speedKeyframes.forEach((kf, ki) => {
+            check(isObj(kf) && isFrame(kf.frame) && typeof kf.speed === 'number' && kf.speed > 0 && kf.speed <= 16,
+              'speed keyframe must be {frame, speed:(0,16]}', `${cp}.speedKeyframes[${ki}]`);
+          });
+        }
+        for (const flag of ['reversed', 'loop', 'frozen']) {
+          if (clip[flag] !== undefined) check(typeof clip[flag] === 'boolean', `${flag} must be boolean`, `${cp}.${flag}`);
+        }
+        if (clip.groupId !== undefined && clip.groupId !== null) {
+          check(typeof clip.groupId === 'string' && clip.groupId.length <= 64, 'groupId must be a short string', `${cp}.groupId`);
+        }
+        if (clip.text !== undefined && clip.text !== null) {
+          check(isObj(clip.text), 'text must be an object', `${cp}.text`);
+          check(typeof clip.text.content === 'string' && clip.text.content.length > 0 && clip.text.content.length <= LIMITS.maxTextLength,
+            'text.content must be 1..maxTextLength', `${cp}.text.content`);
+          if (clip.text.size !== undefined) check(typeof clip.text.size === 'number' && clip.text.size >= 8 && clip.text.size <= 720, 'text.size 8..720', `${cp}.text.size`);
+          if (clip.text.style !== undefined) check(isObj(clip.text.style), 'text.style must be an object', `${cp}.text.style`);
+          if (clip.text.animation !== undefined) check(typeof clip.text.animation === 'string', 'text.animation must be a string', `${cp}.text.animation`);
+        }
+        if (clip.sticker !== undefined && clip.sticker !== null) {
+          check(isObj(clip.sticker), 'sticker must be an object', `${cp}.sticker`);
+          check(typeof clip.sticker.kind === 'string', 'sticker.kind required', `${cp}.sticker.kind`);
+          if (clip.sticker.timing !== undefined) {
+            check(isObj(clip.sticker.timing) && isFrame(clip.sticker.timing.startFrame) &&
+              Number.isInteger(clip.sticker.timing.durationFrames) && clip.sticker.timing.durationFrames >= 1,
+              'sticker.timing invalid', `${cp}.sticker.timing`);
+          }
+        }
         check(clip.keyframes.length <= LIMITS.maxKeyframesPerClip, 'too many keyframes', `${cp}.keyframes`);
         clip.keyframes.forEach((kf, ki) => {
           const kp = `${cp}.keyframes[${ki}]`;
