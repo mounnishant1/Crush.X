@@ -37,6 +37,10 @@ on:
       - 'social-advanced.css'
       - 'social-notifications.js'
       - 'social-notifications.css'
+      - 'reels-quality.js'
+      - 'reels-quality.css'
+      - 'reels-friend-activity.js'
+      - 'highlights-r2/**'
       - 'UnityProjects/CrushXLensEngine/**'
       - 'tools/**'
       - 'tests/**'
@@ -134,6 +138,15 @@ jobs:
           node --test tests/avatar-core.test.cjs
           node --test tests/avatar-studio.test.cjs
           node --test operating-system/tests/avatar-presets.test.cjs
+          node --check reels-quality.js
+          node --test tests/reels-quality-r1.test.cjs
+          node --test highlights-r2/tests/domain.test.mjs
+          node --test highlights-r2/tests/controller.test.mjs
+          node --test highlights-r2/tests/server-contract.test.mjs
+          node --test highlights-r2/tests/repository.test.mjs
+          node --test highlights-r2/tests/http-api.test.mjs
+          node --test highlights-r2/tests/journal.test.mjs
+          node --test highlights-r2/tests/profile-bridge.test.mjs
           node --check aura-remote-client.js
           node --check aura-remote-ui.js
           node --test tests/aura-remote-client.test.cjs
@@ -158,5 +171,12 @@ jobs:
           node tests/content-connected-ui-browser.cjs
           node tests/aura-remote-browser.cjs
           node tests/os-feature-browser.cjs
+      - name: Run Highlights R2 demo browser flow
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/crushx-tests/node_modules/playwright
+        run: |
+          node highlights-r2/demo/server.mjs > "$RUNNER_TEMP/highlights-demo.log" 2>&1 &
+          curl --retry 10 --retry-delay 1 --retry-connrefused --fail --silent --show-error http://127.0.0.1:4173/ -o /dev/null
+          node highlights-r2/tests/browser.test.mjs
       # cloud-onboarding/crushx/smoke.cjs is intentionally separate: it needs
       # the managed cloud's SDK/proxy/CA setup and /usr/bin/chromium.

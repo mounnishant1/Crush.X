@@ -2,8 +2,11 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
-const {chromium}=require('playwright');
-const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
+// PLAYWRIGHT_MODULE/CHROMIUM_EXECUTABLE select an isolated CI installation,
+// matching the root browser suites; local runs fall back to a plain install.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const executablePath=process.env.CHROMIUM_EXECUTABLE||process.env.CHROMIUM_PATH;
+const browser=await chromium.launch({...(executablePath?{executablePath}:{}),headless:true,args:['--no-sandbox']});
 const root=fileURLToPath(new URL('../',import.meta.url));
 const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,permissions:['clipboard-read','clipboard-write']});
 const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));let n=0;
