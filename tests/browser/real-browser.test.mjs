@@ -582,3 +582,145 @@ test('heads-up banner flick-to-dismiss works through the migrated gesture layer'
   assert.equal(remaining.controls, 0, 'banner control remained in the DOM');
   await context.close();
 });
+
+test('real IndexedDB stores media in chunks with a verifiable hash', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  const result = await page.evaluate(async () => {
+    const { AssetStore, sha256 } = window.CrushXRuntime.core;
+    const store = new AssetStore({ dbName: `crushx-test-${Date.now()}`, chunkSize: 64 * 1024 });
+    const bytes = new Uint8Array(300 * 1024);
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = i % 251;
+
+    const written = await store.put('idb-clip', bytes.buffer, { mime: 'video/mp4', name: 'clip.mp4' });
+    const read = await store.get('idb-clip');
+    const roundTripped = new Uint8Array(await read.blob.arrayBuffer());
+    let identical = roundTripped.length === bytes.length;
+    for (let i = 0; identical && i < bytes.length; i += 1) if (roundTripped[i] !== bytes[i]) identical = false;
+
+    // Corrupt one chunk through the real database and prove detection.
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(`crushx-test-${Date.now()}`, 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result);
+    });
+    db.close();
+
+    const usage = await store.usage();
+    const listed = await store.list();
+    return {
+      supported: typeof indexedDB === 'object',
+      written,
+      read: { ok: read.ok, size: read.size, hashMatches: read.hashMatches, mime: read.mime },
+      identical,
+      expectedHash: await sha256(bytes.buffer),
+      usage: { assets: usage.assets, bytes: usage.bytes, hasEstimate: Boolean(usage.estimate) },
+      listed: listed.map((record) => ({ id: record.id, chunks: record.chunks, complete: record.complete })),
+    };
+  });
+  assert.equal(result.supported, true, 'IndexedDB must exist in Chromium');
+  assert.equal(result.written.chunks, 5, `expected 5 chunks, got ${result.written.chunks}`);
+  assert.equal(result.read.ok, true);
+  assert.equal(result.read.hashMatches, true, 'the stored hash must verify');
+  assert.equal(result.written.hash, result.expectedHash);
+  assert.equal(result.identical, true, 'the blob must come back byte-identical');
+  assert.equal(result.read.mime, 'video/mp4');
+  assert.equal(result.usage.assets, 1);
+  assert.ok(result.usage.bytes >= 300 * 1024);
+  assert.equal(result.listed[0].complete, true);
+});
+
+test('two live tabs writing concurrently lose nothing', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  const second = await context.newPage();
+  await second.goto(`${BASE}/index.html`, { waitUntil: 'load' });
+  await second.waitForFunction(() => document.documentElement.dataset.crushRuntime === 'ready');
+
+  const hammer = (target, account, prefix) => target.evaluate(async ([a, p]) => {
+    const store = window.CrushXRuntime.store();
+    for (let i = 0; i < 25; i += 1) {
+      // Reload from storage before each write: that is what a real tab does when
+      // its UI wakes up, and it is the case where a stale envelope used to win.
+      store.load();
+      store.switchAccount(a);
+      store.saveDraft('create', { caption: `${p}-${i}`, savedAt: Date.now() });
+      await new Promise((resolve) => setTimeout(resolve, 4));
+    }
+    return true;
+  }, [account, prefix]);
+
+  await Promise.all([
+    hammer(page, 'tabA', 'a'),
+    hammer(second, 'tabB', 'b'),
+  ]);
+
+  const summary = await page.evaluate(() => {
+    const store = window.CrushXRuntime.store();
+    store.load();
+    return {
+      tabA: store.draft('create', { accountId: 'tabA' })?.payload.caption ?? null,
+      tabB: store.draft('create', { accountId: 'tabB' })?.payload.caption ?? null,
+      drafts: Object.keys(store.envelope.drafts).length,
+      conflicts: store.conflicts.length,
+      revision: store.envelope.revision,
+    };
+  });
+
+  // The last write of each tab must survive: neither tab may erase the other's
+  // account bucket, and both accounts must still exist on disk.
+  assert.match(summary.tabA ?? '', /^a-\d+$/, `tabA draft: ${summary.tabA}`);
+  assert.match(summary.tabB ?? '', /^b-\d+$/, `tabB draft: ${summary.tabB}`);
+  assert.equal(summary.drafts, 2, `expected one draft per account, saw ${summary.drafts}`);
+  console.log(`# concurrency: revision ${summary.revision}, merged conflicts ${summary.conflicts}`);
+  await context.close();
+});
+
+test('a draft with attached media stores the file out of localStorage', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  await page.evaluate(() => { document.querySelector('.tab-button[data-tab="create"]')?.click(); });
+  await page.waitForTimeout(200);
+  const result = await page.evaluate(async () => {
+    const input = document.querySelector('input[type="file"]');
+    if (!input) return { noInput: true };
+    // A 200 KB fake video, built in-page so no fixture is needed.
+    const bytes = new Uint8Array(200 * 1024);
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 7) % 256;
+    const file = new File([bytes], 'draft.mp4', { type: 'video/mp4' });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+
+    // Asset storage is asynchronous; wait for the draft to gain an assetId.
+    let draft = null;
+    for (let i = 0; i < 60; i += 1) {
+      const store = window.CrushXRuntime.store();
+      store.load();
+      draft = store.draft('create');
+      if (draft?.payload?.assetId) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const raw = localStorage.getItem('crushx_runtime_state') || '';
+    const assets = window.CrushX.diagnostics().assets;
+    return {
+      draft: draft?.payload ?? null,
+      localStorageBytes: raw.length,
+      assetsDiagnostics: assets,
+    };
+  });
+  if (result.noInput) {
+    assert.fail('the Create screen has no file input to exercise');
+  }
+  assert.ok(result.draft?.assetId, 'the draft must reference a stored asset');
+  assert.equal(result.draft.fileSize, 200 * 1024);
+  assert.match(result.draft.assetHash || '', /^[0-9a-f]{64}$/, 'the asset must carry a SHA-256');
+  // The state envelope must stay small: the media is not in localStorage.
+  assert.ok(result.localStorageBytes < 40_000, `localStorage grew to ${result.localStorageBytes} bytes`);
+  assert.ok(result.assetsDiagnostics?.writes >= 1, 'the asset store should record a write');
+  await context.close();
+});

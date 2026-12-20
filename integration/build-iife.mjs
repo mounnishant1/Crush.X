@@ -34,6 +34,7 @@ const ORDER = [
   'web/runtime/adopt.js',
   'web/runtime/avatarx.js',
   'web/runtime/editing.js',
+  'web/runtime/assets.js',
   'web/runtime/graphics.js',
   'web/crushx.js',
 ];
@@ -134,6 +135,9 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
       detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter,
       OffscreenRenderer, srgbToLinear, linearToSrgb, toLinearFloat, fromLinearFloat,
       premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, normalizedPixelSample,
+      MediaExporter, probeExportTargets, sniffContainer, imageSignature, signatureDistance,
+      BLEND_MODES, COMPOSE_MODES,
+      DraftJournal, AssetStore, sha256,
     },
     coordinator,
     governor,

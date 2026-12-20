@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Crush.X unified runtime: motion, overlays, gestures, adaptation, state/SYNC, creative engine, AURA-X client",
   "scripts": {
-    "test": "node --test --test-force-exit tests/web/runtime.test.mjs tests/web/dom.integration.test.mjs tests/web/adopt.test.mjs tests/web/avatarx.test.mjs tests/web/editing.test.mjs tests/web/graphics.test.mjs tests/web/state-concurrency.test.mjs tests/web/journal.test.mjs",
+    "test": "node --test --test-force-exit tests/web/runtime.test.mjs tests/web/dom.integration.test.mjs tests/web/adopt.test.mjs tests/web/avatarx.test.mjs tests/web/editing.test.mjs tests/web/graphics.test.mjs tests/web/state-concurrency.test.mjs tests/web/journal.test.mjs tests/web/assets.test.mjs",
     "inventory": "node tools/inventory.mjs",
     "bench": "node tools/bench.mjs",
     "check": "node tools/check.mjs",
@@ -16,7 +16,7 @@
     "inventory:modules": "node tools/scan-modules.mjs",
     "verify:install": "node tools/verify-install.mjs",
     "test:production-suite": "node tools/run-production-suite.mjs --target ${CRUSHX_PROD_TREE:-/tmp/prod4}",
-    "test:browser": "node --test --test-force-exit tests/browser/real-browser.test.mjs tests/browser/graphics-media.test.mjs",
+    "test:browser": "node --test --test-force-exit tests/browser/real-browser.test.mjs tests/browser/graphics-media.test.mjs tests/browser/visual.test.mjs",
     "test:browser:production": "node tools/browser/run-suites.mjs --target ${CRUSHX_PROD_TREE:-/tmp/prod4}",
     "perf:browser": "node tools/browser/perf.mjs --target ${CRUSHX_PROD_TREE:-/tmp/prod4}",
     "serve:production": "node tools/browser/serve.mjs --root ${CRUSHX_PROD_TREE:-/tmp/prod4} --port 8000",

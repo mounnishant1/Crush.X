@@ -31,6 +31,7 @@ import { Scope, StateStore } from './runtime/state.js';
 import { Outbox, TabChannel } from './runtime/sync.js';
 import { AuraClient, LocalHelp } from './runtime/aura.js';
 import { DraftJournal } from './runtime/editing.js';
+import { AssetStore } from './runtime/assets.js';
 
 // The app owns `crushx_single_file_state` (its own flat JSON). The runtime keeps
 // its versioned envelope in a separate key: sharing one key meant the app's next
@@ -388,6 +389,7 @@ function installGestures(doc, controller) {
 }
 
 let journal = null;
+let assets = null;
 
 function installState(doc, announce) {
   store = new StateStore({
@@ -430,6 +432,16 @@ function installState(doc, announce) {
     announce('Recovered an unsaved draft.');
   }
 
+  // Media is far too large for a localStorage string, so the file itself goes to
+  // IndexedDB and the draft keeps only a reference. Failure here must not stop the
+  // draft: the metadata is still saved, and the missing asset is reported.
+  try {
+    assets = new AssetStore({ dbName: 'crushx-assets' });
+  } catch (error) {
+    log('asset store unavailable', error);
+    assets = null;
+  }
+
   tabs = new TabChannel({ name: 'crushx-sync' });
   tabs.subscribe((message) => {
     if (message.type === 'state_changed') {
@@ -463,6 +475,27 @@ function installState(doc, announce) {
         fileSize: file.size,
       });
       recordDraft(draft, 'media');
+      // Attach the media to the draft in the background: a 40 MB video must not
+      // block the input handler, and a quota failure must not lose the draft.
+      if (assets?.available && file.size <= 64 * 1024 * 1024) {
+        const assetId = `draft-create-${Date.now().toString(36)}`;
+        assets.put(assetId, file, { mime: file.type || 'application/octet-stream', name: file.name })
+          .then((stored) => {
+            store.saveDraft('create', {
+              caption: doc.getElementById('captionInput')?.value || '',
+              fileName: file.name,
+              fileType: file.type,
+              fileSize: file.size,
+              assetId,
+              assetHash: stored.hash,
+            });
+            recordDraft(store.draft('create'), 'asset');
+          })
+          .catch((error) => {
+            errors.push({ at: Date.now(), kind: 'asset_store_failed', message: String(error?.message || error) });
+            log('asset store failed', error);
+          });
+      }
       announce('Draft saved');
     } catch (error) {
       log('draft save failed', error);
@@ -543,6 +576,7 @@ function installDiagnostics(doc) {
         overlays: coordinator.diagnostics(),
         state: store?.diagnostics() || null,
         journal: journal?.diagnostics() || null,
+        assets: assets?.diagnostics() || null,
         sync: outbox?.stats() || null,
         aura: aura.diagnostics(),
         errors: errors.slice(-10),

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T15:00:03.328Z",
+  "generatedAt": "2026-12-20T15:15:07.579Z",
   "target": "/tmp/prod4",
   "browser": {
     "version": "158.0.8127.0"
@@ -9,7 +9,7 @@
       "file": "aura-remote-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 2264,
+      "durationMs": 2398,
       "assertions": 0,
       "output": [
         "AURA-X remote opt-in browser flow PASS"
@@ -20,7 +20,7 @@
       "file": "aura-ui-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1691,
+      "durationMs": 1787,
       "assertions": 0,
       "output": [
         "AURA-X + Privacy browser flows PASS"
@@ -31,7 +31,7 @@
       "file": "auth-android-inputs-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1267,
+      "durationMs": 1240,
       "assertions": 1,
       "output": [
         "PASS: Android-sized Chromium login has two clean visible fields, neutral focus, autofill hooks, signup behavior and no horizontal clipping."
@@ -42,7 +42,7 @@
       "file": "content-connected-ui-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1105,
+      "durationMs": 1144,
       "assertions": 0,
       "output": [
         "Connected AURA-X content UI PASS"
@@ -53,7 +53,7 @@
       "file": "content-ui-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1563,
+      "durationMs": 1750,
       "assertions": 0,
       "output": [
         "Content Intelligence browser flows PASS"
@@ -64,7 +64,7 @@
       "file": "dp-photo-viewer-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1566,
+      "durationMs": 1565,
       "assertions": 1,
       "output": [
         "PASS: DP tap, fullscreen, pinch stretch, double-tap, zoom/reset, keyboard close, chat non-navigation and URL safety."
@@ -75,7 +75,7 @@
       "file": "horizontal-nav-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1750,
+      "durationMs": 1831,
       "assertions": 2,
       "output": [
         "PASS: Real Chromium Reels swipe right -> Messages",
@@ -87,7 +87,7 @@
       "file": "monochrome-player-icons-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 612,
+      "durationMs": 648,
       "assertions": 1,
       "output": [
         "PASS: real thumbnails, no play overlays, corner views, dynamic cards, navigation, reduced motion."
@@ -98,7 +98,7 @@
       "file": "navigation-touch-step254-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1048,
+      "durationMs": 1156,
       "assertions": 1,
       "output": [
         "PASS: Explore touch, actual view badge, ranked Reel opening, rail wheel ownership, icon targets, Profile Back restoration and mobile bounds"
@@ -109,7 +109,7 @@
       "file": "os-feature-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1451,
+      "durationMs": 1507,
       "assertions": 0,
       "output": [
         "Crush.X OS Step 7 full-screen feature/navigation smoke PASS"
@@ -120,7 +120,7 @@
       "file": "reel-options-auto-hide-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 9972,
+      "durationMs": 9993,
       "assertions": 1,
       "output": [
         "PASS: Reels secondary Shop/extra option slots auto-hide at 2.8s, More/tap reveal and repeat for Reel #5; primary actions remain."
@@ -131,7 +131,7 @@
       "file": "search-reference-step261-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1244,
+      "durationMs": 1262,
       "assertions": 0,
       "output": [
         "Step261 mobile browser Search/Suggestions/For you/Accounts/Audio/Tags/Back PASS"
@@ -142,7 +142,7 @@
       "file": "story-studio-navigation-step255-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 1184,
+      "durationMs": 1201,
       "assertions": 1,
       "output": [
         "PASS: Story focus, Enter, next, canceled swipe and Studio gallery > editor > text > back > close on mobile"
@@ -153,7 +153,7 @@
       "file": "whole-app-mock-smoke-browser.cjs",
       "passed": true,
       "exitCode": 0,
-      "durationMs": 9548,
+      "durationMs": 9787,
       "assertions": 0,
       "output": [
         "Verified MOCK: Login/signup",
