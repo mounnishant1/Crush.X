@@ -147,3 +147,21 @@ and `pytest tests/ -q`. All pre-existing checks were kept.
 - No Gradle/Unity build, no APK, no physical device, no browser-run here
   (Playwright/GH-runners only). §5 commands above remain the Windows path;
   device QA remains `docs/EDITOR-DEVICE-QA-REPORT.md`.
+
+## 7. Final all-systems master (2026-12-20)
+
+The combined production candidate now includes the Unity scene-generation
+qualification merge (`672a7f0`), the restored Story multi-finger gesture
+cancellation, the real H.264/AAC MP4 export path (`editor/export-ffmpeg.cjs`),
+and fresh real-browser evidence (16/16 suites — see
+`evidence/final-master/browser-regression.json`).
+
+- Full report: `docs/FINAL-MASTER-REPORT.md`
+- Remaining blockers: `docs/FINAL-BLOCKERS.md`
+- Windows master runner: `CrushX-WINDOWS-MASTER-VERIFY.ps1` (14 gates,
+  checkpoint resume, safe stop, architecture-verified Gradle/Unity invocation)
+- AURA-X GPU runner: `CrushX-AURA-R169-WINDOWS-GPU.ps1` in
+  `CrushX-AURA-R169-WINDOWS-GPU.zip` (training stays separate; never promotes)
+- Source ZIP: `CrushX-ALL-SYSTEMS-FINAL-MASTER.zip`
+- New evidence hashes: `evidence/final-master/SHA256SUMS-EVIDENCE.txt`
+  (historical `SHA256SUMS.txt` preserved)

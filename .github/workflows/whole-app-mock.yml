@@ -59,6 +59,7 @@ jobs:
           node --test tests/editor-captions.test.cjs tests/editor-creative.test.cjs
           node --test tests/editor-drafts.test.cjs tests/editor-aura.test.cjs
           node --test tests/editor-export-exec.test.cjs tests/editor-png.test.cjs
+          node --test tests/editor-export-ffmpeg.test.cjs
   preview-mock:
     runs-on: ubuntu-24.04
     timeout-minutes: 16

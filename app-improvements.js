@@ -16,6 +16,7 @@ let storyViewerSwipeUntil = 0;
 let storyViewerStartX = null;
 let storyViewerStartY = null;
 let storyViewerPointerId = null;
+let storyViewerMultiPointer = false;
 let storyViewerStatus = '';
 let storyViewerDrafts = {};
 const storyViewerDuration = 6500;
@@ -261,7 +262,7 @@ function closeStoryViewer() {
   const dialog=storyViewerDialog;
   storyViewerDialog=null;
   storyViewerStories=[];
-  storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;storyViewerHold=false;storyViewerSwipeUntil=0;
+  storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;storyViewerHold=false;storyViewerSwipeUntil=0;storyViewerMultiPointer=false;
   if(dialog){if(dialog.open)dialog.close();dialog.remove();}
 }
 function storyViewerHTML() {
@@ -343,7 +344,7 @@ function openSampleStory(id) {
   const index=stories.findIndex(story=>story.id===id);
   if(index<0)return;
   closeAppDialog();
-  storyViewerStories=stories;storyViewerIndex=index;storyViewerElapsed=0;storyViewerLastTick=Date.now();storyViewerPaused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;storyViewerHold=false;storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;storyViewerSwipeUntil=0;storyViewerStatus='';storyViewerDrafts={};
+  storyViewerStories=stories;storyViewerIndex=index;storyViewerElapsed=0;storyViewerLastTick=Date.now();storyViewerPaused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;storyViewerHold=false;storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;storyViewerSwipeUntil=0;storyViewerMultiPointer=false;storyViewerStatus='';storyViewerDrafts={};
   const dialog=document.createElement('dialog'),opener=document.activeElement;
   dialog.className='story-viewer';dialog.setAttribute('aria-label','Crush.X Story viewer');
   dialog.addEventListener('close',()=>{if(storyViewerDialog===dialog)closeStoryViewer();if(opener?.isConnected)opener.focus();});
@@ -366,18 +367,25 @@ function openSampleStory(id) {
   // Own the initial pointer; second fingers and vertical scrolls must not skip Stories.
   dialog.addEventListener('pointerdown',event=>{
     const stage=event.target.closest('[data-sv-stage]');
-    if(!stage || event.isPrimary===false || storyViewerPointerId!==null)return;
+    if(!stage)return;
+    // Own exactly one pointer. A second finger (or a non-primary pointer)
+    // cancels the gesture rather than letting either finger finish a swipe.
+    if(event.isPrimary===false || storyViewerPointerId!==null){storyViewerMultiPointer=true;return;}
     storyViewerPointerId=event.pointerId;
-    storyViewerStartX=event.clientX;storyViewerStartY=event.clientY;storyViewerHold=true;
+    storyViewerStartX=event.clientX;storyViewerStartY=event.clientY;
+    storyViewerMultiPointer=false;
+    storyViewerHold=true;
     try{stage.setPointerCapture?.(event.pointerId);}catch{}
   });
   dialog.addEventListener('pointerup',event=>{
     if(storyViewerPointerId!==event.pointerId || storyViewerStartX===null)return;
     const dx=event.clientX-storyViewerStartX;
     const dy=Number.isFinite(event.clientY)&&Number.isFinite(storyViewerStartY)?event.clientY-storyViewerStartY:0;
+    const blocked=storyViewerMultiPointer;
     storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;
     storyViewerHold=false;storyViewerLastTick=Date.now();
-    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.2){
+    if(blocked){storyViewerMultiPointer=false;}
+    else if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.2){
       storyViewerSwipeUntil=Date.now()+250;
       storyViewerMove(dx<0?1:-1);
     }else if(Math.abs(dy)>24){
@@ -388,6 +396,7 @@ function openSampleStory(id) {
   dialog.addEventListener('pointercancel',event=>{
     if(storyViewerPointerId!==event.pointerId)return;
     storyViewerHold=false;storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;
+    storyViewerMultiPointer=false;
     storyViewerLastTick=Date.now();
     // A canceled pointer may generate a synthetic click on touchscreens.
     storyViewerSwipeUntil=Date.now()+250;

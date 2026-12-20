@@ -15,8 +15,17 @@ test('Story pointer handler ignores near-vertical drags and suppresses ghost cli
   assert.match(source,/Math\.abs\(dy\)>24/);
   assert.match(source,/storyViewerSwipeUntil=Date\.now\(\)\+250/);
 });
+test('Second finger cancels the owned gesture instead of finishing a swipe',()=>{
+  assert.match(source,/let storyViewerMultiPointer = false/);
+  assert.match(source,/event\.isPrimary===false \|\| storyViewerPointerId!==null\)\{storyViewerMultiPointer=true;return;\}/);
+  assert.match(source,/const blocked=storyViewerMultiPointer/);
+  assert.match(source,/if\(blocked\)\{storyViewerMultiPointer=false;\}/);
+  assert.match(source,/storyViewerMultiPointer=false;\n    storyViewerHold=true;/);
+});
 test('Story pointer ownership resets on close, reopen and owner cancellation',()=>{
   assert.match(source,/storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;storyViewerHold=false;storyViewerSwipeUntil=0/);
   assert.match(source,/storyViewerHold=false;storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;/);
   assert.match(source,/if\(storyViewerPointerId!==event\.pointerId\)return/);
+  assert.match(source,/storyViewerSwipeUntil=0;storyViewerMultiPointer=false;/);
+  assert.match(source,/storyViewerMultiPointer=false;\n    storyViewerLastTick=Date\.now\(\);/);
 });

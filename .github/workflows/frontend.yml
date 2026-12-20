@@ -165,6 +165,7 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/crushx-tests/node_modules/playwright
         run: |
           mkdir -p "$RUNNER_TEMP/crushx-frontend-logs"
+          set -o pipefail
           for t in tests/frontend.cjs tests/monochrome-player-icons-browser.cjs tests/navigation-touch-step254-browser.cjs tests/story-studio-navigation-step255-browser.cjs tests/search-reference-step261-browser.cjs tests/aura-ui-browser.cjs tests/content-ui-browser.cjs tests/content-connected-ui-browser.cjs tests/aura-remote-browser.cjs tests/os-feature-browser.cjs; do
             echo "::group::$t"
             node "$t" 2>&1 | tee "$RUNNER_TEMP/crushx-frontend-logs/$(basename "$t").log"
