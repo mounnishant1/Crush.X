@@ -1,4 +1,4 @@
-# Crush.X runtime + migration + browser deliverables - 2026-12-20T14:48:18Z
+# Crush.X runtime + migration + browser deliverables - 2026-12-20T14:48:56Z
 d1fab4e014dfe8346cb03fd39b7709e8fb99a4dd221da6c8fbb6f484fa25b5ff  integration/crushx-runtime.iife.js
 8908937b8e3b0e9e7ac50eb7106335db58c044dd455ec7e53580a91af72b744b  integration/bundle-manifest.json
 c803fda89715a323055c70bd7df230e0a1dfc69f12b4c39390469f609ee7c70e  web/runtime/adopt.js
@@ -17,6 +17,7 @@ f59a70a4a19b2be790e4c6c42242651cb5bd90b71533ce3b23f91e773bde8a52  web/runtime/sy
 4b9ca48a734738bd317efd8f48656d92ba0e8aeb87997ffc9076da5355d25259  web/crushx.js
 8a1aa7e18e780aeeb81d9c51e104d148b28b0b65a3678568bcb99228deb3c183  web/tokens.css
 dbe4ce34ed3c7aa5b6b9dd9055eac55f593239d4b777d62e889a88eef447bc96  tools/bench.mjs
+1d35b307335432e21cdf9f111867f382c44c869047192b0c129600066cf3c3b8  tools/branch-matrix.mjs
 c6f0d586edcf94346f57db61dd60a6eda5df8bde01af822ca1bea52d4eeaf804  tools/check.mjs
 3d85a935746bd81fae4b01a0244578c98c809c181895305ab615b0350843e8d5  tools/install-runtime.mjs
 418d5d23936e6f42297f817f37716bb04177d9bc9f9ecf73ef3bdaeb3eee2cd2  tools/installer-lifecycle.mjs
@@ -37,3 +38,6 @@ ed62175683c8c785b7b4d804c02496466a0172710e492387cd81df9d0f5fbbab  artifacts/prod
 c28965bc6e331b18077d425d9c12e6ad6be8b9c9a92d389b68f3921b6edc7903  artifacts/browser/browser-suites-pristine.json
 08a158852cd28cb7f6ff9e72a6f24a7592932923a4bdb4ce729d8f8c8eea9412  artifacts/browser/browser-suites.json
 98880671016d9cc7c39ab33fbf169d79008d9b86db4707753c944fb4cfd6395e  artifacts/browser/perf.json
+9e7b70cc0f7d64c9cd3dc6a3311342eda37dc6b7e3b61f5accad8559efa979da  artifacts/reconciliation/branch-matrix.json
+aeb81ee5a104ed8b25d72b01c585a8d25854dae08947dbeb73e520f5b6ddb11b  artifacts/reconciliation/prs-merged.json
+3aeea7752f91107ec18fb2bf4709cb3c850e1c2889ea3bdd06e6f6272aad6d05  artifacts/reconciliation/prs-open.json

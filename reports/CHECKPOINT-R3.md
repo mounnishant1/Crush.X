@@ -115,6 +115,16 @@ These are desktop software-rasteriser numbers. They are **not** device evidence.
 4. **Unbounded GPU benchmark** hung for 400 s under SwiftShader — bounded by draw count
    and a hard timeout that records `measurement_timeout` instead of inventing a number.
 
+## Cross-branch reconciliation (Phase 9, read-only)
+
+`tools/branch-matrix.mjs` reads PR metadata only and writes
+`reports/CROSS_BRANCH_MATRIX.md` + `artifacts/reconciliation/branch-matrix.json`:
+82 open PRs, 1,055 brainstorming pairs that share files, and **27 PRs that touch
+runtime-owned files** (index.html, the installed bundle, a runtime module or the
+tokens). The check: **0 merges performed** — every one of those needs a
+per-file decision, and the protected domains (camera, lens, avatar, AURA,
+identity) need written authorisation before any merge.
+
 ## Still blocked, and what unblocks each
 
 | Gap | Blocker | Unblocked by |

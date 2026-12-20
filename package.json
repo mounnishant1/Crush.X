@@ -20,7 +20,8 @@
     "test:browser:production": "node tools/browser/run-suites.mjs --target ${CRUSHX_PROD_TREE:-/tmp/prod4}",
     "perf:browser": "node tools/browser/perf.mjs --target ${CRUSHX_PROD_TREE:-/tmp/prod4}",
     "serve:production": "node tools/browser/serve.mjs --root ${CRUSHX_PROD_TREE:-/tmp/prod4} --port 8000",
-    "test:installer": "node tools/installer-lifecycle.mjs --target ${CRUSHX_PROD_TREE:-/tmp/prod4}"
+    "test:installer": "node tools/installer-lifecycle.mjs --target ${CRUSHX_PROD_TREE:-/tmp/prod4}",
+    "reconcile": "node tools/branch-matrix.mjs"
   },
   "engines": {
     "node": ">=20"
