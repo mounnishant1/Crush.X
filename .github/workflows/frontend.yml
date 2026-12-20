@@ -161,16 +161,20 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/crushx-tests/node_modules/playwright
         run: |
-          node tests/frontend.cjs
-          node tests/monochrome-player-icons-browser.cjs
-          node tests/navigation-touch-step254-browser.cjs
-          node tests/story-studio-navigation-step255-browser.cjs
-          node tests/search-reference-step261-browser.cjs
-          node tests/aura-ui-browser.cjs
-          node tests/content-ui-browser.cjs
-          node tests/content-connected-ui-browser.cjs
-          node tests/aura-remote-browser.cjs
-          node tests/os-feature-browser.cjs
+          mkdir -p "$RUNNER_TEMP/crushx-frontend-logs"
+          for t in tests/frontend.cjs tests/monochrome-player-icons-browser.cjs tests/navigation-touch-step254-browser.cjs tests/story-studio-navigation-step255-browser.cjs tests/search-reference-step261-browser.cjs tests/aura-ui-browser.cjs tests/content-ui-browser.cjs tests/content-connected-ui-browser.cjs tests/aura-remote-browser.cjs tests/os-feature-browser.cjs; do
+            echo "::group::$t"
+            node "$t" 2>&1 | tee "$RUNNER_TEMP/crushx-frontend-logs/$(basename "$t").log"
+            echo "::endgroup::"
+          done
+      - name: Upload frontend regression logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-regression-logs
+          path: ${{ runner.temp }}/crushx-frontend-logs/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Run Highlights R2 demo browser flow
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/crushx-tests/node_modules/playwright
