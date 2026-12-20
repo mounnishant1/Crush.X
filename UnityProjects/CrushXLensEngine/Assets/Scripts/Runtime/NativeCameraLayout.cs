@@ -38,7 +38,8 @@ namespace CrushX.LensEngine
         public Rect Tabs { get { return new Rect(ContentLeft, Height - 352, ContentWidth, 36); } }
         public Rect Categories { get { return new Rect(ContentLeft, Height - 310, ContentWidth, 36); } }
         public Rect Carousel { get { return new Rect(ContentLeft, Height - 264, ContentWidth, 88); } }
-        public Rect LensTitle { get { return new Rect(ContentLeft, Height - 172, ContentWidth, 32); } }
+        public Rect LensTitle { get { return new Rect(ContentLeft, Height - 174, ContentWidth, 26); } }
+        public Rect LensState { get { return new Rect(ContentLeft, Height - 148, ContentWidth, 18); } }
         public Rect Shutter { get { return new Rect(Width * .5f - 40, Height - 128, 80, 80); } }
         public Rect Favorite { get { return new Rect(Width * .5f - 154, Height - 116, 104, 56); } }
         public Rect Timer { get { return new Rect(Width * .5f + 50, Height - 116, 104, 56); } }

@@ -8,6 +8,8 @@ keep them local and review before sharing.
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -30,21 +32,156 @@ OUTCOMES = (
     "CameraMismatch", "SubsystemMissing", "SubsystemStopped", "NoFacesDetected", "FacesNotTracking",
     "Tracking", "LensPrefabMissing", "LensRendererUnavailable",
 )
+PACKET = re.compile(
+    r"^packet v=1 record=([A-Za-z0-9_-]{1,64}) kind=([A-Za-z0-9_-]{1,32}) "
+    r"part=([1-9][0-9]{0,9})/([1-9][0-9]{0,9}) bytes=([0-9]{1,10}) data=([A-Za-z0-9+/]*={0,2})$")
+CORE = re.compile(r"^core record=([A-Za-z0-9_-]{1,64}) data=(.*)$")
+NATIVE_GUIDANCE = "Native ARCore configure/resume errors require full adb logcat"
 
 
 def parse_logcat(text: str) -> dict:
-    """Keep exact observed lines; state names and native errors are evidence, not a diagnosis."""
+    """Keep raw evidence, reconstruct bounded packets, and report losses without inventing data."""
     diagnostics, native, outcomes = [], [], {}
-    for line in text.splitlines():
-        if DIAGNOSTIC_TAG.search(line):
-            diagnostics.append(line)
-            for outcome in OUTCOMES:
-                if re.search(r"(?<![A-Za-z])" + outcome + r"(?![A-Za-z])", line):
-                    outcomes[outcome] = outcomes.get(outcome, 0) + 1
-        if NATIVE_ERROR.search(line):
+    packets, cores, records, issues = {}, {}, [], []
+    damaged_records, damaged_cores = set(), set()
+
+    def issue(reason, *, record_id=None, line_number=None, **details):
+        entry = {"reason": reason, **details}
+        if record_id is not None:
+            entry["recordId"] = record_id
+        if line_number is not None:
+            entry["lineNumber"] = line_number
+        issues.append(entry)
+
+    def count_outcome(value):
+        if isinstance(value, dict) and value.get("outcome") in OUTCOMES:
+            outcome = value["outcome"]
+            outcomes[outcome] = outcomes.get(outcome, 0) + 1
+            return True
+        return False
+
+    def count_legacy_words(value):
+        # A cut JSON record can still have its explicit outcome intact. Prefer it
+        # over unrelated words such as a renderer's "tracking=Tracking" detail.
+        explicit = re.search(r'"outcome"\s*:\s*"([A-Za-z]+)"', value)
+        if explicit and count_outcome({"outcome": explicit[1]}):
+            return
+        for outcome in OUTCOMES:
+            if re.search(r"(?<![A-Za-z])" + outcome + r"(?![A-Za-z])", value):
+                outcomes[outcome] = outcomes.get(outcome, 0) + 1
+
+    for line_number, line in enumerate(text.splitlines(), 1):
+        tag = DIAGNOSTIC_TAG.search(line)
+        if NATIVE_ERROR.search(line) and not (tag and NATIVE_GUIDANCE in line):
             native.append(line)
+        if tag:
+            diagnostics.append(line)
+            message = line[tag.end():].strip()
+            if message.startswith("packet "):
+                match = PACKET.fullmatch(message)
+                if not match:
+                    identity = re.search(r"\brecord=([A-Za-z0-9_-]{1,64})\b", message)
+                    record_id = identity[1] if identity else None
+                    if record_id:
+                        damaged_records.add(record_id)
+                    issue("malformedOrTruncatedPacket", record_id=record_id, line_number=line_number)
+                    continue
+                record_id, kind, index, count, byte_count, data = match.groups()
+                index, count, byte_count = int(index), int(count), int(byte_count)
+                if not (1 <= index <= count <= 2147483647 and byte_count <= 2147483647):
+                    damaged_records.add(record_id)
+                    issue("invalidPacketBounds", record_id=record_id, line_number=line_number)
+                    continue
+                header = (kind, count, byte_count)
+                record = packets.setdefault(record_id, {"header": header, "parts": {}, "firstLine": line_number})
+                if record["header"] != header or (index in record["parts"] and record["parts"][index] != data):
+                    damaged_records.add(record_id)
+                    issue("conflictingPacket", record_id=record_id, line_number=line_number, partIndex=index)
+                else:
+                    record["parts"][index] = data  # identical duplicate packets are harmless
+                continue
+            if message.startswith("core "):
+                match = CORE.fullmatch(message)
+                try:
+                    if not match:
+                        raise ValueError("Malformed core header")
+                    record_id = match[1]
+                    value = json.loads(match[2])
+                    if not isinstance(value, dict):
+                        raise ValueError("Core must be an object")
+                    if record_id in cores and cores[record_id] != value:
+                        damaged_cores.add(record_id)
+                        issue("conflictingCore", record_id=record_id, line_number=line_number)
+                    else:
+                        cores[record_id] = value
+                except ValueError:
+                    issue("malformedOrTruncatedCore", line_number=line_number)
+                continue
+
+            # Older APKs used a single JSON line (or pretty build JSON). Preserve visible
+            # outcomes, while making truncated/multiline records explicit in the analysis.
+            payload = re.sub(r"^(?:build|environment)\s+", "", message)
+            if payload.startswith("{"):
+                try:
+                    value = json.loads(payload)
+                except json.JSONDecodeError:
+                    issue("legacyTruncatedOrMalformedJson", line_number=line_number)
+                    count_legacy_words(message)
+                else:
+                    if not count_outcome(value) and isinstance(value, dict) and value.get("eventName") == "lensStatus":
+                        count_legacy_words(str(value.get("detail", "")))
+            else:
+                count_legacy_words(message)
+
+    counted_records = set()
+    for record_id, record in sorted(packets.items(), key=lambda pair: pair[1]["firstLine"]):
+        kind, count, byte_count = record["header"]
+        parts = record["parts"]
+        if len(parts) != count:
+            missing = []
+            for index in range(1, count + 1):
+                if index not in parts:
+                    missing.append(index)
+                    if len(missing) == 100:
+                        break
+            issue("missingPackets", record_id=record_id, expectedParts=count, receivedParts=len(parts), missingPartIndices=missing)
+            continue
+        if record_id in damaged_records:
+            continue
+        try:
+            decoded = base64.b64decode("".join(parts[index] for index in range(1, count + 1)), validate=True)
+            if len(decoded) != byte_count:
+                issue("packetByteLengthMismatch", record_id=record_id, expectedBytes=byte_count, receivedBytes=len(decoded))
+                continue
+            payload = decoded.decode("utf-8", errors="strict")
+        except (binascii.Error, UnicodeDecodeError, ValueError):
+            issue("invalidPacketEncoding", record_id=record_id)
+            continue
+        reconstructed = {"recordId": record_id, "kind": kind, "payload": payload}
+        try:
+            value = json.loads(payload)
+        except json.JSONDecodeError:
+            value = None
+            if kind in ("snapshot", "environment", "event", "collectionWarning") or payload.lstrip().startswith("{"):
+                issue("malformedPayloadJson", record_id=record_id)
+        else:
+            reconstructed["json"] = value
+        records.append(reconstructed)
+        if count_outcome(value):
+            counted_records.add(record_id)
+        if record_id in cores and isinstance(value, dict) and cores[record_id].get("outcome") != value.get("outcome"):
+            issue("coreOutcomeMismatch", record_id=record_id)
+
+    for record_id, core in cores.items():
+        if record_id not in packets:
+            issue("missingPacketRecord", record_id=record_id)
+        if record_id not in counted_records and record_id not in damaged_cores:
+            count_outcome(core)
+
     return {
         "diagnosticLines": diagnostics, "nativeErrorObservations": native,
+        "diagnosticRecords": records, "diagnosticIssues": issues,
+        "coreSnapshots": [{"recordId": record_id, "json": core} for record_id, core in cores.items()],
         "observedOutcomeCounts": outcomes,
         "rootCause": "NOT ESTABLISHED: correlate exact native errors, build identity and session observations with reproduction.",
         "physicalAcceptance": "NOT TESTED: log collection or a Tracking observation alone does not verify visible mask alignment, UI, media or performance.",
@@ -175,18 +312,28 @@ def file_sha256(path: Path) -> str:
 def capture_logcat(command: list[str], path: Path, seconds: int) -> dict:
     """Collect every buffer for a finite deadline; terminate only the local adb client."""
     started = time.monotonic()
+    completed_window = False
     with path.open("wb") as output, path.with_suffix(".stderr.txt").open("wb") as errors:
         process = subprocess.Popen(command, stdout=output, stderr=errors)
         try:
             code = process.wait(timeout=seconds)
         except subprocess.TimeoutExpired:
+            # Streaming Logcat should remain connected until our deadline. A process
+            # that exits first (even with code 0) did not capture the requested window.
+            completed_window = True
             process.terminate()
             try:
                 code = process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 process.kill()
                 code = process.wait(timeout=5)
-        return {"exitCode": code, "requestedSeconds": seconds, "elapsedSeconds": round(time.monotonic() - started, 3)}
+        return {
+            "exitCode": code, "requestedSeconds": seconds,
+            "elapsedSeconds": round(time.monotonic() - started, 3),
+            "completedWindow": completed_window,
+            "terminationReason": "deadline" if completed_window else "process-exited-before-deadline",
+            "stdoutFile": path.name, "stderrFile": path.with_suffix(".stderr.txt").name,
+        }
 
 
 def collect(args) -> Path:
@@ -235,6 +382,14 @@ def collect(args) -> Path:
                 evidence["install"] = run(prefix + ["install", "-r", str(apk)], timeout=180)
                 if evidence["install"]["exitCode"] != 0:
                     raise ValueError("Test installation failed; see evidence.json. No uninstall or data clearing attempted.")
+        android_user = run(prefix + ["shell", "am", "get-current-user"])
+        evidence["probes"]["androidCurrentUser"] = android_user
+        user_id = android_user["stdout"].strip() if android_user["exitCode"] == 0 else ""
+        observed_user = user_id if re.fullmatch(r"[0-9]+", user_id) else None
+        evidence["permissionScope"] = (
+            "Foreground Android user is context only; inspect package per-user runtime permissions and app-level diagnostics, including managed/work profiles."
+            if observed_user is not None else "UNKNOWN: foreground Android user probe failed; do not assume user 0."
+        )
         probes = {
             "adbVersion": [adb, "version"],
             "manufacturer": prefix + ["shell", "getprop", "ro.product.manufacturer"],
@@ -246,10 +401,19 @@ def collect(args) -> Path:
             "appPackagePath": prefix + ["shell", "pm", "path", args.package],
             "launchActivity": prefix + ["shell", "cmd", "package", "resolve-activity", "--brief", "-a",
                                           "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", args.package],
-            "cameraPermission": prefix + ["shell", "cmd", "package", "check-permission", "android.permission.CAMERA", args.package, "0"],
             "cameraAppOps": prefix + ["shell", "cmd", "appops", "get", args.package, "CAMERA"],
             "memoryBefore": prefix + ["shell", "dumpsys", "meminfo", args.package],
             "gfxBefore": prefix + ["shell", "dumpsys", "gfxinfo", args.package],
+        }
+        # AOSP PackageManagerShellCommand has no portable check-permission command.
+        # Retain the raw per-user grant records and app-ops rather than inventing a
+        # denied/granted result from an unsupported command or another profile.
+        evidence["probes"]["cameraPermission"] = {
+            "status": "NOT_INTERPRETED" if observed_user is not None else "BLOCKED",
+            "androidForegroundUser": observed_user,
+            "permission": "android.permission.CAMERA",
+            "sourceProbes": ["appPackage", "cameraAppOps"],
+            "reason": "Inspect raw dumpsys package per-user runtime permissions and app-level permission diagnostics; app-ops alone is not a runtime grant.",
         }
         for key, command in probes.items():
             evidence["probes"][key] = run(command)
@@ -291,6 +455,12 @@ def collect(args) -> Path:
         parsed = parse_logcat((output / "logcat-live.txt").read_text(encoding="utf-8", errors="replace"))
         (output / "logcat-analysis.json").write_text(json.dumps(parsed, indent=2), encoding="utf-8")
         evidence["finishedUtc"] = datetime.now(timezone.utc).isoformat()
+        if not evidence["logcatCapture"]["completedWindow"]:
+            raise ValueError(
+                f"Live Logcat ended before the requested {args.seconds}s window "
+                f"(exit {evidence['logcatCapture']['exitCode']}); capture is incomplete. "
+                "Raw output and full errors are preserved in logcat-live.txt and logcat-live.stderr.txt."
+            )
     except Exception as exc:
         evidence["collectorError"] = str(exc)
         raise

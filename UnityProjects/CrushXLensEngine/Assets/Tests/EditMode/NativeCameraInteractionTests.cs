@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.XR.ARFoundation;
 
 namespace CrushX.LensEngine.Tests
 {
@@ -13,6 +14,15 @@ namespace CrushX.LensEngine.Tests
         [TestCase(5, 0, -1)]
         public void CircularIndex_HandlesSmallListsAndOverflow(int index, int count, int expected)
         { Assert.AreEqual(expected, CrushXSmartCarousel.WrappedIndex(index, count)); }
+
+        [TestCase(-1, 1, 3, 0)]
+        [TestCase(-1, -1, 3, 2)]
+        [TestCase(0, -1, 3, 2)]
+        [TestCase(2, 1, 3, 0)]
+        [TestCase(-1, 1, 1, 0)]
+        [TestCase(-1, 1, 0, -1)]
+        public void FilteredNavigation_EntersFirstOrLastResultWhenActiveLensIsAbsent(int current, int direction, int count, int expected)
+        { Assert.AreEqual(expected, CrushXSmartCarousel.NextResultIndex(current, direction, count)); }
 
         [Test]
         public void SafeArea_DrawingAndTouchCoordinatesAgree()
@@ -117,6 +127,27 @@ namespace CrushX.LensEngine.Tests
                 Assert.That(bubble.yMin, Is.GreaterThanOrEqualTo(card.yMin));
                 Assert.That(bubble.yMax + 29f, Is.LessThanOrEqualTo(card.yMax));
             }
+        }
+
+        [Test]
+        public void CameraFlip_UsesActualFacingDirectionAndRejectsUnknownDirections()
+        {
+            Assert.AreEqual(CameraFacingDirection.World, NativeLensUI.OppositeFacing(CameraFacingDirection.User));
+            Assert.AreEqual(CameraFacingDirection.User, NativeLensUI.OppositeFacing(CameraFacingDirection.World));
+            Assert.AreEqual(CameraFacingDirection.None, NativeLensUI.OppositeFacing(CameraFacingDirection.None));
+        }
+
+
+        [TestCase("", MediaCaptureState.Idle, "Ready", "")]
+        [TestCase("Saved to favorites", MediaCaptureState.Idle, "Ready", "Saved to favorites")]
+        [TestCase("", MediaCaptureState.Idle, "Saved privately on this device", "Saved privately on this device")]
+        [TestCase("", MediaCaptureState.Idle, "Microphone access allowed", "Microphone access allowed")]
+        [TestCase("Saved to favorites", MediaCaptureState.Error, "Photo capture failed", "Photo capture failed")]
+        [TestCase("Saved to favorites", MediaCaptureState.Finalizing, "Finishing MP4", "Finishing MP4")]
+        public void CameraNotice_DoesNotClaimIdleCaptureMeansTrackingReadyOrHideCaptureErrors(
+            string lensNotice, MediaCaptureState state, string message, string expected)
+        {
+            Assert.AreEqual(expected, NativeLensUI.ComposeCameraNotice(lensNotice, state, message));
         }
     }
 }

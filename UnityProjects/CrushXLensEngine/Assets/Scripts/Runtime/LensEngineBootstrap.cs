@@ -10,6 +10,9 @@ namespace CrushX.LensEngine
     public sealed class LensEngineBootstrap : MonoBehaviour
     {
         private static readonly ProfilerMarker AttachmentMarker = new ProfilerMarker("CrushX.Lens.AttachAndAnimate");
+        // Procedural lenses were authored around a ~0.54-unit-wide demo face.
+        // Real AR faces are about 0.15 m wide: keep prefab assets at their own authored scale.
+        private const float ProceduralRealFaceScale = .28f;
         // Keep imported resource prototypes available without replacing animated procedural lenses by default.
         public bool PreferResourcePrefabs;
         private FaceTrackingManager tracking;
@@ -53,7 +56,30 @@ namespace CrushX.LensEngine
         public event Action<string, LensRuntimeState> LensStateChanged;
         public LensRuntimeState State { get; private set; }
         public string LastLensError { get; private set; }
-        public string TrackingStatus { get { return CameraSession != null && CameraSession.UsingNativeFallback ? CameraSession.StatusMessage : diagnostics != null ? diagnostics.CurrentMessage : TrackingActive ? "Face tracking active" : "Initializing face tracking"; } }
+        public string TrackingStatus
+        {
+            get
+            {
+                if (selectionRestoreFailed) return LastLensError;
+                if (CameraSession != null && CameraSession.UsingNativeFallback) return CameraSession.StatusMessage;
+                if (!ActiveLensRequiresFace && diagnostics != null)
+                {
+                    if (diagnostics.CurrentOutcome == ARDiagnosticOutcome.LensRendererUnavailable || diagnostics.LastObservation.Permission == ARPermissionObservation.Denied)
+                        return diagnostics.CurrentMessage;
+                    return CameraReady ? "Camera ready" : "Starting camera";
+                }
+                return diagnostics != null ? diagnostics.CurrentMessage : TrackingActive ? "Face tracking active" : "Initializing face tracking";
+            }
+        }
+        public bool ActiveLensRequiresFace
+        {
+            get
+            {
+                LensManifest? manifest = LensCatalog.Find(activeId);
+                return !manifest.HasValue || (manifest.Value.RequiredCapabilities & (TrackingCapabilities.FacePose | TrackingCapabilities.FaceMesh | TrackingCapabilities.Expressions)) != 0;
+            }
+        }
+        public bool CameraReady { get { return diagnostics != null && diagnostics.LastObservation.CameraRunning && diagnostics.LastObservation.Permission == ARPermissionObservation.Granted; } }
         public bool IsFavorite(string id) { return personalization != null && personalization.IsFavorite(id); }
         public bool PersonalizationEnabled { get { return personalization != null && personalization.UsageEnabled; } }
         public IReadOnlyList<string> RecentLensIds { get { return recentLensIds; } }
@@ -183,6 +209,8 @@ namespace CrushX.LensEngine
 
         public LensCompatibilityResult Compatibility(LensManifest lens)
         {
+            if (lens.Implementation == LensImplementation.ColorFilter && !ColorFilterLens.IsSupported(out string reason))
+                return new LensCompatibilityResult(false, false, TrackingCapabilities.None, TrackingCapabilities.None, reason);
             return LensCompatibility.Evaluate(lens, ProviderCapabilitiesKnown, ProviderCapabilities);
         }
 
@@ -285,6 +313,10 @@ namespace CrushX.LensEngine
             if (premiumLensInstance != null) { premiumLensInstance.SetActive(false); Destroy(premiumLensInstance); }
             effect = candidateEffect;
             premiumLensInstance = candidateEffect == null ? candidate : null;
+            // Imported assets (including FoxMask_AR) already have meter-calibrated scales.
+            // Only the oversized procedural demo geometry needs conversion on real AR.
+            effectRoot.localScale = !usingMock && candidateEffect != null
+                ? Vector3.one * ProceduralRealFaceScale : Vector3.one;
             activeId = id;
             selectionRestoreFailed = false;
             if (candidate != null) candidate.SetActive(true);
@@ -294,7 +326,7 @@ namespace CrushX.LensEngine
             personalization.RecordUsage(id);
             recentLensIds.Clear();
             recentLensIds.AddRange(personalization.RecentIds());
-            SetState(TrackingActive ? LensRuntimeState.Active : LensRuntimeState.WaitingForTracking);
+            SetState((ActiveLensRequiresFace ? TrackingActive : CameraReady) ? LensRuntimeState.Active : LensRuntimeState.WaitingForTracking);
             // Apply usage-based ordering next session, not in the middle of a swipe sequence.
             return true;
         }
@@ -340,11 +372,11 @@ namespace CrushX.LensEngine
                 TryBindNativeRig();
             }
             BindVisualEffects();
-            bool showing = !selectionRestoreFailed && TrackingActive;
+            bool showing = !selectionRestoreFailed && (!ActiveLensRequiresFace || TrackingActive);
             if (effectRoot != null) effectRoot.gameObject.SetActive(showing);
             if (!string.IsNullOrEmpty(activeId))
                 SetState(selectionRestoreFailed ? LensRuntimeState.Failed : diagnostics != null && (diagnostics.CurrentOutcome == ARDiagnosticOutcome.LensPrefabMissing || diagnostics.CurrentOutcome == ARDiagnosticOutcome.LensRendererUnavailable)
-                    ? LensRuntimeState.Unavailable : showing ? LensRuntimeState.Active : LensRuntimeState.WaitingForTracking);
+                    ? LensRuntimeState.Unavailable : (ActiveLensRequiresFace ? TrackingActive : CameraReady) ? LensRuntimeState.Active : LensRuntimeState.WaitingForTracking);
             if (!showing) return;
             FaceSample face = tracking.Current;
             effectRoot.position = face.Position;

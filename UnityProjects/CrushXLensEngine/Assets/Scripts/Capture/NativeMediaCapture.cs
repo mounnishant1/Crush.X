@@ -216,7 +216,7 @@ namespace CrushX.LensEngine
         {
             bool audio = requestedMicrophone;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            audio = audio && MicrophoneGranted;
+            audio = audio && MicrophoneGranted; // Permissions are requested explicitly before a shutter gesture.
             if (token != generation) yield break;
             bool selected = false;
             try
@@ -683,6 +683,24 @@ namespace CrushX.LensEngine
             catch (Exception ex)
             { StatusMessage = "Preview unavailable; completed draft retained: " + ex.Message; ReleasePreview(); }
         }
+
+        private string previewSaveError;
+
+        private void OpenVideoPreview()
+        {
+            if (playback == null)
+            {
+                playback = gameObject.AddComponent<MediaPreviewPlayer>();
+                playback.StatusChanged += message =>
+                {
+                    if (CurrentState == MediaCaptureState.Preview)
+                        StatusMessage = string.IsNullOrEmpty(previewSaveError) ? message : previewSaveError + "; " + message;
+                };
+            }
+            playback.Open(PendingMedia.Path, PendingMedia.Width, PendingMedia.Height, PendingMedia.HasAudio);
+        }
+
+        public void TogglePreviewPlayback() { if (CurrentState == MediaCaptureState.Preview) playback?.TogglePlayback(); }
 
         public void Retry()
         {

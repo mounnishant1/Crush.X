@@ -126,7 +126,7 @@ class UnitySourceTests(unittest.TestCase):
         self.assertIn('compatibleMaterials.Dispose()',fox)
         self.assertIn('Resources.Load<Material>("CrushXLenses/FoxMaskBuiltIn")',fox)
 
-    def test_single_swipe_owner_and_canceled_touch_handling(self):
+    def test_single_swipe_owner_and_input_backends(self):
         ui=source('Scripts/Runtime/NativeLensUI.cs');swipe=source('Scripts/Runtime/CrushXCameraSwipe.cs')
         self.assertIn('RequireComponent(typeof(CrushXCameraSwipe))',ui)
         self.assertIn('gameObject.AddComponent<CrushXCameraSwipe>()',ui)
@@ -218,6 +218,29 @@ class UnitySourceTests(unittest.TestCase):
         self.assertIn('FaceManager.subsystem.running',provider)
         self.assertIn('TrackingState.Tracking',provider)
 
+    def test_face_depth_occlusion_survives_both_mesh_windings(self):
+        fit=source('Scripts/Lenses/FaceMaskFit.cs')
+        face_depth=source('Shaders/CrushXFaceDepth.shader')
+        self.assertIn('float width = faceMaxX - faceMinX;',fit)
+        self.assertIn('faceWidth < .08f || faceWidth > .25f',fit)
+        self.assertIn('Mathf.Clamp(faceWidth / ReferenceFaceWidthMeters, .8f, 1.25f)',fit)
+        self.assertEqual(face_depth.count('Cull Off'),2)
+        self.assertEqual(face_depth.count('ColorMask 0'),2)
+
+    def test_procedural_masks_use_real_face_scale_without_shrinking_imported_assets(self):
+        engine=source('Scripts/Runtime/LensEngineBootstrap.cs')
+        provider=source('Scripts/Tracking/ARFoundationFaceProvider.cs')
+        manager=source('Scripts/Tracking/FaceTrackingManager.cs')
+        sample=source('Scripts/Core/ILensEngine.cs')
+        self.assertIn('private const float ProceduralRealFaceScale = .28f;',engine)
+        self.assertIn('effectRoot.localScale = !usingMock && candidateEffect != null',engine)
+        self.assertIn('? Vector3.one * ProceduralRealFaceScale : Vector3.one',engine)
+        self.assertIn('private void LateUpdate()',engine)
+        self.assertIn('LensAttachmentPolicy.ProceduralScale(face.FaceWidthMeters, usingMock)',engine)
+        self.assertIn('FaceWidthMeters = observedWidth',provider)
+        self.assertIn('incoming.FaceWidthMeters = Mathf.Lerp(',manager)
+        self.assertIn('public float FaceWidthMeters;',sample)
+
     def test_carousel_and_swipe_share_stable_browse_order(self):
         engine=source('Scripts/Runtime/LensEngineBootstrap.cs')
         selection=engine[engine.index('public bool SelectLens'):engine.index('public void Step')]
@@ -264,6 +287,34 @@ class UnitySourceTests(unittest.TestCase):
         self.assertIn('public Rect Categories',layout)
         self.assertIn('CategoryCombinesWithFavoritesRecentAndSearch',tests)
         self.assertIn('observedActiveId != engine.ActiveId',carousel)
+
+    def test_android_player_avoids_editor_only_skin_api_and_obsolete_permission_callback(self):
+        skin=source('Scripts/Runtime/NativeCameraSkin.cs')
+        set_state=skin[skin.index('private static void SetState('):skin.index('private Texture2D CreateRounded(')]
+        self.assertRegex(set_state,r'#if UNITY_EDITOR\s+state\.scaledBackgrounds = null;\s+#endif')
+        self.assertIn('state.background = background;',set_state)
+        capture=source('Scripts/Capture/NativeMediaCapture.cs')
+        self.assertNotIn('callbacks.PermissionDeniedAndDontAskAgain +=',capture)
+        self.assertIn('callbacks.PermissionDenied +=',capture)
+
+    def test_android_runner_reports_memory_before_expensive_build(self):
+        runner=(ROOT/'tools/run_unity_checks.ps1').read_text()
+        self.assertIn('[switch]$AllowLowMemory',runner)
+        self.assertIn('Get-CimInstance Win32_OperatingSystem',runner)
+        self.assertIn('memory-preflight.json',runner)
+        self.assertLess(runner.index('if ($BuildAndroid) { Confirm-BuildMemoryHeadroom }'),runner.index("Invoke-Unity -Stage 'import-compile'"))
+
+    def test_flip_button_guards_real_camera_state_and_restores_face_tracking_on_failure(self):
+        ui=source('Scripts/Runtime/NativeLensUI.cs')
+        self.assertIn('arCamera.currentFacingDirection',ui)
+        self.assertIn('arCamera.requestedFacingDirection = target;',ui)
+        self.assertIn('arFaces.enabled = false;',ui)
+        self.assertIn('arFaces.enabled = target == CameraFacingDirection.User;',ui)
+        self.assertIn('RestoreCameraFacing();',ui)
+        self.assertIn('!BlocksCameraGestures && !CameraSwitchPending',ui)
+        self.assertIn('Face lens requires front camera',ui)
+        self.assertIn('if (CameraSwitchPending) { CancelCameraSwitch(); return; }',ui)
+
 
     def test_csharp_syntax_only_not_unity_compilation(self):
         try:

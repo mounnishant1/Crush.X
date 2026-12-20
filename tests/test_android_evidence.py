@@ -1,5 +1,7 @@
 """Host-side collector safety and evidence parsing; no Android or Unity behavior claims."""
 import importlib.util
+import base64
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -16,6 +18,101 @@ SPEC.loader.exec_module(evidence)
 
 
 class EvidenceParsingTests(unittest.TestCase):
+    @staticmethod
+    def packet_lines(record_id, kind, payload):
+        data = payload.encode("utf-8")
+        encoded = base64.b64encode(data).decode("ascii")
+        chunks = [encoded[offset:offset + 600] for offset in range(0, len(encoded), 600)] or [""]
+        return [f"[CrushX AR] packet v=1 record={record_id} kind={kind} part={index}/{len(chunks)} bytes={len(data)} data={chunk}"
+                for index, chunk in enumerate(chunks, 1)]
+
+    def test_long_unicode_metadata_renderer_and_snapshot_survive_interleaved_packets(self):
+        metadata = json.dumps({"commitSha": "a" * 40, "buildId": "设备-🦊" * 200}, ensure_ascii=False, indent=2)
+        snapshot = json.dumps({"eventName": "transition", "outcome": "NoFacesDetected", "selectedLens": "cat-ears",
+                               "availableSessionConfigurations": "UserFacingCamera 🦊\n" * 300,
+                               "faceSubsystemRunning": True, "faceCount": 0}, ensure_ascii=False)
+        renderer = json.dumps({"eventName": "fox:renderer-snapshot", "detail": "renderer=面罩🦊 material=毛皮\n" * 250}, ensure_ascii=False)
+        batches = [self.packet_lines("session-1", "build", metadata), self.packet_lines("session-2", "snapshot", snapshot),
+                   self.packet_lines("session-3", "event", renderer)]
+        core = '[CrushX AR] core record=session-2 data={"eventName":"transition","outcome":"NoFacesDetected","faceCount":0}'
+        lines = [core]
+        for index in range(max(map(len, batches))):
+            for batch in batches:
+                if index < len(batch):
+                    lines.append("10-16 21:01:38.621 3898 3955 I Unity : " + batch[index])
+        result = evidence.parse_logcat("\n".join(lines))
+        self.assertEqual(result["diagnosticLines"], lines)
+        self.assertEqual(result["diagnosticIssues"], [])
+        self.assertEqual({record["recordId"]: record["payload"] for record in result["diagnosticRecords"]},
+                         {"session-1": metadata, "session-2": snapshot, "session-3": renderer})
+        self.assertEqual(result["observedOutcomeCounts"], {"NoFacesDetected": 1})
+        self.assertTrue(all(len(line.encode("utf-8")) <= 800 for batch in batches for line in batch))
+
+    def test_missing_packet_keeps_core_evidence_without_inventing_full_record(self):
+        lines = self.packet_lines("missing-1", "snapshot", json.dumps({"outcome": "Tracking", "details": "face" * 1000}))
+        core = '[CrushX AR] core record=missing-1 data={"outcome":"Tracking","faceCount":1}'
+        result = evidence.parse_logcat("\n".join([core] + lines[:1] + lines[2:]))
+        self.assertEqual(result["diagnosticRecords"], [])
+        self.assertEqual(result["observedOutcomeCounts"], {"Tracking": 1})
+        self.assertEqual(result["diagnosticIssues"][0]["reason"], "missingPackets")
+        self.assertEqual(result["diagnosticIssues"][0]["missingPartIndices"], [2])
+
+    def test_conflicting_packet_is_flagged_and_identical_duplicates_are_deduplicated(self):
+        line = self.packet_lines("duplicate-1", "snapshot", '{"outcome":"Tracking"}')[0]
+        result = evidence.parse_logcat(line + "\n" + line)
+        self.assertEqual(result["observedOutcomeCounts"], {"Tracking": 1})
+        self.assertEqual(result["diagnosticIssues"], [])
+        result = evidence.parse_logcat(line + "\n" + line[:-4] + "AAAA")
+        self.assertEqual(result["diagnosticRecords"], [])
+        self.assertEqual(result["observedOutcomeCounts"], {})
+        self.assertEqual(result["diagnosticIssues"][0]["reason"], "conflictingPacket")
+
+    def test_conflicting_header_and_truncated_base64_cannot_be_accepted_as_complete(self):
+        line = self.packet_lines("header-1", "build", '{"buildId":"test"}')[0]
+        conflict = line.replace("kind=build", "kind=environment")
+        result = evidence.parse_logcat(line + "\n" + conflict)
+        self.assertEqual(result["diagnosticRecords"], [])
+        self.assertEqual(result["diagnosticIssues"][0]["reason"], "conflictingPacket")
+        result = evidence.parse_logcat(line[:-4])  # still syntactically valid base64, but bytes are missing
+        self.assertEqual(result["diagnosticRecords"], [])
+        self.assertIn(result["diagnosticIssues"][0]["reason"], ("packetByteLengthMismatch", "invalidPacketEncoding"))
+        result = evidence.parse_logcat(line.split(" data=")[0])
+        self.assertEqual(result["diagnosticIssues"][0]["reason"], "malformedOrTruncatedPacket")
+
+    def test_truncated_legacy_json_is_visible_and_preserves_observed_outcome(self):
+        line = '[CrushX AR] {"eventName":"transition","outcome":"NoFacesDetected","configuration":"Tracking ' + "x" * 940
+        result = evidence.parse_logcat(line + '\n[CrushX AR] build {')
+        self.assertEqual(result["diagnosticLines"], [line, '[CrushX AR] build {'])
+        self.assertEqual(result["observedOutcomeCounts"], {"NoFacesDetected": 1})
+        self.assertEqual([issue["reason"] for issue in result["diagnosticIssues"]], ["legacyTruncatedOrMalformedJson"] * 2)
+
+    def test_structured_details_do_not_create_outcomes_and_own_guidance_is_not_native_error(self):
+        event = json.dumps({"eventName": "fox:renderer-snapshot", "detail": "tracking=Tracking shader fail"})
+        lines = self.packet_lines("details-1", "event", event)
+        lines += ['[CrushX AR] ' + evidence.NATIVE_GUIDANCE + '; XRFaceSubsystem has no generic failureReason.',
+                  '10-16 E ARCore: Session configure failed AR_ERROR_FATAL']
+        result = evidence.parse_logcat("\n".join(lines))
+        self.assertEqual(result["observedOutcomeCounts"], {})
+        self.assertEqual(result["nativeErrorObservations"], [lines[-1]])
+
+    def test_core_without_packets_is_reported_as_incomplete(self):
+        result = evidence.parse_logcat('[CrushX AR] core record=core-1 data={"outcome":"FacesNotTracking"}')
+        self.assertEqual(result["observedOutcomeCounts"], {"FacesNotTracking": 1})
+        self.assertEqual(result["diagnosticIssues"][0]["reason"], "missingPacketRecord")
+
+    def test_conflicting_core_does_not_invent_an_outcome_without_full_payload(self):
+        lines = ['[CrushX AR] core record=core-1 data={"outcome":"Tracking"}',
+                 '[CrushX AR] core record=core-1 data={"outcome":"FacesNotTracking"}']
+        result = evidence.parse_logcat("\n".join(lines))
+        self.assertEqual(result["observedOutcomeCounts"], {})
+        self.assertIn("conflictingCore", [issue["reason"] for issue in result["diagnosticIssues"]])
+
+    def test_invalid_encoded_utf8_is_reported_without_replacement_or_partial_record(self):
+        line = '[CrushX AR] packet v=1 record=utf8-1 kind=build part=1/1 bytes=1 data=/w=='
+        result = evidence.parse_logcat(line)
+        self.assertEqual(result["diagnosticRecords"], [])
+        self.assertEqual(result["diagnosticIssues"][0]["reason"], "invalidPacketEncoding")
+
     def test_runtime_diagnostic_tag_with_spaces_is_recognized(self):
         line = '[CrushX AR] {"outcome":"SubsystemStopped","currentFacingDirection":"World"}'
         fox = "[CrushX FoxMask] LensRendererUnavailable"
@@ -107,12 +204,14 @@ class ArtifactAndTimeoutTests(unittest.TestCase):
                 stdout = "List of devices attached\ntest-serial device\n"
             elif "ro.product.model" in command:
                 stdout = "LE2123\n"
+            elif "get-current-user" in command:
+                stdout = "10\n"
             return {"exitCode": 0, "stdout": stdout, "stderr": ""}
 
         def fake_capture(command, path, seconds):
             commands.append(command)
             path.write_text("[CrushXAR] outcome=Tracking faces=1")
-            return {"exitCode": 0, "requestedSeconds": seconds}
+            return {"exitCode": 0, "requestedSeconds": seconds, "completedWindow": True}
 
         with tempfile.TemporaryDirectory() as directory:
             args = SimpleNamespace(adb="adb", install=False, apk=None, build_info=None, serial="test-serial",
@@ -133,6 +232,12 @@ class ArtifactAndTimeoutTests(unittest.TestCase):
             if "logcat" in command:
                 self.assertNotIn("-c", command)
         self.assertTrue(any("resolve-activity" in command for command in commands))
+        self.assertFalse(any("check-permission" in command for command in commands), "Do not use the unsupported AOSP package shell command")
+        permission = result["probes"]["cameraPermission"]
+        self.assertEqual(permission["androidForegroundUser"], "10")
+        self.assertEqual(permission["status"], "NOT_INTERPRETED")
+        self.assertEqual(permission["sourceProbes"], ["appPackage", "cameraAppOps"])
+        self.assertIn("runtime grant", permission["reason"])
 
     def test_build_identity_must_be_in_the_apk_not_merely_a_sidecar(self):
         info = {"commitSha": "a" * 40, "buildId": "build-identity-001"}
@@ -171,6 +276,74 @@ class ArtifactAndTimeoutTests(unittest.TestCase):
         process.kill.assert_not_called()
         self.assertEqual(process.wait.call_args_list, [mock.call(timeout=3), mock.call(timeout=5)])
         self.assertEqual(result["requestedSeconds"], 3)
+        self.assertTrue(result["completedWindow"])
+        self.assertEqual(result["terminationReason"], "deadline")
+
+    def test_logcat_early_exit_is_incomplete_even_with_zero_exit_code_and_preserves_errors(self):
+        for exit_code in (0, 1):
+            with self.subTest(exit_code=exit_code), tempfile.TemporaryDirectory() as directory:
+                process = mock.Mock()
+                process.wait.return_value = exit_code
+                error_bytes = b"adb: device disconnected\n" * 4096
+
+                def fake_popen(command, stdout, stderr):
+                    stdout.write(b"partial native output\n")
+                    stderr.write(error_bytes)
+                    return process
+
+                path = Path(directory) / "logcat-live.txt"
+                with mock.patch.object(evidence.subprocess, "Popen", side_effect=fake_popen), \
+                        mock.patch.object(evidence.time, "monotonic", side_effect=[10.0, 10.25]):
+                    result = evidence.capture_logcat(["adb", "logcat"], path, 3)
+                self.assertFalse(result["completedWindow"])
+                self.assertEqual(result["terminationReason"], "process-exited-before-deadline")
+                self.assertEqual(result["exitCode"], exit_code)
+                self.assertEqual(result["elapsedSeconds"], .25)
+                self.assertEqual(path.read_bytes(), b"partial native output\n")
+                self.assertEqual(path.with_suffix(".stderr.txt").read_bytes(), error_bytes)
+                process.terminate.assert_not_called()
+                process.kill.assert_not_called()
+
+    def test_incomplete_live_capture_fails_collection_after_saving_partial_evidence(self):
+        for exit_code in (0, 1):
+            with self.subTest(exit_code=exit_code), tempfile.TemporaryDirectory() as directory:
+                args = SimpleNamespace(adb="adb", install=False, apk=None, build_info=None, serial="test-serial",
+                                       expected_model=None, package="in.crushx.lens.pr3test", manifest_tool=None,
+                                       output=Path(directory) / "capture", seconds=3)
+
+                def fake_run(command, timeout=20):
+                    stdout = "List of devices attached\ntest-serial device\n" if "devices" in command else ""
+                    return {"exitCode": 0, "stdout": stdout, "stderr": ""}
+
+                def fake_capture(command, path, seconds):
+                    path.write_text("[CrushXAR] outcome=SubsystemStopped")
+                    path.with_suffix(".stderr.txt").write_text("adb: device disconnected\n")
+                    return {"exitCode": exit_code, "requestedSeconds": seconds, "completedWindow": False,
+                            "terminationReason": "process-exited-before-deadline"}
+
+                with mock.patch.object(evidence.shutil, "which", return_value="adb"), \
+                        mock.patch.object(evidence, "run", side_effect=fake_run), \
+                        mock.patch.object(evidence, "capture_logcat", side_effect=fake_capture), \
+                        mock.patch.object(evidence.subprocess, "run", return_value=SimpleNamespace(returncode=0)), \
+                        self.assertRaisesRegex(ValueError, "capture is incomplete"):
+                    evidence.collect(args)
+                saved = json.loads((args.output / "evidence.json").read_text())
+                self.assertFalse(saved["logcatCapture"]["completedWindow"])
+                self.assertIn("capture is incomplete", saved["collectorError"])
+                self.assertIn("finishedUtc", saved)
+                self.assertEqual(saved["acceptance"], "NOT TESTED")
+                self.assertEqual(saved["probes"]["cameraPermission"]["status"], "BLOCKED")
+                self.assertIsNone(saved["probes"]["cameraPermission"]["androidForegroundUser"])
+                self.assertIn("device disconnected", (args.output / "logcat-live.stderr.txt").read_text())
+                self.assertTrue((args.output / "logcat-analysis.json").is_file())
+
+    def test_incomplete_collection_propagates_nonzero_cli_exit(self):
+        with mock.patch.object(evidence, "collect", side_effect=ValueError("capture is incomplete")), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as errors, \
+                self.assertRaises(SystemExit) as raised:
+            evidence.main(["--serial", "test-serial"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("capture is incomplete", errors.getvalue())
 
     def test_aapt2_inspection_preserves_badging_and_full_manifest_tree(self):
         with mock.patch.object(evidence, "run", side_effect=[

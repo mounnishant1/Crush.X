@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.XR.ARFoundation;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -20,6 +22,13 @@ namespace CrushX.LensEngine
         private bool searchVisible, microphone;
         private readonly ShutterGesture shutterGesture = new ShutterGesture();
         private readonly LensMiniGamePanel gamePanel = new LensMiniGamePanel();
+        private ARCameraManager arCamera;
+        private ARFaceManager arFaces;
+        private Coroutine cameraSwitch;
+        private CameraFacingDirection previousFacing;
+        private bool previousFacesEnabled;
+        private NativeCameraSkin skin;
+        private bool awaitingMicrophone;
         private float captureAt = -1;
         private int timerSeconds;
 
@@ -46,7 +55,7 @@ namespace CrushX.LensEngine
         public bool HidesCarousel { get { return (collectionSheet != null && collectionSheet.IsOpen) || capture != null && (capture.SuppressUi || capture.CurrentState == MediaCaptureState.Preview); } }
         public bool BlocksCameraGestures
         {
-            get { return (collectionSheet != null && collectionSheet.IsOpen) || gamePanel.IsOpen || (cameraPermission != null && !cameraPermission.Granted) || captureAt >= 0 || (capture != null && capture.CurrentState != MediaCaptureState.Idle && capture.CurrentState != MediaCaptureState.Error); }
+            get { return (collectionSheet != null && collectionSheet.IsOpen) || gamePanel.IsOpen || (cameraPermission != null && !cameraPermission.Granted) || cameraSwitch != null || captureAt >= 0 || (capture != null && capture.CurrentState != MediaCaptureState.Idle && capture.CurrentState != MediaCaptureState.Error); }
         }
 
         private void Start() { ResolveDependencies(); }
@@ -64,6 +73,83 @@ namespace CrushX.LensEngine
             if (engine != null && capture == null) capture = NativeMediaCapture.GetOrCreate(engine);
             if (engine != null && engine.CollectionStore != null && collectionSheet == null)
                 collectionSheet = new LensCollectionSheet(engine.CollectionStore);
+            arCamera = FindFirstObjectByType<ARCameraManager>(FindObjectsInactive.Include);
+            arFaces = FindFirstObjectByType<ARFaceManager>(FindObjectsInactive.Include);
+        }
+
+        public static CameraFacingDirection OppositeFacing(CameraFacingDirection direction)
+        {
+            if (direction == CameraFacingDirection.User) return CameraFacingDirection.World;
+            if (direction == CameraFacingDirection.World) return CameraFacingDirection.User;
+            return CameraFacingDirection.None;
+        }
+
+        public bool CameraSwitchPending { get { return cameraSwitch != null; } }
+        public bool UsingRearCamera { get { return arCamera != null && arCamera.currentFacingDirection == CameraFacingDirection.World; } }
+
+        public void FlipCamera()
+        {
+            if (engine == null || BlocksCameraGestures || CameraSwitchPending) return;
+            if (arCamera == null) arCamera = FindFirstObjectByType<ARCameraManager>(FindObjectsInactive.Include);
+            if (arFaces == null) arFaces = FindFirstObjectByType<ARFaceManager>(FindObjectsInactive.Include);
+            if (arCamera == null || arCamera.subsystem == null || !arCamera.subsystem.running)
+            { engine.Say("Camera switch unavailable while AR camera starts"); return; }
+            CameraFacingDirection active = arCamera.currentFacingDirection;
+            CameraFacingDirection target = OppositeFacing(active);
+            if (target == CameraFacingDirection.None)
+            { engine.Say("Camera direction not ready; try again"); return; }
+            previousFacing = active;
+            previousFacesEnabled = arFaces != null && arFaces.enabled;
+            // Face tracking requires the selfie camera. Stop it before requesting rear-facing
+            // video, and only re-enable it once an actual front-camera feed is confirmed.
+            if (arFaces != null) arFaces.enabled = false;
+            try { arCamera.requestedFacingDirection = target; }
+            catch (System.Exception error)
+            {
+                RestoreCameraFacing();
+                Debug.LogWarning("[CrushX Camera] Camera facing request failed: " + error.GetType().Name);
+                engine.Say("Camera switch not supported on this device");
+                return;
+            }
+            cameraSwitch = StartCoroutine(AwaitCameraFacing(target));
+        }
+
+        private IEnumerator AwaitCameraFacing(CameraFacingDirection target)
+        {
+            // StartCoroutine can run until its first yield immediately. Yield once so the
+            // handle is assigned before completion can clear cameraSwitch.
+            yield return null;
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (arCamera != null && Time.realtimeSinceStartup < deadline)
+            {
+                if (arCamera.subsystem != null && arCamera.subsystem.running &&
+                    arCamera.currentFacingDirection == target)
+                {
+                    if (arFaces != null) arFaces.enabled = target == CameraFacingDirection.User;
+                    cameraSwitch = null;
+                    engine.Say(target == CameraFacingDirection.User ? "Front camera ready · face lenses enabled" :
+                        "Rear camera ready · face lenses require front camera");
+                    yield break;
+                }
+                yield return null;
+            }
+            RestoreCameraFacing();
+            cameraSwitch = null;
+            if (engine != null) engine.Say("Camera switch unavailable; previous camera restored");
+        }
+
+        private void RestoreCameraFacing()
+        {
+            if (arCamera != null) arCamera.requestedFacingDirection = previousFacing;
+            if (arFaces != null) arFaces.enabled = previousFacesEnabled;
+        }
+
+        private void CancelCameraSwitch()
+        {
+            if (cameraSwitch == null) return;
+            StopCoroutine(cameraSwitch);
+            cameraSwitch = null;
+            RestoreCameraFacing();
         }
 
         private void Update()
@@ -74,13 +160,18 @@ namespace CrushX.LensEngine
             if (collectionSheet != null && collectionSheet.IsOpen &&
                 !collectionSheet.Matches(engine.ActiveId,
                     engine.CollectionAccountEpoch)) collectionSheet.Close();
+            if (awaitingMicrophone && capture != null && !capture.WaitingForMicrophonePermission)
+            {
+                microphone = capture.MicrophoneGranted;
+                awaitingMicrophone = false;
+            }
             bool back = false;
 #if ENABLE_INPUT_SYSTEM
             back = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 #elif ENABLE_LEGACY_INPUT_MANAGER
             back = Input.GetKeyDown(KeyCode.Escape);
 #endif
-            if (back) Back();
+            if (back) { Back(); return; }
             if (captureAt >= 0 && Time.unscaledTime >= captureAt)
             {
                 captureAt = -1;
@@ -122,7 +213,10 @@ namespace CrushX.LensEngine
             if (collectionSheet != null && collectionSheet.IsOpen)
             { collectionSheet.Close(); return; }
             if (gamePanel.Back()) return;
+            if (CameraSwitchPending) { CancelCameraSwitch(); return; }
             if (shutterGesture.IsHeld) { EndShutter(true); return; }
+            // Back owns the stop/exit decision below; a pending press must not fire later.
+            shutterGesture.End(Time.realtimeSinceStartupAsDouble, true, false);
             if (captureAt >= 0) { captureAt = -1; return; }
             // Completed drafts have already been persisted; leaving preview must not silently discard them.
             if (capture != null && capture.CurrentState == MediaCaptureState.Preview) { NativeLensLifecycle.ExitToCrushX(); return; }
@@ -137,35 +231,32 @@ namespace CrushX.LensEngine
             gamePanel.FocusChanged(!paused, Time.realtimeSinceStartupAsDouble);
             if (!paused) return;
             if (collectionSheet != null) collectionSheet.Close();
+            CancelCameraSwitch();
             if (capture != null && capture.WaitingForMicrophonePermission) return;
             captureAt = -1;
             EndShutter(true);
         }
 
-        private void OnDisable() { captureAt = -1; EndShutter(true); gamePanel.ClosePanel(); if (collectionSheet != null) collectionSheet.Close(); }
-        private void OnApplicationFocus(bool focused) { gamePanel.FocusChanged(focused, Time.realtimeSinceStartupAsDouble); if (!focused) { captureAt = -1; EndShutter(true); if (collectionSheet != null) collectionSheet.Close(); } }
+        private void OnDisable() { CancelCameraSwitch(); captureAt = -1; EndShutter(true); gamePanel.ClosePanel(); if (collectionSheet != null) collectionSheet.Close(); }
+        private void OnApplicationFocus(bool focused)
+        {
+            gamePanel.FocusChanged(focused, Time.realtimeSinceStartupAsDouble);
+            if (focused) return;
+            CancelCameraSwitch();
+            captureAt = -1;
+            if (collectionSheet != null) collectionSheet.Close();
+            if (capture == null || !capture.WaitingForMicrophonePermission) EndShutter(true);
+        }
 
         private void EnsureStyles()
         {
             if (button != null) return;
-            dark = new Texture2D(1, 1);
-            dark.SetPixel(0, 0, new Color(.025f, .035f, .065f, .82f)); dark.Apply();
-            button = new GUIStyle(GUI.skin.button) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = true };
-            button.normal.background = dark;
-            button.normal.textColor = Color.white;
-            header = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            header.normal.textColor = Color.white;
-            status = new GUIStyle(header) { fontSize = 16, fontStyle = FontStyle.Normal, wordWrap = true };
-            small = new GUIStyle(status) { fontSize = 14 };
-            input = new GUIStyle(GUI.skin.textField) { fontSize = 18, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 12, 5, 5) };
-            shutter = new Texture2D(96, 96, TextureFormat.RGBA32, false);
-            var pixels = new Color[96 * 96];
-            for (int y = 0; y < 96; y++) for (int x = 0; x < 96; x++)
-            {
-                float distance = Vector2.Distance(new Vector2(x, y), new Vector2(47.5f, 47.5f));
-                pixels[y * 96 + x] = distance > 47 ? Color.clear : distance > 41 || distance < 36 ? Color.white : Color.clear;
-            }
-            shutter.SetPixels(pixels); shutter.Apply();
+            skin = new NativeCameraSkin();
+            button = skin.Button;
+            header = skin.Header;
+            status = skin.Status;
+            small = skin.Small;
+            input = skin.Input;
         }
 
         private void OnGUI()
@@ -176,9 +267,11 @@ namespace CrushX.LensEngine
             NativeCameraLayout layout = NativeCameraLayout.Current;
             Matrix4x4 oldMatrix = GUI.matrix;
             Color oldColor = GUI.color;
+            Color oldBackground = GUI.backgroundColor;
             bool oldEnabled = GUI.enabled;
             GUI.matrix = layout.Matrix;
             GUI.color = Color.white;
+            GUI.backgroundColor = Color.white;
             if (engine == null || capture == null || carousel == null)
                 GUI.Label(new Rect(12, 62, layout.Width - 24, 70), "Preparing camera controls…", status);
             else if (collectionSheet != null && collectionSheet.IsOpen)
@@ -219,20 +312,34 @@ namespace CrushX.LensEngine
             else DrawCamera(layout);
             GUI.enabled = oldEnabled;
             GUI.color = oldColor;
+            GUI.backgroundColor = oldBackground;
             GUI.matrix = oldMatrix;
+        }
+
+        // Capture being idle does not mean the face effect is ready. Operation/error
+        // messages also take priority over temporary informational lens notices.
+        public static string ComposeCameraNotice(string lensNotice, MediaCaptureState captureState, string captureMessage)
+        {
+            bool operation = captureState != MediaCaptureState.Idle && captureState != MediaCaptureState.Preview;
+            if (operation && !string.IsNullOrEmpty(captureMessage)) return captureMessage;
+            if (!string.IsNullOrEmpty(lensNotice)) return lensNotice;
+            return captureState == MediaCaptureState.Idle && captureMessage == "Ready" ? string.Empty : captureMessage;
         }
 
         private void DrawCamera(NativeCameraLayout layout)
         {
             GUI.Label(new Rect(186, 12, layout.Width - 278, 44), "Crush.X", header);
             if (GUI.Button(new Rect(12, 12, 78, 44), "Back", button)) Back();
-            GUI.enabled = !BlocksCameraGestures;
+            GUI.enabled = !BlocksCameraGestures && !CameraSwitchPending;
             if (GUI.Button(new Rect(100, 12, 80, 44), "Games", button)) gamePanel.OpenPanel();
             if (GUI.Button(new Rect(layout.Width - 90, 12, 78, 44), searchVisible ? "Close" : "Search", button))
             {
                 searchVisible = !searchVisible;
                 if (!searchVisible) { carousel.SetQuery(string.Empty); GUI.FocusControl(null); }
             }
+            GUI.enabled = !BlocksCameraGestures && !CameraSwitchPending;
+            string flipLabel = UsingRearCamera ? "Front" : "Rear";
+            if (GUI.Button(new Rect(layout.Width - 152, 12, 68, 40), flipLabel, button)) FlipCamera();
             GUI.enabled = true;
             GUI.Box(new Rect(12, 62, layout.Width - 24, 46), GUIContent.none);
             var session = engine.CameraSession;
@@ -249,7 +356,9 @@ namespace CrushX.LensEngine
                 }
                 GUI.enabled = true;
             }
-            string notice = !string.IsNullOrEmpty(engine.Notice) ? engine.Notice : capture.StatusMessage;
+            string faceLensNotice = UsingRearCamera && engine.ActiveLensRequiresFace ? "Face lens requires front camera" : null;
+            string notice = !string.IsNullOrEmpty(faceLensNotice) ? faceLensNotice
+                : !string.IsNullOrEmpty(engine.Notice) ? engine.Notice : capture.StatusMessage;
             if (!string.IsNullOrEmpty(notice)) GUI.Label(new Rect(18, 112, layout.Width - (capture.SupportsVideo ? 174 : 36), 40), notice, status);
 
             GUI.enabled = !BlocksCameraGestures;
@@ -300,9 +409,18 @@ namespace CrushX.LensEngine
             GUI.enabled = true;
 
             bool recording = capture.CurrentState == MediaCaptureState.Recording;
-            GUI.color = recording ? new Color(1f, .18f, .35f) : BlocksCameraGestures ? new Color(.65f, .65f, .65f) : Color.white;
-            GUI.DrawTexture(layout.Shutter, shutter, ScaleMode.ScaleToFit);
-            GUI.color = Color.white;
+            bool preparingVideo = capture.CurrentState == MediaCaptureState.Preparing && !capture.WaitingForMicrophonePermission;
+            // Press feedback changes drawing only; the shutter hit area remains stable.
+            float diameter = layout.Shutter.width * (shutterGesture.IsHeld ? .95f : 1f);
+            Rect shutterRing = new Rect(layout.Shutter.center.x - diameter * .5f, layout.Shutter.center.y - diameter * .5f, diameter, diameter);
+            float centerDiameter = diameter * .76f;
+            Rect shutterCenter = new Rect(shutterRing.center.x - centerDiameter * .5f, shutterRing.center.y - centerDiameter * .5f, centerDiameter, centerDiameter);
+            float ringThickness = diameter * .035f;
+            Color shutterColor = recording || preparingVideo ? new Color(1f, .18f, .35f) : BlocksCameraGestures ? new Color(.65f, .65f, .65f) : Color.white;
+            skin.Disc(shutterCenter, shutterColor);
+            skin.Ring(shutterRing, new Color(1f, 1f, 1f, recording ? .35f : 1f), 1f, ringThickness);
+            if (recording)
+                skin.Ring(shutterRing, NativeCameraSkin.AccentColor, Mathf.Clamp01(capture.RecordingSeconds / NativeMediaCapture.MaxRecordingSeconds), ringThickness);
             if (captureAt >= 0)
             {
                 GUI.Label(new Rect(layout.Width * .5f - 70, layout.Height * .4f, 140, 90), Mathf.CeilToInt(captureAt - Time.unscaledTime).ToString(), header);
@@ -315,17 +433,18 @@ namespace CrushX.LensEngine
                 GUI.DrawTexture(new Rect(layout.Shutter.x, layout.Shutter.yMax + 4, layout.Shutter.width * fraction, 3), Texture2D.whiteTexture);
                 DrawRecordingRing(layout.Shutter, fraction);
             }
-            else GUI.Label(layout.Hint, capture.SupportsVideo ? "Tap for photo · hold for video" : "Tap for photo", small);
+            else GUI.Label(layout.Hint, capture.SupportsVideo ? "Tap for photo · hold for video" : "Tap for photo · video unavailable", small);
             if (capture.SupportsVideo && !BlocksCameraGestures)
             {
                 Rect micRect = new Rect(layout.Width - 140, 112, 122, 38);
-                if (GUI.Button(micRect, microphone && capture.MicrophoneGranted ? "Mic on" : "Mic off", button))
+                bool nextMicrophone = GUI.Toggle(micRect, microphone, microphone ? "Mic on" : "Mic off", button);
+                if (nextMicrophone != microphone)
                 {
-                    if (microphone) microphone = false;
-                    else
+                    microphone = nextMicrophone;
+                    if (microphone && !capture.MicrophoneGranted)
                     {
-                        microphone = true;
-                        if (!capture.MicrophoneGranted) capture.RequestMicrophoneAccess();
+                        capture.RequestMicrophoneAccess();
+                        awaitingMicrophone = true;
                     }
                 }
             }
@@ -372,22 +491,22 @@ namespace CrushX.LensEngine
 
         private void DrawTab(Rect rect, LensBrowseFilter value, string title)
         {
-            Color old = GUI.backgroundColor;
-            if (carousel.Filter == value) GUI.backgroundColor = new Color(.95f, .22f, .61f);
-            if (GUI.Button(rect, title, button)) carousel.SetFilter(value);
-            GUI.backgroundColor = old;
+            bool selected = carousel.Filter == value;
+            if (GUI.Toggle(rect, selected, title, button) && !selected) carousel.SetFilter(value);
         }
 
         private void DrawPreview(NativeCameraLayout layout)
         {
-            GUI.DrawTexture(layout.Bounds, dark);
-            GUI.Label(new Rect(12, 12, layout.Width - 24, 44), "Preview", header);
+            skin.Panel(layout.Bounds, new Color(.015f, .02f, .03f, .97f));
+            GUI.Label(new Rect(12, 12, 132, 44), "Preview", header);
             Rect preview = new Rect(12, 64, layout.Width - 24, layout.Height - 190);
             if (capture.DisplayPreviewTexture != null) GUI.DrawTexture(preview, capture.DisplayPreviewTexture, ScaleMode.ScaleToFit);
             else GUI.Label(preview, "Video draft ready. Save to keep the MP4.", status);
             if (capture.PreviewPlaybackReady && GUI.Button(new Rect(16, 70, 104, 44), capture.PreviewPlaying ? "Pause" : "Play", button))
                 capture.TogglePreviewPlayback();
             GUI.Label(new Rect(12, layout.Height - 120, layout.Width - 24, 32), capture.StatusMessage, small);
+            if (capture.PreviewPlaybackReady && GUI.Button(new Rect(layout.Width * .5f - 60, 14, 120, 36), capture.PreviewPlaying ? "Pause" : "Play", button))
+                capture.TogglePreviewPlayback();
             int actions = capture.SupportsGalleryExport ? 3 : 2;
             float width = (layout.Width - 32 - (actions - 1) * 8) / actions;
             if (GUI.Button(new Rect(16, layout.Height - 80, width, 56), "Retry", button)) capture.Retry();
@@ -401,9 +520,11 @@ namespace CrushX.LensEngine
 
         private void OnDestroy()
         {
+            CancelCameraSwitch();
             if (dark != null) Destroy(dark);
             if (shutter != null) Destroy(shutter);
             gamePanel.Dispose();
+            if (skin != null) skin.Dispose();
         }
     }
 }
