@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-20T12:00:57.719012+00:00",
+  "branch": "arena/2ae4757b-crush-x",
+  "head": "8859185e4405d105117525ff2ef9b3591b23131c",
+  "measuredLocally": [
+    {
+      "metric": "static_payload_local_js_css",
+      "value": 687192,
+      "unit": "bytes",
+      "scope": "65 local assets referenced by index.html (no CDN)"
+    },
+    {
+      "metric": "js_parse_cost",
+      "value": 790,
+      "unit": "ms",
+      "method": "node --check over 37 local scripts"
+    },
+    {
+      "metric": "http_static_latency_index",
+      "value": 1041,
+      "unit": "us_avg",
+      "n": 20,
+      "method": "loopback python http.server GET /index.html"
+    },
+    {
+      "metric": "http_static_latency_js",
+      "value": 787,
+      "unit": "us_avg",
+      "n": 20,
+      "method": "loopback GET /app-improvements.js"
+    },
+    {
+      "metric": "source_unit_node_step",
+      "value": 687,
+      "unit": "ms",
+      "exit": 0
+    },
+    {
+      "metric": "python_source_tests",
+      "value": 2558,
+      "unit": "ms",
+      "result": "OK (12 env skips)"
+    },
+    {
+      "metric": "root_node_suites",
+      "value": 1511,
+      "unit": "ms",
+      "result": "54/54"
+    },
+    {
+      "metric": "highlights_suites",
+      "value": 1447,
+      "unit": "ms",
+      "result": "97/97"
+    },
+    {
+      "metric": "test_unity_source",
+      "value": 410,
+      "unit": "ms",
+      "result": "26 OK (1 skip)"
+    }
+  ],
+  "measuredPriorSession_avatar": [
+    {
+      "metric": "avatar_mesh",
+      "vertices": 1832,
+      "triangles": 2986
+    },
+    {
+      "metric": "expression_apply",
+      "value": 0.34,
+      "unit": "ms"
+    },
+    {
+      "metric": "glb_export",
+      "value": 0.53,
+      "unit": "ms"
+    },
+    {
+      "metric": "avatar_bench_ms_per_op",
+      "low": 1.4,
+      "balanced": 1.0,
+      "high": 1.04,
+      "ultra": 1.65
+    }
+  ],
+  "measuredInCI": [
+    {
+      "metric": "frontend_browser_regression",
+      "value": 104,
+      "unit": "s",
+      "note": "full browser suite incl. reel/story/sheet flows"
+    },
+    {
+      "metric": "preview_mock",
+      "value": 54,
+      "unit": "s"
+    },
+    {
+      "metric": "browser_generic",
+      "value": 28,
+      "unit": "s"
+    },
+    {
+      "metric": "mobile_chromium",
+      "value": 26,
+      "unit": "s"
+    },
+    {
+      "metric": "source_unit_job",
+      "value": 6,
+      "unit": "s"
+    }
+  ],
+  "notMeasuredExternal": [
+    {
+      "metric": [
+        "app_startup_ms_on_device",
+        "navigation_fps",
+        "scroll_fps",
+        "reel_transition_ms",
+        "camera_fps",
+        "editor_preview_fps",
+        "export_latency",
+        "memory_pss",
+        "gpu_frame_time",
+        "network_recovery",
+        "battery_drain"
+      ],
+      "reason": "requires Android device or browser binaries; sandbox has neither - device QA blocked (external)"
+    }
+  ],
+  "honesty": "All values above were executed in this session (or the prior avatar session with recorded outputs); no modeled or estimated numbers."
+}

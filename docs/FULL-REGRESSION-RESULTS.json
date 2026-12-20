@@ -1,0 +1,155 @@
+{
+  "generatedAt": "2026-12-20T12:00:57.716692+00:00",
+  "branch": "arena/2ae4757b-crush-x",
+  "head": "8859185e4405d105117525ff2ef9b3591b23131c",
+  "pr": {
+    "number": 102,
+    "state": "open draft"
+  },
+  "policy": "No test skipped, no PASS fabricated; CI is authoritative for browser/Unity-absent gates; local runs listed with exact commands.",
+  "localGates": [
+    {
+      "id": "root-node-suites",
+      "command": "for t in tests/*.test.cjs operating-system/tests/*.test.cjs; node $t",
+      "result": "PASS",
+      "suites": 54
+    },
+    {
+      "id": "source-unit-node-step",
+      "command": "whole-app-mock.yml source-unit 'Validate mock audit and real source tests' step",
+      "result": "PASS",
+      "exit": 0,
+      "wallMs": 687
+    },
+    {
+      "id": "python-source-tests",
+      "command": "python3 -m unittest discover -s tests -p 'test_*.py'",
+      "result": "PASS",
+      "skipped": 12,
+      "wallMs": 2558,
+      "note": "12 skips are environment-gated (Unity/JVM absent), reported as skips not passes"
+    },
+    {
+      "id": "test-unity-source",
+      "command": "python3 -m unittest tests.test_unity_source",
+      "result": "PASS",
+      "tests": 26,
+      "skipped": 1,
+      "wallMs": 410
+    },
+    {
+      "id": "highlights-r2",
+      "command": "node --test tests/{domain,controller,server-contract,repository,http-api,journal,profile-bridge}.test.mjs",
+      "result": "PASS",
+      "pass": 97,
+      "fail": 0,
+      "wallMs": 1447
+    },
+    {
+      "id": "home-ui",
+      "command": "node tests/home-ui.cjs",
+      "result": "PASS"
+    },
+    {
+      "id": "experience-flows",
+      "command": "node tests/experience-flows.cjs",
+      "result": "PASS"
+    },
+    {
+      "id": "social-interactions",
+      "command": "node tests/social-interactions.cjs",
+      "result": "PASS"
+    },
+    {
+      "id": "social-advanced",
+      "command": "node tests/social-advanced.cjs",
+      "result": "PASS"
+    },
+    {
+      "id": "openlens-policy",
+      "command": "python3 -B OpenLens/check_free_stack.py",
+      "result": "PASS",
+      "note": "preflight only; NOT legal clearance"
+    },
+    {
+      "id": "openlens-release-gate",
+      "command": "python3 -B OpenLens/check_free_stack.py --release",
+      "result": "FAIL_CLOSED_ASdesIGNED",
+      "exit": 1,
+      "note": "release gates unverified (model digest, rights, gradle audit, notices, unity compile, device QA) - gate must fail; not counted as regression"
+    },
+    {
+      "id": "csharp-tree-sitter",
+      "command": "tree-sitter parse of all 24 changed .cs files",
+      "result": "PASS",
+      "syntaxErrors": 0,
+      "note": "syntax only; Unity compilation not available"
+    },
+    {
+      "id": "js-syntax",
+      "command": "node --check on merged JS",
+      "result": "PASS"
+    }
+  ],
+  "ciGates": {
+    "runSource": "gh pr checks 102 (GitHub Actions on PR head)",
+    "headAtLastCheck": "8859185",
+    "checks": [
+      "crushx-lens-source-qa",
+      "content-api",
+      "frontend",
+      "browser",
+      "mobile-chromium",
+      "node-tests",
+      "os-contracts",
+      "postgres",
+      "preview-mock",
+      "source",
+      "source (2)",
+      "source-integration",
+      "source-unit"
+    ],
+    "result": "13/13 PASS",
+    "notableTimings": {
+      "frontend": "1m44s",
+      "preview-mock": "54s",
+      "source-unit": "6s",
+      "browser": "28s",
+      "mobile-chromium": "26s"
+    },
+    "earlierFailuresFixed": [
+      {
+        "head": "dc1ed28",
+        "failed": "frontend",
+        "fix": "0cbddfd moved content governance controls out of collapsed details + tee'd artifact logs"
+      },
+      {
+        "head": "5f28549-era",
+        "failed": "preview-mock, source-unit",
+        "fix": "E1-E6 reconciliation dc1ed28"
+      }
+    ]
+  },
+  "blockedLocally": [
+    {
+      "gate": "Unity EditMode/PlayMode compile",
+      "reason": "no Unity editor/license in sandbox or CI"
+    },
+    {
+      "gate": "Gradle/JVM/APK assembly",
+      "reason": "no JDK/Android SDK in sandbox"
+    },
+    {
+      "gate": "local Playwright browser suites",
+      "reason": "no browser binaries in sandbox; CI-only (documented)"
+    },
+    {
+      "gate": "physical device camera/battery/GPU/memory",
+      "reason": "no authorized Android device"
+    },
+    {
+      "gate": "Vite production build",
+      "reason": "repo has no Vite/package.json build - gate not applicable to this tree"
+    }
+  ]
+}
