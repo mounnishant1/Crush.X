@@ -21,10 +21,10 @@ graphics/media suite, and a performance measurement. Nothing here is jsdom.
 |---|---|---|
 | Production browser suites (their own code) | **14/14 pass**, pristine tree also 14/14 | `artifacts/browser/browser-suites{,-pristine}.json` |
 | Real-browser qualification (mine) | **15/15** | `tests/browser/real-browser.test.mjs` |
-| Graphics + media (WebGL2, WebCodecs) | **8/8** | `tests/browser/graphics-media.test.mjs` |
+| Graphics + media (WebGL2, WebCodecs, OffscreenCanvas worker, colour) | **12/12** | `tests/browser/graphics-media.test.mjs` |
 | Production app DOM (jsdom) | 13/13 | `npm run test:production` |
 | Production regression (their 237 tests) | 236 pass / 0 fail / 1 skip | `artifacts/production/regression-migrated.json` |
-| Shared runtime + adopt + avatar + editing | 130/130 | `npm test` |
+| Unit + DOM tests (runtime, adopt, avatar, editing, graphics, concurrency) | **145/145** | `npm test` |
 | Python (AURA-X) | 116 pass | `.venv/bin/python -m pytest tests/` |
 | Installer lifecycle | **9/9 stages**, reproducible | `npm run test:installer` → `artifacts/production/install-evidence.json` |
 
@@ -114,6 +114,33 @@ These are desktop software-rasteriser numbers. They are **not** device evidence.
    now read from `integration/bundle-manifest.json`.
 4. **Unbounded GPU benchmark** hung for 400 s under SwiftShader — bounded by draw count
    and a hard timeout that records `measurement_timeout` instead of inventing a number.
+
+## Multi-tab state: a real data-loss race, found and fixed
+
+The two-document draft test failed intermittently (roughly 3 runs in 8) with
+"the second tab lost alice's draft". Tracing every `localStorage.setItem` from
+an init script across both pages showed why the *test* was wrong and why the
+*store* was too weak:
+
+1. **The test assumed synchronous cross-renderer localStorage.** Chromium
+   propagates a write from one renderer to another asynchronously, so a second
+   page that is already open can still read the pre-write value. The test now
+   reloads the second document before reading - which is a stronger claim
+   anyway (the draft survives a fresh document), and it is stable over six
+   consecutive runs.
+2. **The store's revision guard was too weak to be trusted.** It only merged
+   when `remote.revision > local.revision`, so two tabs sitting at the same
+   revision could overwrite each other. `save()` now compares the *serialised
+   content* on disk against what this instance last wrote, merges on any foreign
+   write, unions drafts and accounts (newer `savedAt` wins, ties go to the
+   stored copy), records the conflict, and continues the revision from the newer
+   side.
+3. **Merging must not resurrect deleted drafts**, so discards now leave a
+   bounded tombstone (`tombstones`, 50 entries) that a merge respects.
+
+Covered by `tests/web/state-concurrency.test.mjs` (8 tests: stale write, equal
+revision foreign write, tombstone, account union, corrupt remote, no-contention
+path).
 
 ## Cross-branch reconciliation (Phase 9, read-only)
 

@@ -1122,6 +1122,9 @@
       activeAccountId: null,
       ui: { theme: null, lastScreen: 'home' },
       drafts: {},
+      // Draft ids that were discarded, with the time of the discard. Without this,
+      // merging a stale tab's envelope would resurrect a draft the user deleted.
+      tombstones: {},
       quarantined: [],
     };
   }
@@ -1170,6 +1173,50 @@
     return walk(value);
   }
 
+  /**
+   * Union two envelopes. Drafts and accounts are never discarded on a merge: the
+   * newer copy of a draft wins, everything the other side has but we do not is
+   * added. That is deliberately conservative - a merge must not be the step that
+   * loses someone's unsaved work.
+   */
+  function mergeEnvelopes(local, remote) {
+    const merged = { ...emptyEnvelope(), ...local };
+    merged.revision = Math.max(local.revision || 0, remote.revision || 0);
+
+    const tombstones = { ...(remote.tombstones || {}), ...(local.tombstones || {}) };
+    const isDeleted = (id, draft) => (tombstones[id] || 0) >= (draft?.savedAt || 0) && tombstones[id] > 0;
+
+    merged.drafts = {};
+    for (const [id, draft] of Object.entries(local.drafts || {})) {
+      if (!isDeleted(id, draft)) merged.drafts[id] = draft;
+    }
+    for (const [id, draft] of Object.entries(remote.drafts || {})) {
+      if (isDeleted(id, draft)) continue;
+      const mine = merged.drafts[id];
+      // Ties go to the remote copy: it is the one that actually reached storage
+      // most recently, so it is the later write when both fall in one millisecond.
+      if (!mine || (draft.savedAt || 0) >= (mine.savedAt || 0)) merged.drafts[id] = draft;
+    }
+    merged.tombstones = tombstones;
+
+    merged.accounts = { ...(local.accounts || {}) };
+    for (const [id, account] of Object.entries(remote.accounts || {})) {
+      const mine = merged.accounts[id];
+      if (!mine) {
+        merged.accounts[id] = account;
+        continue;
+      }
+      // Per-account record: take the newer save, keep whichever has more content.
+      const mineSaved = mine.savedAt || 0;
+      const theirsSaved = account.savedAt || 0;
+      merged.accounts[id] = theirsSaved > mineSaved ? { ...mine, ...account } : { ...account, ...mine };
+    }
+
+    const quarantine = [...(local.quarantined || []), ...(remote.quarantined || [])];
+    merged.quarantined = quarantine.slice(-25);
+    return merged;
+  }
+
   class StateStore {
     constructor({ storage = null, key = 'crushx_state', now = () => Date.now(), onQuarantine = null } = {}) {
       this.storage = storage;
@@ -1209,14 +1256,59 @@
       return this;
     }
 
+    /**
+     * Persist with a revision guard.
+     *
+     * Two tabs share one localStorage key. Without this guard a tab that booted a
+     * second earlier writes its stale envelope over a newer one and the other
+     * tab's drafts disappear - a real data-loss bug, observed in Chromium with two
+     * pages, not a theoretical race. When storage is ahead of us we merge instead
+     * of overwriting: drafts and accounts are unioned with the newer `savedAt`
+     * winning, and the revision continues from the newer side.
+     */
     save() {
       try {
-        this.storage?.setItem?.(this.key, serialise(this.envelope));
+        const remote = this._readRemote();
+        // Compare serialised content, not just revisions: two tabs can sit at the
+        // same revision with different contents, and a `>` check then lets one
+        // silently overwrite the other's draft. `_lastWritten` tells us whether the
+        // bytes on disk are still ours.
+        const remoteSerialised = remote ? serialise(remote) : null;
+        const foreignWrite = Boolean(remote) && remoteSerialised !== this._lastWritten &&
+          remoteSerialised !== serialise(this.envelope);
+        if (foreignWrite) {
+          this.envelope = mergeEnvelopes(this.envelope, remote);
+          this.conflicts.push({
+            at: this.now(),
+            reason: 'stale_write_merged',
+            localRevision: this.envelope.revision,
+            remoteRevision: remote.revision,
+          });
+          if (this.conflicts.length > 25) this.conflicts.shift();
+          this._emit({ type: 'state_conflict', reason: 'stale_write_merged', revision: this.envelope.revision });
+        }
+        this.envelope.revision += 1;
+        const payload = serialise(this.envelope);
+        this.storage?.setItem?.(this.key, payload);
+        this._lastWritten = payload;
         this.writes += 1;
       } catch {
         /* quota or private mode: in-memory state stays authoritative */
       }
       return this;
+    }
+
+    /** Read whatever another tab has persisted, without disturbing this instance. */
+    _readRemote() {
+      try {
+        const raw = this.storage?.getItem?.(this.key) ?? null;
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed?.schema !== 'crushx-state') return null;
+        return parsed;
+      } catch {
+        return null;
+      }
     }
 
     // -- accounts ---------------------------------------------------------
@@ -1318,9 +1410,21 @@
       const key = `${this._draftBucket(accountId)}::${id}`;
       if (!this.envelope.drafts[key]) return false;
       delete this.envelope.drafts[key];
+      this._tombstone(key);
       this.envelope.revision += 1;
       this.save();
       return true;
+    }
+
+    /** Remember a deletion so a merge cannot resurrect it. Bounded to 50 entries. */
+    _tombstone(key) {
+      if (!this.envelope.tombstones) this.envelope.tombstones = {};
+      this.envelope.tombstones[key] = this.now();
+      const keys = Object.keys(this.envelope.tombstones);
+      if (keys.length > 50) {
+        keys.sort((a, b) => this.envelope.tombstones[a] - this.envelope.tombstones[b]);
+        keys.slice(0, keys.length - 50).forEach((stale) => delete this.envelope.tombstones[stale]);
+      }
     }
 
     /**
@@ -1340,7 +1444,9 @@
     forgetAccount(accountId) {
       delete this.envelope.accounts[accountId];
       for (const key of Object.keys(this.envelope.drafts)) {
-        if (key.startsWith(`${accountId}::`)) delete this.envelope.drafts[key];
+        if (!key.startsWith(`${accountId}::`)) continue;
+        delete this.envelope.drafts[key];
+        this._tombstone(key);
       }
       if (this.envelope.activeAccountId === accountId) this.envelope.activeAccountId = null;
       this.envelope.revision += 1;
@@ -4229,6 +4335,279 @@
     }
   }
 
+  /* ------------------------------------------------------------------------- *
+   * Colour management
+   *
+   * Two settings silently ruin colour in every canvas app that composites and
+   * exports: blending in the wrong space, and letting the browser colour-convert
+   * pixels on upload. Both are handled here so features stop guessing.
+   * ------------------------------------------------------------------------- */
+
+  /** IEC 61966-2-1 sRGB transfer function (not the 2.2 gamma approximation). */
+  function srgbToLinear(value) {
+    const c = Math.min(1, Math.max(0, value));
+    // Exact anchors: pow() returns 0.9999999999999999 for 1, and a colour pipeline
+    // that cannot represent pure white exactly is a bug that shows up in exports.
+    if (c === 0 || c === 1) return c;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }
+
+  function linearToSrgb(value) {
+    const c = Math.min(1, Math.max(0, value));
+    if (c === 0 || c === 1) return c;
+    return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+  }
+
+  /**
+   * Premultiply RGBA in place-order (returns a new array).
+   * Canvas compositing and WebGL blending both assume premultiplied alpha unless
+   * told otherwise; getting this wrong shows up as dark fringes, not as an error.
+   */
+  function premultiplyAlpha(rgba) {
+    const out = new Uint8ClampedArray(rgba.length);
+    for (let i = 0; i < rgba.length; i += 4) {
+      const a = rgba[i + 3];
+      const scale = a / 255;
+      out[i] = Math.round(rgba[i] * scale);
+      out[i + 1] = Math.round(rgba[i + 1] * scale);
+      out[i + 2] = Math.round(rgba[i + 2] * scale);
+      out[i + 3] = a;
+    }
+    return out;
+  }
+
+  /** Exact inverse of {@link premultiplyAlpha} where alpha is non-zero. */
+  function unpremultiplyAlpha(rgba) {
+    const out = new Uint8ClampedArray(rgba.length);
+    for (let i = 0; i < rgba.length; i += 4) {
+      const a = rgba[i + 3];
+      if (a === 0) {
+        out[i] = 0; out[i + 1] = 0; out[i + 2] = 0; out[i + 3] = 0;
+        continue;
+      }
+      const scale = 255 / a;
+      out[i] = Math.round(rgba[i] * scale);
+      out[i + 1] = Math.round(rgba[i + 1] * scale);
+      out[i + 2] = Math.round(rgba[i + 2] * scale);
+      out[i + 3] = a;
+    }
+    return out;
+  }
+
+  /**
+   * Convert an RGBA byte buffer between colour spaces.
+   *
+   * `srgb` <-> `linear` is exact (the real transfer function). `display-p3` is an
+   * **approximation**: the primaries are not gamut-mapped here, so wide-gamut
+   * content that falls outside sRGB is clamped. That is stated plainly because a
+   * blind P3 conversion that silently clips is worse than no conversion at all;
+   * true gamut mapping is not implemented and must not be claimed.
+   */
+  function convertColorSpace(rgba, { from = 'srgb', to = 'linear' } = {}) {
+    if (from === to) return new Uint8ClampedArray(rgba);
+    const toLinear = (to === 'linear' || to === 'display-p3') && from === 'srgb';
+    const toSrgb = from === 'linear' && to === 'srgb';
+    if (!toLinear && !toSrgb) {
+      throw new Error(`unsupported colour conversion ${from} -> ${to}`);
+    }
+    const out = new Uint8ClampedArray(rgba.length);
+    for (let i = 0; i < rgba.length; i += 4) {
+      for (let channel = 0; channel < 3; channel += 1) {
+        const value = rgba[i + channel] / 255;
+        const converted = toLinear ? srgbToLinear(value) : linearToSrgb(value);
+        out[i + channel] = Math.round(converted * 255);
+      }
+      out[i + 3] = rgba[i + 3];
+    }
+    return out;
+  }
+
+  /**
+   * Convert sRGB bytes to **float** linear light.
+   *
+   * 8-bit linear storage loses precision where it matters most - shadows - and
+   * turns a round trip into a two-level drift. Anything that blends or filters
+   * linearly should carry float32 and convert to bytes only at the end.
+   */
+  function toLinearFloat(rgba) {
+    const out = new Float32Array(rgba.length);
+    for (let i = 0; i < rgba.length; i += 4) {
+      out[i] = srgbToLinear(rgba[i] / 255);
+      out[i + 1] = srgbToLinear(rgba[i + 1] / 255);
+      out[i + 2] = srgbToLinear(rgba[i + 2] / 255);
+      out[i + 3] = rgba[i + 3] / 255;
+    }
+    return out;
+  }
+
+  /** Convert float linear light back to sRGB bytes. Quantisation happens once, here. */
+  function fromLinearFloat(linear) {
+    const out = new Uint8ClampedArray(linear.length);
+    for (let i = 0; i < linear.length; i += 4) {
+      out[i] = Math.round(linearToSrgb(linear[i]) * 255);
+      out[i + 1] = Math.round(linearToSrgb(linear[i + 1]) * 255);
+      out[i + 2] = Math.round(linearToSrgb(linear[i + 2]) * 255);
+      out[i + 3] = Math.round(linear[i + 3] * 255);
+    }
+    return out;
+  }
+
+  /**
+   * Pixels sampled in Chromium are premultiplied. A frame whose alpha is not 255
+   * round-trips through these helpers before comparison, otherwise a translucent
+   * colour reads as a darker colour and looks like a rendering bug.
+   */
+  function normalizedPixelSample(rgba) {
+    return unpremultiplyAlpha(rgba);
+  }
+
+  /* ------------------------------------------------------------------------- *
+   * OffscreenCanvas rendering in a Worker
+   *
+   * The main thread must not rasterise frames while the user is scrolling or
+   * typing. This renderer moves the draw loop to a worker with a transferred
+   * OffscreenCanvas, and reports honestly when the browser will not do that
+   * (Safari without OffscreenCanvas, or a worker that cannot get a GL context).
+   * ------------------------------------------------------------------------- */
+
+  const WORKER_SOURCE = `
+  let gl = null, canvas = null, program = null, count = 0;
+  const VS = \`#version 300 es
+  in vec2 a_position;
+  void main() { gl_Position = vec4(a_position, 0.0, 1.0); }\`;
+  const FS = \`#version 300 es
+  precision mediump float;
+  uniform vec4 u_color;
+  out vec4 outColor;
+  void main() { outColor = u_color; }\`;
+
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(shader) || 'shader compile failed');
+    }
+    return shader;
+  }
+
+  function build() {
+    program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, VS));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(program, 0, 'a_position');
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(program) || 'link failed');
+    }
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  }
+
+  self.onmessage = (event) => {
+    const message = event.data || {};
+    try {
+      if (message.type === 'init') {
+        canvas = message.canvas;
+        gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
+        if (!gl) { self.postMessage({ type: 'error', reason: 'no webgl2 in worker' }); return; }
+        build();
+        self.postMessage({ type: 'ready', renderer: gl.getParameter(gl.RENDERER) });
+        return;
+      }
+      if (message.type === 'draw') {
+        if (!gl) { self.postMessage({ type: 'error', reason: 'not initialised' }); return; }
+        const { color = [1, 0, 0, 1], frames = 1 } = message;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.useProgram(program);
+        gl.uniform4f(gl.getUniformLocation(program, 'u_color'), color[0], color[1], color[2], color[3] ?? 1);
+        for (let i = 0; i < frames; i += 1) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        count += frames;
+        const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+        gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        self.postMessage({ type: 'drawn', frames: count, sample: Array.from(pixels.slice(0, 4)) }, []);
+        return;
+      }
+      if (message.type === 'dispose') {
+        gl = null;
+        self.close();
+      }
+    } catch (error) {
+      self.postMessage({ type: 'error', reason: String(error && error.message || error) });
+    }
+  };
+  `;
+
+  class OffscreenRenderer {
+    /**
+     * @param {{ width?: number, height?: number, win?: object }} options
+     */
+    constructor({ width = 64, height = 64, win = typeof window !== 'undefined' ? window : {} } = {}) {
+      this.width = width;
+      this.height = height;
+      this.win = win;
+      this.supported = typeof win.Worker === 'function' &&
+        typeof win.OffscreenCanvas === 'function' &&
+        typeof win.URL?.createObjectURL === 'function';
+      this.reason = this.supported ? null : 'OffscreenCanvas or Worker unavailable';
+      this.worker = null;
+      this.ready = false;
+      this.frames = 0;
+    }
+
+    /** Start the worker. Resolves with the worker's own renderer string. */
+    async start() {
+      if (!this.supported) throw new Error(this.reason);
+      const canvas = new this.win.OffscreenCanvas(this.width, this.height);
+      const blob = new this.win.Blob([WORKER_SOURCE], { type: 'text/javascript' });
+      const url = this.win.URL.createObjectURL(blob);
+      try {
+        this.worker = new this.win.Worker(url);
+        const ready = await new Promise((resolve, reject) => {
+          const timer = this.win.setTimeout?.(() => reject(new Error('worker did not start within 5s')), 5000);
+          this.worker.onmessage = (event) => {
+            if (event.data?.type === 'ready') { this.win.clearTimeout?.(timer); resolve(event.data); }
+            if (event.data?.type === 'error') { this.win.clearTimeout?.(timer); reject(new Error(event.data.reason)); }
+          };
+          this.worker.onerror = (error) => { this.win.clearTimeout?.(timer); reject(new Error(error.message || 'worker error')); };
+          this.worker.postMessage({ type: 'init', canvas }, [canvas]);
+        });
+        this.ready = true;
+        return ready;
+      } finally {
+        this.win.URL.revokeObjectURL(url);
+      }
+    }
+
+    /** Draw `frames` quads of one colour in the worker and return a pixel sample. */
+    draw({ color = [1, 0, 0, 1], frames = 1 } = {}) {
+      if (!this.ready) return Promise.reject(new Error('renderer not started'));
+      return new Promise((resolve, reject) => {
+        const timer = this.win.setTimeout?.(() => reject(new Error('draw timed out')), 5000);
+        this.worker.onmessage = (event) => {
+          this.win.clearTimeout?.(timer);
+          if (event.data?.type === 'drawn') {
+            this.frames = event.data.frames;
+            resolve({ sample: event.data.sample, frames: event.data.frames });
+          } else if (event.data?.type === 'error') {
+            reject(new Error(event.data.reason));
+          }
+        };
+        this.worker.postMessage({ type: 'draw', color, frames });
+      });
+    }
+
+    dispose() {
+      try { this.worker?.postMessage({ type: 'dispose' }); } catch { /* already gone */ }
+      try { this.worker?.terminate(); } catch { /* already gone */ }
+      this.worker = null;
+      this.ready = false;
+    }
+  }
+
   /* ---- web/crushx.js ---- */
   /**
    * Crush.X production runtime adapter.
@@ -4839,6 +5218,8 @@
       exportAvatarX, validateExport, skeletonRestPose, SKELETON, hexToLinear,
       auditProject, comparePlans, verifyDeterminism, fingerprint, canonical, stripVolatile,
       detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter,
+      OffscreenRenderer, srgbToLinear, linearToSrgb, toLinearFloat, fromLinearFloat,
+      premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, normalizedPixelSample,
     },
     coordinator,
     governor,

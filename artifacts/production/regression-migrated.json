@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T14:46:46.545Z",
-  "label": "fresh-migration",
+  "generatedAt": "2026-12-20T14:57:22.278Z",
+  "label": "r3-final",
   "target": "/tmp/prod4",
   "node": "v22.22.3",
   "suites": 30,

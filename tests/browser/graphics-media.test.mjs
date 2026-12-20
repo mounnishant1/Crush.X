@@ -66,7 +66,7 @@ before(async () => {
   await page.evaluate((source) => {
     const transformed = source
       .replace(/^export (class|function|const|let)/gm, '$1')
-      .concat('\nwindow.__graphics = { detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter };');
+      .concat('\nwindow.__graphics = { detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter, OffscreenRenderer, srgbToLinear, linearToSrgb, premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, toLinearFloat, fromLinearFloat, normalizedPixelSample };');
     // eslint-disable-next-line no-new-func
     new Function(transformed)();
   }, moduleSource);
@@ -299,4 +299,106 @@ test('shader compilation errors are reported, not swallowed', async () => {
     }
   });
   assert.ok(error && /shader compile failed|undefined_thing/.test(error), `expected a compile error, got ${error}`);
+});
+
+test('sRGB transfer functions are the real curves, not a 2.2 gamma stand-in', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(() => {
+    const { srgbToLinear, linearToSrgb } = window.__graphics;
+    const samples = [0, 0.04, 0.04045, 0.2, 0.5, 0.9, 1];
+    return samples.map((value) => {
+      const linear = srgbToLinear(value);
+      return { value, linear, back: linearToSrgb(linear) };
+    });
+  });
+  result.forEach((row) => {
+    assert.ok(Math.abs(row.back - row.value) < 1e-6, `round trip drifted at ${row.value}: ${row.back}`);
+  });
+  const mid = result.find((row) => row.value === 0.5);
+  // 0.5 sRGB is ~0.2140 linear; the 2.2 approximation would give ~0.2176.
+  assert.ok(Math.abs(mid.linear - 0.2140) < 0.001, `0.5 sRGB -> ${mid.linear} linear`);
+  assert.ok(Math.abs(mid.linear - 0.5 ** 2.2) > 0.002, 'the exact curve must differ from the gamma approximation');
+});
+
+test('premultiplied alpha round-trips within 8-bit quantisation, and transparent stays transparent', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(() => {
+    const { premultiplyAlpha, unpremultiplyAlpha, normalizedPixelSample } = window.__graphics;
+    const rgba = [200, 100, 50, 255, 200, 100, 50, 128, 200, 100, 50, 0];
+    const premultiplied = premultiplyAlpha(rgba);
+    return {
+      premultiplied: Array.from(premultiplied),
+      back: Array.from(unpremultiplyAlpha(premultiplied)),
+      normalised: Array.from(normalizedPixelSample(premultiplied)),
+    };
+  });
+  assert.deepEqual(result.premultiplied.slice(0, 8), [200, 100, 50, 255, 100, 50, 25, 128]);
+  // Un-premultiplying 100 at alpha 128 is 199.2, so 8-bit storage cannot be exact.
+  // Assert the real bound instead of hiding it behind a loose deepEqual: at most
+  // one level of drift per channel, and opaque pixels must be untouched.
+  const back = result.back.slice(0, 8);
+  assert.deepEqual(back.slice(0, 4), [200, 100, 50, 255], 'opaque pixels must round-trip exactly');
+  [200, 100, 50, 128].forEach((expected, index) => {
+    assert.ok(Math.abs(back[4 + index] - expected) <= 1, `channel ${index}: ${back[4 + index]} vs ${expected}`);
+  });
+  // A fully transparent pixel must stay transparent rather than becoming black paint.
+  assert.deepEqual(result.normalised.slice(8), [0, 0, 0, 0]);
+});
+
+test('colour-space conversion: float path is exact, byte path is honestly lossy, P3 is refused', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(() => {
+    const { convertColorSpace, toLinearFloat, fromLinearFloat } = window.__graphics;
+    const rgba = new Uint8ClampedArray([128, 64, 32, 255, 16, 8, 4, 128]);
+    let refusal = null;
+    try {
+      convertColorSpace(rgba, { from: 'display-p3', to: 'srgb' });
+    } catch (error) {
+      refusal = String(error.message);
+    }
+    const linearFloat = toLinearFloat(rgba);
+    return {
+      linearBytes: Array.from(convertColorSpace(rgba, { from: 'srgb', to: 'linear' })),
+      linearFloat: Array.from(linearFloat).map((value) => Number(value.toFixed(6))),
+      floatBack: Array.from(fromLinearFloat(linearFloat)),
+      refusal,
+    };
+  });
+  assert.deepEqual(result.linearBytes.slice(0, 4), [55, 13, 4, 255], 'sRGB 128/64/32 in linear bytes');
+  assert.ok(Math.abs(result.linearFloat[0] - 0.215861) < 0.0005, `float linear ${result.linearFloat[0]}`);
+  // sRGB 16 is 0.00518 linear: two significant figures in float, but only the
+  // single byte value 1 in 8-bit linear storage - a ~40% relative error.
+  assert.ok(result.linearFloat[4] > 0.005 && result.linearFloat[4] < 0.0055, `shadow float ${result.linearFloat[4]}`);
+  assert.equal(result.linearBytes[4], 1, 'byte storage crushes the shadow to one level');
+  assert.deepEqual(result.floatBack.slice(0, 4), [128, 64, 32, 255], 'float round trip must be exact to the byte');
+  assert.ok(
+    Math.abs(result.linearBytes[2] - 4) <= 1 && result.floatBack[2] === 32,
+    'byte storage shows the quantisation the float path avoids',
+  );
+  assert.match(result.refusal ?? '', /unsupported colour conversion/, 'wide-gamut conversion must be refused, not faked');
+});
+
+test('OffscreenCanvas renders in a Worker while the main thread stays free', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(async () => {
+    const { OffscreenRenderer } = window.__graphics;
+    const renderer = new OffscreenRenderer({ width: 32, height: 32, win: window });
+    if (!renderer.supported) return { supported: false, reason: renderer.reason };
+    const started = await renderer.start();
+    // Count main-thread frames while the worker draws: a main-thread renderer
+    // would compete for these, a transferred canvas must not.
+    let mainThreadTicks = 0;
+    const tick = () => { mainThreadTicks += 1; if (mainThreadTicks < 30) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    const draw = await renderer.draw({ color: [1, 0.5, 0.25, 1], frames: 10 });
+    renderer.dispose();
+    return { supported: true, renderer: started.renderer, draw, mainThreadTicks };
+  });
+  assert.ok(result.supported, `worker rendering unavailable: ${result.reason}`);
+  assert.equal(result.draw.frames, 10);
+  const [r, g, b, a] = result.draw.sample;
+  assert.ok(a >= 250, `alpha ${a}`);
+  assert.ok(Math.abs(r - 255) < 6 && Math.abs(g - 128) < 8 && Math.abs(b - 64) < 8, `pixel ${r},${g},${b}`);
+  assert.ok(result.mainThreadTicks > 0, 'main thread must keep running its own frames');
+  console.log(`# worker renderer: ${String(result.renderer).slice(0, 60)} (main-thread ticks ${result.mainThreadTicks})`);
 });

@@ -28,6 +28,9 @@ export function emptyEnvelope() {
     activeAccountId: null,
     ui: { theme: null, lastScreen: 'home' },
     drafts: {},
+    // Draft ids that were discarded, with the time of the discard. Without this,
+    // merging a stale tab's envelope would resurrect a draft the user deleted.
+    tombstones: {},
     quarantined: [],
   };
 }
@@ -76,6 +79,50 @@ export function serialise(value) {
   return walk(value);
 }
 
+/**
+ * Union two envelopes. Drafts and accounts are never discarded on a merge: the
+ * newer copy of a draft wins, everything the other side has but we do not is
+ * added. That is deliberately conservative - a merge must not be the step that
+ * loses someone's unsaved work.
+ */
+export function mergeEnvelopes(local, remote) {
+  const merged = { ...emptyEnvelope(), ...local };
+  merged.revision = Math.max(local.revision || 0, remote.revision || 0);
+
+  const tombstones = { ...(remote.tombstones || {}), ...(local.tombstones || {}) };
+  const isDeleted = (id, draft) => (tombstones[id] || 0) >= (draft?.savedAt || 0) && tombstones[id] > 0;
+
+  merged.drafts = {};
+  for (const [id, draft] of Object.entries(local.drafts || {})) {
+    if (!isDeleted(id, draft)) merged.drafts[id] = draft;
+  }
+  for (const [id, draft] of Object.entries(remote.drafts || {})) {
+    if (isDeleted(id, draft)) continue;
+    const mine = merged.drafts[id];
+    // Ties go to the remote copy: it is the one that actually reached storage
+    // most recently, so it is the later write when both fall in one millisecond.
+    if (!mine || (draft.savedAt || 0) >= (mine.savedAt || 0)) merged.drafts[id] = draft;
+  }
+  merged.tombstones = tombstones;
+
+  merged.accounts = { ...(local.accounts || {}) };
+  for (const [id, account] of Object.entries(remote.accounts || {})) {
+    const mine = merged.accounts[id];
+    if (!mine) {
+      merged.accounts[id] = account;
+      continue;
+    }
+    // Per-account record: take the newer save, keep whichever has more content.
+    const mineSaved = mine.savedAt || 0;
+    const theirsSaved = account.savedAt || 0;
+    merged.accounts[id] = theirsSaved > mineSaved ? { ...mine, ...account } : { ...account, ...mine };
+  }
+
+  const quarantine = [...(local.quarantined || []), ...(remote.quarantined || [])];
+  merged.quarantined = quarantine.slice(-25);
+  return merged;
+}
+
 export class StateStore {
   constructor({ storage = null, key = 'crushx_state', now = () => Date.now(), onQuarantine = null } = {}) {
     this.storage = storage;
@@ -115,14 +162,59 @@ export class StateStore {
     return this;
   }
 
+  /**
+   * Persist with a revision guard.
+   *
+   * Two tabs share one localStorage key. Without this guard a tab that booted a
+   * second earlier writes its stale envelope over a newer one and the other
+   * tab's drafts disappear - a real data-loss bug, observed in Chromium with two
+   * pages, not a theoretical race. When storage is ahead of us we merge instead
+   * of overwriting: drafts and accounts are unioned with the newer `savedAt`
+   * winning, and the revision continues from the newer side.
+   */
   save() {
     try {
-      this.storage?.setItem?.(this.key, serialise(this.envelope));
+      const remote = this._readRemote();
+      // Compare serialised content, not just revisions: two tabs can sit at the
+      // same revision with different contents, and a `>` check then lets one
+      // silently overwrite the other's draft. `_lastWritten` tells us whether the
+      // bytes on disk are still ours.
+      const remoteSerialised = remote ? serialise(remote) : null;
+      const foreignWrite = Boolean(remote) && remoteSerialised !== this._lastWritten &&
+        remoteSerialised !== serialise(this.envelope);
+      if (foreignWrite) {
+        this.envelope = mergeEnvelopes(this.envelope, remote);
+        this.conflicts.push({
+          at: this.now(),
+          reason: 'stale_write_merged',
+          localRevision: this.envelope.revision,
+          remoteRevision: remote.revision,
+        });
+        if (this.conflicts.length > 25) this.conflicts.shift();
+        this._emit({ type: 'state_conflict', reason: 'stale_write_merged', revision: this.envelope.revision });
+      }
+      this.envelope.revision += 1;
+      const payload = serialise(this.envelope);
+      this.storage?.setItem?.(this.key, payload);
+      this._lastWritten = payload;
       this.writes += 1;
     } catch {
       /* quota or private mode: in-memory state stays authoritative */
     }
     return this;
+  }
+
+  /** Read whatever another tab has persisted, without disturbing this instance. */
+  _readRemote() {
+    try {
+      const raw = this.storage?.getItem?.(this.key) ?? null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed?.schema !== 'crushx-state') return null;
+      return parsed;
+    } catch {
+      return null;
+    }
   }
 
   // -- accounts ---------------------------------------------------------
@@ -224,9 +316,21 @@ export class StateStore {
     const key = `${this._draftBucket(accountId)}::${id}`;
     if (!this.envelope.drafts[key]) return false;
     delete this.envelope.drafts[key];
+    this._tombstone(key);
     this.envelope.revision += 1;
     this.save();
     return true;
+  }
+
+  /** Remember a deletion so a merge cannot resurrect it. Bounded to 50 entries. */
+  _tombstone(key) {
+    if (!this.envelope.tombstones) this.envelope.tombstones = {};
+    this.envelope.tombstones[key] = this.now();
+    const keys = Object.keys(this.envelope.tombstones);
+    if (keys.length > 50) {
+      keys.sort((a, b) => this.envelope.tombstones[a] - this.envelope.tombstones[b]);
+      keys.slice(0, keys.length - 50).forEach((stale) => delete this.envelope.tombstones[stale]);
+    }
   }
 
   /**
@@ -246,7 +350,9 @@ export class StateStore {
   forgetAccount(accountId) {
     delete this.envelope.accounts[accountId];
     for (const key of Object.keys(this.envelope.drafts)) {
-      if (key.startsWith(`${accountId}::`)) delete this.envelope.drafts[key];
+      if (!key.startsWith(`${accountId}::`)) continue;
+      delete this.envelope.drafts[key];
+      this._tombstone(key);
     }
     if (this.envelope.activeAccountId === accountId) this.envelope.activeAccountId = null;
     this.envelope.revision += 1;

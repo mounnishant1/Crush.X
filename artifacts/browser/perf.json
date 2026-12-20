@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T14:46:57.863Z",
+  "generatedAt": "2026-12-20T14:57:30.659Z",
   "target": "/tmp/prod4",
   "environment": {
     "browser": "158.0.8127.0",
@@ -7,14 +7,14 @@
     "caveat": "Desktop headless Chromium under software rasterisation. Not device evidence."
   },
   "startup": {
-    "wallClockToRuntimeReadyMs": 313,
-    "domContentLoadedMs": 239,
-    "loadEventMs": 257,
-    "firstPaintMs": 204,
-    "firstContentfulPaintMs": 204,
+    "wallClockToRuntimeReadyMs": 340,
+    "domContentLoadedMs": 282,
+    "loadEventMs": 307,
+    "firstPaintMs": 196,
+    "firstContentfulPaintMs": 196,
     "domNodes": 278,
     "scripts": 49,
-    "bundleBytes": 181333
+    "bundleBytes": 197553
   },
   "frames": {
     "frames": 150,
@@ -28,8 +28,8 @@
   },
   "input": {
     "samples": 5,
-    "p50Ms": 32.4,
-    "maxMs": 33.9,
+    "p50Ms": 33.7,
+    "maxMs": 38.3,
     "note": "click handler + 2 frames; excludes compositor commit"
   },
   "gpu": {
@@ -40,7 +40,7 @@
     "draws": 60,
     "elapsedMs": 4,
     "msPerDraw": 0.07,
-    "drawsPerSecond": 13953,
+    "drawsPerSecond": 15000,
     "backingStore": {
       "width": 390,
       "height": 844

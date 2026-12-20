@@ -132,6 +132,8 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
       exportAvatarX, validateExport, skeletonRestPose, SKELETON, hexToLinear,
       auditProject, comparePlans, verifyDeterminism, fingerprint, canonical, stripVolatile,
       detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter,
+      OffscreenRenderer, srgbToLinear, linearToSrgb, toLinearFloat, fromLinearFloat,
+      premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, normalizedPixelSample,
     },
     coordinator,
     governor,

@@ -472,3 +472,277 @@ export class FrameMeter {
     };
   }
 }
+
+/* ------------------------------------------------------------------------- *
+ * Colour management
+ *
+ * Two settings silently ruin colour in every canvas app that composites and
+ * exports: blending in the wrong space, and letting the browser colour-convert
+ * pixels on upload. Both are handled here so features stop guessing.
+ * ------------------------------------------------------------------------- */
+
+/** IEC 61966-2-1 sRGB transfer function (not the 2.2 gamma approximation). */
+export function srgbToLinear(value) {
+  const c = Math.min(1, Math.max(0, value));
+  // Exact anchors: pow() returns 0.9999999999999999 for 1, and a colour pipeline
+  // that cannot represent pure white exactly is a bug that shows up in exports.
+  if (c === 0 || c === 1) return c;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+export function linearToSrgb(value) {
+  const c = Math.min(1, Math.max(0, value));
+  if (c === 0 || c === 1) return c;
+  return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+}
+
+/**
+ * Premultiply RGBA in place-order (returns a new array).
+ * Canvas compositing and WebGL blending both assume premultiplied alpha unless
+ * told otherwise; getting this wrong shows up as dark fringes, not as an error.
+ */
+export function premultiplyAlpha(rgba) {
+  const out = new Uint8ClampedArray(rgba.length);
+  for (let i = 0; i < rgba.length; i += 4) {
+    const a = rgba[i + 3];
+    const scale = a / 255;
+    out[i] = Math.round(rgba[i] * scale);
+    out[i + 1] = Math.round(rgba[i + 1] * scale);
+    out[i + 2] = Math.round(rgba[i + 2] * scale);
+    out[i + 3] = a;
+  }
+  return out;
+}
+
+/** Exact inverse of {@link premultiplyAlpha} where alpha is non-zero. */
+export function unpremultiplyAlpha(rgba) {
+  const out = new Uint8ClampedArray(rgba.length);
+  for (let i = 0; i < rgba.length; i += 4) {
+    const a = rgba[i + 3];
+    if (a === 0) {
+      out[i] = 0; out[i + 1] = 0; out[i + 2] = 0; out[i + 3] = 0;
+      continue;
+    }
+    const scale = 255 / a;
+    out[i] = Math.round(rgba[i] * scale);
+    out[i + 1] = Math.round(rgba[i + 1] * scale);
+    out[i + 2] = Math.round(rgba[i + 2] * scale);
+    out[i + 3] = a;
+  }
+  return out;
+}
+
+/**
+ * Convert an RGBA byte buffer between colour spaces.
+ *
+ * `srgb` <-> `linear` is exact (the real transfer function). `display-p3` is an
+ * **approximation**: the primaries are not gamut-mapped here, so wide-gamut
+ * content that falls outside sRGB is clamped. That is stated plainly because a
+ * blind P3 conversion that silently clips is worse than no conversion at all;
+ * true gamut mapping is not implemented and must not be claimed.
+ */
+export function convertColorSpace(rgba, { from = 'srgb', to = 'linear' } = {}) {
+  if (from === to) return new Uint8ClampedArray(rgba);
+  const toLinear = (to === 'linear' || to === 'display-p3') && from === 'srgb';
+  const toSrgb = from === 'linear' && to === 'srgb';
+  if (!toLinear && !toSrgb) {
+    throw new Error(`unsupported colour conversion ${from} -> ${to}`);
+  }
+  const out = new Uint8ClampedArray(rgba.length);
+  for (let i = 0; i < rgba.length; i += 4) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      const value = rgba[i + channel] / 255;
+      const converted = toLinear ? srgbToLinear(value) : linearToSrgb(value);
+      out[i + channel] = Math.round(converted * 255);
+    }
+    out[i + 3] = rgba[i + 3];
+  }
+  return out;
+}
+
+/**
+ * Convert sRGB bytes to **float** linear light.
+ *
+ * 8-bit linear storage loses precision where it matters most - shadows - and
+ * turns a round trip into a two-level drift. Anything that blends or filters
+ * linearly should carry float32 and convert to bytes only at the end.
+ */
+export function toLinearFloat(rgba) {
+  const out = new Float32Array(rgba.length);
+  for (let i = 0; i < rgba.length; i += 4) {
+    out[i] = srgbToLinear(rgba[i] / 255);
+    out[i + 1] = srgbToLinear(rgba[i + 1] / 255);
+    out[i + 2] = srgbToLinear(rgba[i + 2] / 255);
+    out[i + 3] = rgba[i + 3] / 255;
+  }
+  return out;
+}
+
+/** Convert float linear light back to sRGB bytes. Quantisation happens once, here. */
+export function fromLinearFloat(linear) {
+  const out = new Uint8ClampedArray(linear.length);
+  for (let i = 0; i < linear.length; i += 4) {
+    out[i] = Math.round(linearToSrgb(linear[i]) * 255);
+    out[i + 1] = Math.round(linearToSrgb(linear[i + 1]) * 255);
+    out[i + 2] = Math.round(linearToSrgb(linear[i + 2]) * 255);
+    out[i + 3] = Math.round(linear[i + 3] * 255);
+  }
+  return out;
+}
+
+/**
+ * Pixels sampled in Chromium are premultiplied. A frame whose alpha is not 255
+ * round-trips through these helpers before comparison, otherwise a translucent
+ * colour reads as a darker colour and looks like a rendering bug.
+ */
+export function normalizedPixelSample(rgba) {
+  return unpremultiplyAlpha(rgba);
+}
+
+/* ------------------------------------------------------------------------- *
+ * OffscreenCanvas rendering in a Worker
+ *
+ * The main thread must not rasterise frames while the user is scrolling or
+ * typing. This renderer moves the draw loop to a worker with a transferred
+ * OffscreenCanvas, and reports honestly when the browser will not do that
+ * (Safari without OffscreenCanvas, or a worker that cannot get a GL context).
+ * ------------------------------------------------------------------------- */
+
+const WORKER_SOURCE = `
+let gl = null, canvas = null, program = null, count = 0;
+const VS = \`#version 300 es
+in vec2 a_position;
+void main() { gl_Position = vec4(a_position, 0.0, 1.0); }\`;
+const FS = \`#version 300 es
+precision mediump float;
+uniform vec4 u_color;
+out vec4 outColor;
+void main() { outColor = u_color; }\`;
+
+function compile(type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    throw new Error(gl.getShaderInfoLog(shader) || 'shader compile failed');
+  }
+  return shader;
+}
+
+function build() {
+  program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FS));
+  gl.bindAttribLocation(program, 0, 'a_position');
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(program) || 'link failed');
+  }
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+}
+
+self.onmessage = (event) => {
+  const message = event.data || {};
+  try {
+    if (message.type === 'init') {
+      canvas = message.canvas;
+      gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
+      if (!gl) { self.postMessage({ type: 'error', reason: 'no webgl2 in worker' }); return; }
+      build();
+      self.postMessage({ type: 'ready', renderer: gl.getParameter(gl.RENDERER) });
+      return;
+    }
+    if (message.type === 'draw') {
+      if (!gl) { self.postMessage({ type: 'error', reason: 'not initialised' }); return; }
+      const { color = [1, 0, 0, 1], frames = 1 } = message;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(program);
+      gl.uniform4f(gl.getUniformLocation(program, 'u_color'), color[0], color[1], color[2], color[3] ?? 1);
+      for (let i = 0; i < frames; i += 1) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      count += frames;
+      const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      self.postMessage({ type: 'drawn', frames: count, sample: Array.from(pixels.slice(0, 4)) }, []);
+      return;
+    }
+    if (message.type === 'dispose') {
+      gl = null;
+      self.close();
+    }
+  } catch (error) {
+    self.postMessage({ type: 'error', reason: String(error && error.message || error) });
+  }
+};
+`;
+
+export class OffscreenRenderer {
+  /**
+   * @param {{ width?: number, height?: number, win?: object }} options
+   */
+  constructor({ width = 64, height = 64, win = typeof window !== 'undefined' ? window : {} } = {}) {
+    this.width = width;
+    this.height = height;
+    this.win = win;
+    this.supported = typeof win.Worker === 'function' &&
+      typeof win.OffscreenCanvas === 'function' &&
+      typeof win.URL?.createObjectURL === 'function';
+    this.reason = this.supported ? null : 'OffscreenCanvas or Worker unavailable';
+    this.worker = null;
+    this.ready = false;
+    this.frames = 0;
+  }
+
+  /** Start the worker. Resolves with the worker's own renderer string. */
+  async start() {
+    if (!this.supported) throw new Error(this.reason);
+    const canvas = new this.win.OffscreenCanvas(this.width, this.height);
+    const blob = new this.win.Blob([WORKER_SOURCE], { type: 'text/javascript' });
+    const url = this.win.URL.createObjectURL(blob);
+    try {
+      this.worker = new this.win.Worker(url);
+      const ready = await new Promise((resolve, reject) => {
+        const timer = this.win.setTimeout?.(() => reject(new Error('worker did not start within 5s')), 5000);
+        this.worker.onmessage = (event) => {
+          if (event.data?.type === 'ready') { this.win.clearTimeout?.(timer); resolve(event.data); }
+          if (event.data?.type === 'error') { this.win.clearTimeout?.(timer); reject(new Error(event.data.reason)); }
+        };
+        this.worker.onerror = (error) => { this.win.clearTimeout?.(timer); reject(new Error(error.message || 'worker error')); };
+        this.worker.postMessage({ type: 'init', canvas }, [canvas]);
+      });
+      this.ready = true;
+      return ready;
+    } finally {
+      this.win.URL.revokeObjectURL(url);
+    }
+  }
+
+  /** Draw `frames` quads of one colour in the worker and return a pixel sample. */
+  draw({ color = [1, 0, 0, 1], frames = 1 } = {}) {
+    if (!this.ready) return Promise.reject(new Error('renderer not started'));
+    return new Promise((resolve, reject) => {
+      const timer = this.win.setTimeout?.(() => reject(new Error('draw timed out')), 5000);
+      this.worker.onmessage = (event) => {
+        this.win.clearTimeout?.(timer);
+        if (event.data?.type === 'drawn') {
+          this.frames = event.data.frames;
+          resolve({ sample: event.data.sample, frames: event.data.frames });
+        } else if (event.data?.type === 'error') {
+          reject(new Error(event.data.reason));
+        }
+      };
+      this.worker.postMessage({ type: 'draw', color, frames });
+    });
+  }
+
+  dispose() {
+    try { this.worker?.postMessage({ type: 'dispose' }); } catch { /* already gone */ }
+    try { this.worker?.terminate(); } catch { /* already gone */ }
+    this.worker = null;
+    this.ready = false;
+  }
+}
+

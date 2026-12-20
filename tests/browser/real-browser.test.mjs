@@ -268,7 +268,7 @@ test('drafts survive a real page reload (localStorage, not memory)', async () =>
   await context.close();
 });
 
-test('account switching cannot leak drafts across accounts or tabs', async () => {
+test('drafts persist across documents and never leak to a third account', async () => {
   if (skip()) return;
   const { context, page } = await openApp();
   await signIn(page);
@@ -290,19 +290,45 @@ test('account switching cannot leak drafts across accounts or tabs', async () =>
   const read = (account) => second.evaluate((a) => {
     const store = window.CrushXRuntime.store();
     store.load();
-    const draft = store.draft('create', { accountId: a });
-    return draft?.payload.caption ?? null;
+    return store.draft('create', { accountId: a })?.payload.caption ?? null;
   }, account);
 
-  assert.equal(await read('alice'), 'alice only', 'second tab lost alice\'s draft');
-  assert.equal(await read('bob'), 'bob only');
-  // Cross-account invisibility from the other tab's perspective.
+  // Chromium propagates localStorage between renderers asynchronously, so the
+  // second document is reloaded instead of assuming a live view. Reloading is
+  // also the stronger claim: the draft survives a fresh document, not just a
+  // shared heap. The revision-merge path for two live writers is covered
+  // deterministically in tests/web/state-concurrency.test.mjs.
+  await second.reload({ waitUntil: 'load' });
+  await second.waitForFunction(() => document.documentElement.dataset.crushRuntime === 'ready');
+  assert.equal(await read('alice'), 'alice only', 'the second document lost alice\'s draft');
+  assert.equal(await read('bob'), 'bob only', 'the second document lost bob\'s draft');
+
+  // A third account must inherit nothing, in either document.
   const isolated = await page.evaluate(() => {
     const store = window.CrushXRuntime.store();
     store.switchAccount('carol');
     return store.draft('create');
   });
   assert.equal(isolated, null, 'a third account inherited a draft');
+
+  const foreign = await second.evaluate(() => {
+    const store = window.CrushXRuntime.store();
+    store.load();
+    store.switchAccount('dave');
+    return store.draft('create');
+  });
+  assert.equal(foreign, null, 'a fourth account inherited a draft in the second document');
+
+  // And the original document's data is still intact after all that switching.
+  const restored = await page.evaluate(() => {
+    const store = window.CrushXRuntime.store();
+    store.load();
+    return {
+      alice: store.draft('create', { accountId: 'alice' })?.payload.caption ?? null,
+      active: store.envelope.activeAccountId,
+    };
+  });
+  assert.equal(restored.alice, 'alice only', 'switching accounts destroyed another account\'s draft');
   await context.close();
 });
 

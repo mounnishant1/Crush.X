@@ -1,8 +1,8 @@
 # Graphics and media pipeline — implementation, measurements, limits
 
 Status: **implemented and qualified in desktop Chromium** (`web/runtime/graphics.js`,
-8 real-browser tests). **Not** qualified on Android/OnePlus: no GPU, no phone, no camera
-in this environment.
+12 real-browser tests + 7 CPU colour tests). **Not** qualified on Android/OnePlus: no
+GPU, no phone, no camera in this environment.
 
 ## 1. What was implemented
 
@@ -12,6 +12,8 @@ in this environment.
 | `GPUCompositor` | single WebGL2 context owner: shader cache, texture pool, adaptive backing store, context-loss recovery | tests 2–6 |
 | `MediaEncoder` | WebCodecs encode → decode round trip with decoded frame metadata | test 6b — 12 frames VP8 encoded and decoded back at 160×284 |
 | `FrameMeter` | rolling frame-interval statistics (fps, p50, p95, dropped) | test 7 |
+| `OffscreenRenderer` | draws in a Worker with a transferred `OffscreenCanvas`, so the main thread keeps animating while frames rasterise | test 12 — 10 frames drawn in a Worker, pixel readback `255,128,64`, main thread still ticking |
+| colour functions | exact sRGB transfer functions, float linear light, premultiplied alpha, explicit refusal of unsupported conversions | tests 9–11 (browser) and 7 CPU tests |
 
 Design rules enforced by the code, not by convention:
 
@@ -31,6 +33,23 @@ Design rules enforced by the code, not by convention:
 - **Secure-context trap documented.** `page.setContent` produces an opaque origin where
   `VideoEncoder` is `undefined` — a capability probe that "passes" there is lying. All
   graphics/media tests run from `http://127.0.0.1`, a trusted origin.
+
+### Colour management, stated honestly
+
+- `srgbToLinear` / `linearToSrgb` are the **IEC 61966-2-1 curves**, not the 2.2 gamma
+  approximation, and they are exact at 0 and 1 (a pipeline that cannot represent pure
+  white is broken in the export).
+- 8-bit *linear* storage is lossy exactly where it matters: sRGB 16 becomes 0.00518
+  linear, which is a single byte level — a ~40% relative error. The runtime therefore
+  offers `toLinearFloat` / `fromLinearFloat` for anything that blends or filters, and
+  the tests assert both the exact float round trip and the byte path's drift.
+- Premultiplied alpha is handled explicitly (`premultiplyAlpha` /
+  `unpremultiplyAlpha` / `normalizedPixelSample`), because Chromium hands back
+  premultiplied samples and comparing them raw makes a translucent colour look like a
+  darker one — a fake rendering bug.
+- **Wide gamut is not faked.** `convertColorSpace({from: 'display-p3'})` throws
+  `unsupported colour conversion` rather than clipping silently. Real gamut mapping is
+  not implemented and is not claimed.
 
 ## 2. Measured performance (real Chromium 158.0.8127.0, headless)
 

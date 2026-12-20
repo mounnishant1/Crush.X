@@ -59,7 +59,7 @@ const has = (name) => args.includes(name);
 
 const target = flag('--target');
 if (!target) {
-  console.error('usage: node tools/install-runtime.mjs --target <production checkout> [--dry-run|--verify|--rollback]');
+  console.error('usage: node tools/install-runtime.mjs --target <production checkout> [--dry-run|--verify|--rollback [--from <backup>]]');
   process.exit(2);
 }
 const targetRoot = resolve(target);
@@ -121,8 +121,16 @@ if (has('--verify')) {
 // ---- rollback mode -------------------------------------------------------
 if (has('--rollback')) {
   if (!backups.length) fail('no backups found; nothing to roll back');
-  const newest = backups[backups.length - 1];
-  const backupPath = join(runtimeDir, 'backups', newest);
+  // `--from <file>` restores a specific backup instead of the newest one, so a
+  // caller can walk the whole history (the lifecycle harness needs exactly that)
+  // without this mode consuming backups and losing the ability to roll forward.
+  const requested = flag('--from');
+  let chosen = backups[backups.length - 1];
+  if (requested) {
+    if (!backups.includes(requested)) fail(`unknown backup ${requested}; available: ${backups.join(', ')}`);
+    chosen = requested;
+  }
+  const backupPath = join(runtimeDir, 'backups', chosen);
   if (has('--dry-run')) {
     report.mode = 'rollback (dry run)';
     report.actions.push(`would restore ${backupPath} -> index.html`);
@@ -131,7 +139,9 @@ if (has('--rollback')) {
   }
   copyFileSync(backupPath, indexPath);
   report.mode = 'rollback';
-  report.actions.push(`restored index.html from ${newest}`);
+  report.actions.push(`restored index.html from ${chosen}`);
+  report.backup = chosen;
+  report.backupsAvailable = backups;
   console.log(JSON.stringify(report, null, 2));
   process.exit(0);
 }

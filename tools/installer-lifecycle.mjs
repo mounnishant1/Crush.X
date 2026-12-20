@@ -38,7 +38,10 @@ const read = (path) => readFileSync(path);
 
 function run(mode) {
   const argv = ['tools/install-runtime.mjs', '--target', work];
-  if (mode) argv.push(mode);
+  // Accept a string or an array: `--rollback --from <file>` must reach the
+  // installer as separate argv entries, not as one string with a space in it.
+  if (Array.isArray(mode)) argv.push(...mode);
+  else if (mode) argv.push(mode);
   try {
     const stdout = execFileSync(process.execPath, argv, { cwd: ROOT, encoding: 'utf8' });
     return { ok: true, output: stdout.trim().split('\n').slice(-3).join(' | ') };
@@ -87,16 +90,37 @@ cpSync(target, work, { recursive: true, filter: (src) => !src.includes(`${join(t
 // already installed, unwind it through the installer's own backups - a chain of
 // rollbacks that also proves the backup stack is deep enough to undo history,
 // not just the last install.
-let unwinds = 0;
-while (read(join(work, 'index.html')).toString('utf8').includes('crushx-runtime.iife.js') && unwinds < 12) {
-  const step = run('--rollback');
-  unwinds += 1;
-  if (!step.ok) break;
+// Rollback restores the newest backup by default, which may itself already be an
+// installed tree, so walk the whole stack with `--from` and pick the oldest
+// backup that has no runtime marker. Nothing is consumed: roll-forward survives.
+const backupDir = join(work, 'crushx-runtime', 'backups');
+const available = existsSync(backupDir)
+  ? readdirSync(backupDir).filter((name) => name.endsWith('.html')).sort()
+  : [];
+let bootstrapFrom = null;
+for (const name of available) {
+  const candidate = read(join(backupDir, name)).toString('utf8');
+  if (!candidate.includes('crushx-runtime.iife.js')) {
+    bootstrapFrom = name;
+    break;
+  }
+}
+let bootstrapNote;
+if (bootstrapFrom) {
+  const step = run(['--rollback', '--from', bootstrapFrom]);
+  bootstrapNote = step.ok
+    ? `restored pre-install backup ${bootstrapFrom}`
+    : `restoring ${bootstrapFrom} failed: ${step.output}`;
+} else {
+  bootstrapNote = available.length
+    ? `no backup predates the install (${available.length} retained); starting from an installed baseline`
+    : 'no backups present; the target was already installed';
 }
 const bootstrapClean = !read(join(work, 'index.html')).toString('utf8').includes('crushx-runtime.iife.js');
 stage('bootstrap-uninstalled', bootstrapClean, {
-  rollbacks: unwinds,
-  note: bootstrapClean ? 'started from an uninstalled index.html' : 'could not reach an uninstalled tree; later stages compare against an installed baseline',
+  backups: available.length,
+  restoredFrom: bootstrapFrom,
+  note: bootstrapNote,
 });
 
 const originalIndex = read(join(work, 'index.html'));
