@@ -142,6 +142,7 @@ showLocalItem=function(id){
       <button data-social-item-save type="button" aria-pressed="${!!item.saved}">${item.saved?'Saved':'Save'}</button>
       <button data-social-item-comments type="button">Comments</button>
       <button data-social-item-share type="button">Share</button>
+      <button data-social-item-edit type="button">Edit</button>
     </div>
     <p class="social-disclaimer">All engagement stays in this browser. No real account or notification is changed.</p>`,dialog=>{
     const like=dialog.querySelector('[data-social-item-like]');
@@ -157,6 +158,23 @@ showLocalItem=function(id){
     };
     dialog.querySelector('[data-social-item-comments]').onclick=()=>socialOpenComments(id,null,true);
     dialog.querySelector('[data-social-item-share]').onclick=()=>socialOpenShare(id,true);
+    const editButton=dialog.querySelector('[data-social-item-edit]');
+    if(editButton)editButton.onclick=()=>{
+      const state=getState(),found=socialItem(state,id);
+      if(!found||!window.CrushXEditorUI)return;
+      dialog.close?.();
+      const isVideo=String(found.contentType||'').startsWith('video/');
+      const isAudio=String(found.contentType||'').startsWith('audio/');
+      window.CrushXEditorUI.openEditor('gallery',{
+        media:{
+          id:'media_'+found.id,
+          type:isVideo?'video':isAudio?'audio':'image',
+          uri:safeMediaUrl(found.image||found.source||found.video||''),
+          label:found.caption?String(found.caption).slice(0,40):'Media'
+        },
+        name:'Edit post'
+      });
+    };
     dialog.querySelectorAll('[data-social-friends]').forEach(button=>button.addEventListener('click',()=>socialOpenFriends(id)));
   });
   // A selected item is a secondary screen, not a centered desktop popup.

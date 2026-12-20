@@ -53,6 +53,7 @@ jobs:
           node --test tests/editor-schema.test.cjs tests/editor-clock.test.cjs tests/editor-commands.test.cjs
           node --test tests/editor-timeline.test.cjs tests/editor-adjustments.test.cjs
           node --test tests/editor-export-plan.test.cjs tests/editor-session.test.cjs
+          node --test tests/editor-ui.test.cjs
   preview-mock:
     runs-on: ubuntu-24.04
     timeout-minutes: 16

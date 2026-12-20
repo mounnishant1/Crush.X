@@ -6,7 +6,7 @@
 6e53a1de34068960e3b0a90df371308f9dc97ae2a959bc29dd6bc269fccb12ca  ./.github/workflows/frontend.yml
 47522468c790d5ed9b6ee3c60648a68a919e430dd65b64b8380cece6610983ce  ./.github/workflows/os-core.yml
 e440d507f52c289cbe8ae98aa5cf91744cd00c1c71988a3016c9df94014260d4  ./.github/workflows/step251-lens-collections.yml
-e5223e28a4e6ffd5e74283f06dcbc8d9225ca2749febf7c012e7e75ad915fec7  ./.github/workflows/whole-app-mock.yml
+9181817c3af03fb065eb3edfda5420e4a6052a3d669e0697785c2220c1dd5d1b  ./.github/workflows/whole-app-mock.yml
 05056a4cc80005377517716a5ce043c782306004dac232ed987809cc3c206f76  ./.gitignore
 7dceaf55e31a09b7f3fa95bc8101996944f216d1aaea772287dcf26503c203f0  ./UnityProjects/CrushXLensEngine/Assets/CrushX.meta
 5e81440a69ca77eb1a799c7ff7ac61e042007463c2f9b884993332d62c2a1d5b  ./UnityProjects/CrushXLensEngine/Assets/CrushX/ImportedLenses.meta
@@ -548,6 +548,8 @@ bb411efd0dc12781b5904e8d1046f393e2eaabd3b76f176371a0ba16e4650780  ./editor/comma
 9ee2a07799147e9166156b573e6cd83ba63eed215334b964c26bcce9a8692c9c  ./editor/index.cjs
 6d7c1679f63cbe156953c5edfd3d67e36fe6a2cba2a01d757633590630d62c9d  ./editor/schema.cjs
 10aaf968aae6647cf3ec5238084493aeb61138595937aa409a7cceef4e6cea9c  ./editor/timeline.cjs
+2f95f6f9e187370366643f88fb2ae62f425787f991d902e9bea97e6a8a361323  ./editor/ui.cjs
+6f6ee9b95c067f03065880241250381e7c6edf30ed08eccb70b989496da80224  ./editor/ui.css
 297b109586a9d040675aca76dd1111e494cfef4a9f34ef18efe3d4c9de64417c  ./expression-picker.css
 59bd7209a22fb8f5ce528dabcc39392a61d51578d04fa7c19aae2d2d1ee529a2  ./expression-picker.js
 8f4289d5a60f8de43de8ba0df5e91364192886b687066dd6297b629cff247f31  ./heads-up-notifications.css
@@ -599,7 +601,7 @@ b96a5f3cd8163c3b7988f26577618e9eb8a3707673072893bfe8d7fe26c6bcd5  ./highlights-r
 766200a3e4f424f0440b359e8096bdd7d4fa4a09a24801b84ba6d712f50f4ae3  ./highlights-r2/tests/server-contract.test.mjs
 98feef1cdfb50d55f73a625d2343fe3d090bb6c80e300d3f7cf91acbc13eeb52  ./horizontal-swipe-navigation.css
 72f05defb71d9160d7e65f1b16ac3952622c1d88d332fc756d827815b3ecbff5  ./horizontal-swipe-navigation.js
-febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843  ./index.html
+b9b39e3c1273365c15d7102ed14e80dec59d61650d2e4369220bcc48a72042ef  ./index.html
 2e65b135a1ebd7c00099f981e3a38886b1c299c163966b464dab2718ab449a0d  ./live-gifting-preview.css
 592fbee4ae25a263ca99579f50943967f636811c32cbed7a229e641fd28644c1  ./live-gifting-preview.js
 b7dae994891e6b64eba46fa2f200cadb9cc44df02376ce75d56d201e099bd377  ./message-presence-indicators.css
@@ -709,7 +711,7 @@ adfeb03f9350fe77b1e15820663d082e1cb4370f4c908c689f9ad15fe2b4b6c5  ./search-refer
 66cdf2a8827b105ef7262821c283c6211405a07aadf330b384ca52f3b04951e1  ./social-advanced.css
 17512954c33f8921d75a480f3a9a6c554939a26f410668be3416828afa403186  ./social-advanced.js
 441e62d8e8f8c86720e00e16fecafb453360c2285a8f3027528a87df06d480ec  ./social-interactions.css
-831d87b4d3571a35234c3c6dd6e3d604b1af1f9a8606b9c0a8113a3eecab7354  ./social-interactions.js
+ea05c20f81ad21d0f040b7c214cb7f4493fcd42d3072cc7339001c68038b30c1  ./social-interactions.js
 7b96d25be9eeae9308e4b40a599b10737b6f31cefaff3c5e04943828e984c812  ./social-notifications.css
 4ea5b824016ff9cf11bc66632440839ea2905723383ec9771bf4bad2bf770e49  ./social-notifications.js
 7e62a4e5739e64172b225714ad2c18ab227e3ca710d8f95215c0da2f0f6a734b  ./story-api-client.js
@@ -756,6 +758,7 @@ f969602e8961df6c9eee838fd0be6c6a14dc71ab624b2f49198d0e78fe98308d  ./tests/editor
 5eee4a63dd6aaf900fde36c4dd6f721ecd7e0b2c2d4a0a2005bcfc2e8572b88b  ./tests/editor-schema.test.cjs
 fdb86b1e7aa5f25a6f5bc5435eace9386cef2615473668e1e5c20c588a1fc3ef  ./tests/editor-session.test.cjs
 9ef67a2ff1ae3fd0ad5af4807dd226383fa3e6276c9556ee9a5e725b9de68135  ./tests/editor-timeline.test.cjs
+3f183a51f329f575b34066d088ebfd5099dfee3abb94bd954359dd6d1c2fb954  ./tests/editor-ui.test.cjs
 dfa5cbce79f55aa96d6f07064d56bcef56c50c1e53ab999b48291ee9b53e2da0  ./tests/engine_core/CameraAndGestureTests.cs
 0e08645ab8f8de0ab4eee65a54f31706883c0a5e3f820ff402227763c34132c4  ./tests/engine_core/CameraFrameTests.cs
 8b0867b381b243712de80a537520946f8afdf38783da08498bb765a0822decf3  ./tests/engine_core/EngineCoreTests.csproj
