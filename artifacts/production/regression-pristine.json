@@ -1,0 +1,33 @@
+{
+  "generatedAt": "2026-12-20T13:18:40.291Z",
+  "label": "pristine-pr102",
+  "target": "/tmp/prod5",
+  "node": "v22.22.3",
+  "suites": 30,
+  "summary": {
+    "tests": 237,
+    "pass": 236,
+    "fail": 0,
+    "skipped": 1,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "failures": [],
+  "notRun": {
+    "browserSuites": 14,
+    "reason": "no Chromium/Puppeteer in this environment",
+    "files": [
+      "aura-remote-browser.cjs",
+      "aura-ui-browser.cjs",
+      "auth-android-inputs-browser.cjs",
+      "content-connected-ui-browser.cjs",
+      "content-ui-browser.cjs",
+      "dp-photo-viewer-browser.cjs",
+      "horizontal-nav-browser.cjs",
+      "monochrome-player-icons-browser.cjs",
+      "navigation-touch-step254-browser.cjs",
+      "os-feature-browser.cjs"
+    ]
+  },
+  "ok": true
+}

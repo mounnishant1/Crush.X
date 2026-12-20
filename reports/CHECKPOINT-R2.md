@@ -25,21 +25,29 @@ requires hardware**. It does not claim browser, GPU, Unity, APK or device eviden
 | 5. Creative/media | **not done** — `editor/*.cjs` and `story-editor.js` untouched (see deferrals) | Phase 2 report §3 |
 | 6. Unity integration | **inspected, commands documented, nothing run** | `docs/UNITY-BUILD.md` |
 | 7. Real browser verification | **jsdom only** — 13 tests run the real production app; no browser binary exists here | `tests/browser/production-app.test.mjs` |
-| 8. Security/reliability | **done for drafts** — account isolation, one-shot local adoption, stale-write protection | tests 10–11 + `AdoptStorage` |
-| 9. Full regression | **JS 110/110, pytest 116/116**; Unity suites not run | below |
+| 8. Security/reliability | **done + attacked** — 15 tests: stale write, version migration, corrupt envelope, one-shot adoption, interrupted adoption, out-of-order teardown, storage unavailable | `tests/web/adopt.test.mjs` |
+| 9. Full regression | **JS 125/125 + production app 13/13 + production suite 236/237 + pytest 116/116**; Unity suites not run | below |
 | 10. Delivery | this document + hashes + Windows commands; **no APK** | — |
 
 ## Verification ledger (exact)
 
 ```
-npm test                  97/97   (62 runtime + 8 DOM + 27 Avatar X)
-npm run test:production   13/13   (real production app in jsdom)
+npm test                  125/125 (62 runtime + 8 DOM + 15 adoption/security
+                                   + 27 Avatar X + 13 creative core)
+npm run test:production   13/13   (real production app, all 44 scripts, in jsdom)
+production regression     236/237 pass, 0 fail, 1 skipped  (30 suites)
+  - pristine PR #102      236/237  -> artifacts/production/regression-pristine.json
+  - migrated + installed  236/237  -> artifacts/production/regression-migrated.json
 pytest                    116     passed
-node tools/check.mjs      ok      (11 modules parse, imports resolve, wiring present)
+node tools/check.mjs      ok      (13 modules parse, imports resolve, wiring present)
 tools/verify-install      8/8     stages on a fresh PR #102 extraction
 tools/migrate-modules     9       rules, 0 failures, idempotent
 tools/scan-modules        117     modules classified
 ```
+
+The production regression pair is the strongest signal in this round: **the same 237
+tests pass, identically, before and after the migration and the runtime install.** 14
+browser suites in that tree still need a Chromium binary and are reported as not-run.
 
 Not run, and therefore not claimed: any browser engine, Vite/Capacitor/Gradle (they do not
 exist in this repo), Unity EditMode/PlayMode, APK assembly, emulator, OnePlus 9 Pro,
@@ -63,6 +71,26 @@ GPU/graphics pipeline, frame-timing or thermal measurement.
    bone lengths.
 7. **Installer self-match** — `firstAppScript` matched the runtime's own tag, so the
    ordering check compared the script to itself and passed vacuously.
+8. **Production project snapshots are time-stamped** — the same edit sequence produces
+   byte-different projects across a millisecond boundary (`createdAt`/`updatedAt`). A
+   test that compared raw fingerprints was flaky until `stripVolatile` existed; the
+   export *plan* is genuinely deterministic (it stamps `createdAt: 0` and asserts
+   `deterministic: true`), and both facts are now tested rather than assumed.
+
+## Creative core (Phase 5) — what was added, and the honest boundary
+
+`web/runtime/editing.js` adds the two guarantees the production editor lacks: a
+determinism harness (`verifyDeterminism`, `fingerprint`, `canonical`, `stripVolatile`)
+and a preview/export parity checker (`comparePlans`) that separates *allowed*
+approximations (resolution, bitrate, container) from structural lies (fps, kind,
+duration). `auditProject` runs schema validation, plan determinism across destinations,
+serialisation determinism and history construction against the real modules.
+
+Verified against the real editor: plans are byte-identical across 5 runs for story, reel,
+feed and chat; over-long exports are refused; timeline ops are pure (inputs unmutated);
+split is deterministic. **Not** done: migrating the editor UI, `story-editor.js` and
+`unified-player.js` onto the shared document model — that changes user-visible editing
+behaviour and needs a browser.
 
 ## What remains, in priority order
 

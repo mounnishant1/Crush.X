@@ -33,6 +33,7 @@ const ORDER = [
   'web/runtime/aura.js',
   'web/runtime/adopt.js',
   'web/runtime/avatarx.js',
+  'web/runtime/editing.js',
   'web/crushx.js',
 ];
 
@@ -128,6 +129,7 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
       twoBoneIK, fabrik, fingerCurl, MotionMatcher, SecondaryChain,
       placementMatrix, facingQuaternion, transformPoint, smoothPose, groundShadow,
       exportAvatarX, validateExport, skeletonRestPose, SKELETON, hexToLinear,
+      auditProject, comparePlans, verifyDeterminism, fingerprint, canonical, stripVolatile,
     },
     coordinator,
     governor,
