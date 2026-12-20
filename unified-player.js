@@ -123,6 +123,8 @@
     document.addEventListener('play', event => {
       const started = event.target;
       if (!started.matches?.('video,audio')) return;
+      // An out-of-date reel play event must not interrupt the current media owner.
+      if (started.matches('[data-reel-video][data-rq-source]') && started.dataset.rqAllowed !== '1') { started.pause(); return; }
       // One active media at a time; no multiple reels/feed/audio playing over one another.
       document.querySelectorAll('video,audio').forEach(media => { if (media !== started && !media.paused) media.pause(); });
     }, true);
