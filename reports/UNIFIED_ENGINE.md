@@ -14,7 +14,8 @@ environment and no browser, GPU, emulator or phone was available:
 | Runtime source, shared design/interaction systems | **done, tested** |
 | App wiring (overlays, gestures, drafts, adapters) | **done, additive** |
 | Node/V8 benchmarks + frame-rate independence evidence | **done, measured** |
-| Browser verification (real DOM, real rAF) | **not run** — no headless browser installed |
+| DOM verification (jsdom) | **run** — 8 integration tests, see `reports/PRODUCTION_BASELINE.md` §3 |
+| Real browser verification (layout, rAF, compositor) | **not run** — no headless browser installed |
 | Capacitor / Android Gradle / APK | **impossible here** — no `package.json` app shell, no Android project in the repo |
 | Emulator + OnePlus 9 Pro LE2121 evidence | **not run** — no device attached |
 | Unity runtime integration | **not applicable** — `UnityProjects/CrushXLensEngine` is a lens asset project, not a player build |
@@ -128,7 +129,9 @@ Five test failures during development were real, not test bugs:
 ## 5. Remaining blockers (verbatim, not softened)
 
 1. **No browser verification.** `index.html` was not rendered in a real browser
-   here. The runtime is exercised in Node against pure cores; the DOM adapter is
+   here. (DOM behaviour is now covered by jsdom integration tests — real elements,
+   real events, real `localStorage` — but jsdom has no layout, compositor or
+   frame timing.) The runtime is exercised in Node against pure cores; the DOM adapter is
    guarded but unproven on-device. Commands to close this:
    ```bash
    npx serve .            # or python -m http.server 8080
@@ -196,6 +199,7 @@ auto_promote         : false
 ```
 
 The runtime is genuinely implemented and genuinely tested at the unit level, and
-exactly that much is claimed. The parts of the directive that require a browser, a
+exactly that much is claimed. Baseline identity and the production integration
+record are in `reports/SOURCE_IDENTITY.md` and `reports/PRODUCTION_BASELINE.md`. The parts of the directive that require a browser, a
 GPU, an Android project or a phone are listed as blockers above rather than
 reported as done.

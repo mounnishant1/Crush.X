@@ -134,6 +134,7 @@ export class StateStore {
     if (accountId && !this.envelope.accounts[accountId]) {
       this.envelope.accounts[accountId] = blankAccount();
     }
+    if (accountId) this._adoptLocalDrafts(accountId);
     this.envelope.activeAccountId = accountId || null;
     this.envelope.revision += 1;
     this.save();
@@ -175,40 +176,70 @@ export class StateStore {
   }
 
   // -- drafts -----------------------------------------------------------
-  saveDraft(id, payload, { accountId = this.envelope.activeAccountId } = {}) {
-    if (!accountId) throw new Error('drafts require an account');
-    this.envelope.drafts[`${accountId}::${id}`] = {
-      accountId,
+  /**
+   * Drafts must survive the signed-out state: a user can type a caption before
+   * authenticating. They live in the reserved `local` bucket, which is adopted by
+   * the first account that signs in and then stops being addressable, so a
+   * pre-login draft is never lost *and* never leaks to a different account.
+   */
+  static get LOCAL_BUCKET() {
+    return 'local';
+  }
+
+  _draftBucket(accountId) {
+    const active = accountId ?? this.envelope.activeAccountId;
+    return active || StateStore.LOCAL_BUCKET;
+  }
+
+  saveDraft(id, payload, { accountId } = {}) {
+    const bucket = this._draftBucket(accountId);
+    this.envelope.drafts[`${bucket}::${id}`] = {
+      accountId: bucket,
       id,
       payload: clone(payload),
       savedAt: this.now(),
     };
     this.envelope.revision += 1;
     this.save();
-    this._emit({ type: 'draft_saved', id });
-    return this.envelope.drafts[`${accountId}::${id}`];
+    this._emit({ type: 'draft_saved', id, bucket });
+    return this.envelope.drafts[`${bucket}::${id}`];
   }
 
   /** Drafts are account-scoped: another account's draft is invisible. */
-  draft(id, { accountId = this.envelope.activeAccountId } = {}) {
-    const entry = this.envelope.drafts[`${accountId}::${id}`];
+  draft(id, { accountId } = {}) {
+    const bucket = this._draftBucket(accountId);
+    const entry = this.envelope.drafts[`${bucket}::${id}`];
     return entry ? { ...clone(entry), ageMs: this.now() - entry.savedAt } : null;
   }
 
-  listDrafts({ accountId = this.envelope.activeAccountId } = {}) {
+  listDrafts({ accountId } = {}) {
+    const bucket = this._draftBucket(accountId);
     return Object.values(this.envelope.drafts)
-      .filter((d) => d.accountId === accountId)
+      .filter((d) => d.accountId === bucket)
       .sort((a, b) => b.savedAt - a.savedAt)
       .map((d) => ({ ...clone(d), ageMs: this.now() - d.savedAt }));
   }
 
-  discardDraft(id, { accountId = this.envelope.activeAccountId } = {}) {
-    const key = `${accountId}::${id}`;
+  discardDraft(id, { accountId } = {}) {
+    const key = `${this._draftBucket(accountId)}::${id}`;
     if (!this.envelope.drafts[key]) return false;
     delete this.envelope.drafts[key];
     this.envelope.revision += 1;
     this.save();
     return true;
+  }
+
+  /**
+   * Move signed-out drafts into the account that just signed in. One-shot: the
+   * local bucket is emptied, so a second account can never inherit them.
+   */
+  _adoptLocalDrafts(accountId) {
+    const prefix = `${StateStore.LOCAL_BUCKET}::`;
+    for (const [key, draft] of Object.entries(this.envelope.drafts)) {
+      if (!key.startsWith(prefix)) continue;
+      delete this.envelope.drafts[key];
+      this.envelope.drafts[`${accountId}::${draft.id}`] = { ...draft, accountId };
+    }
   }
 
   /** Remove an account entirely, including its drafts - account switching safety. */

@@ -5,10 +5,17 @@
   "type": "module",
   "description": "Crush.X unified runtime: motion, overlays, gestures, adaptation, state/SYNC, creative engine, AURA-X client",
   "scripts": {
-    "test": "node --test tests/web/runtime.test.mjs",
+    "test": "node --test --test-force-exit tests/web/runtime.test.mjs tests/web/dom.integration.test.mjs",
     "inventory": "node tools/inventory.mjs",
     "bench": "node tools/bench.mjs",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "bundle": "node integration/build-iife.mjs",
+    "install:runtime": "node tools/install-runtime.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
 }

@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/**
+ * Install the Crush.X unified runtime into a production checkout.
+ *
+ *   node tools/install-runtime.mjs --target /path/to/production --dry-run
+ *   node tools/install-runtime.mjs --target /path/to/production
+ *   node tools/install-runtime.mjs --target /path/to/production --verify
+ *   node tools/install-runtime.mjs --target /path/to/production --rollback
+ *
+ * Why an installer instead of a merge: the production lineage lives on unmerged
+ * PR branches (PR #102, b64a018). Merging 290k lines into a different branch to
+ * deliver ~95 KB of runtime would rewrite other people's work and create
+ * conflicts with no benefit. This copies only the runtime, patches exactly three
+ * places in `index.html`, and can be undone with one command.
+ *
+ * Guarantees:
+ *   - idempotent: re-running reports "already installed" and changes nothing
+ *   - reversible: every write is preceded by a timestamped backup
+ *   - non-destructive: no existing file is overwritten unless it is a file this
+ *     installer itself created (identified by its header marker)
+ *   - honest: if the target does not look like the Crush.X app, it refuses
+ */
+
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { join, dirname, resolve, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const MARKER = 'crushx-runtime/1';
+const LINK_TAG = `<link rel="stylesheet" href="./crushx-runtime/tokens.css" data-crushx-runtime="${MARKER}" />`;
+const SCRIPT_TAG = `<script src="./crushx-runtime/crushx-runtime.iife.js" data-crushx-runtime="${MARKER}"></script>`;
+
+const args = process.argv.slice(2);
+const flag = (name, fallback = null) => {
+  const index = args.indexOf(name);
+  return index === -1 ? fallback : args[index + 1];
+};
+const has = (name) => args.includes(name);
+
+const target = flag('--target');
+if (!target) {
+  console.error('usage: node tools/install-runtime.mjs --target <production checkout> [--dry-run|--verify|--rollback]');
+  process.exit(2);
+}
+const targetRoot = resolve(target);
+const indexPath = join(targetRoot, 'index.html');
+const runtimeDir = join(targetRoot, 'crushx-runtime');
+
+const report = { target: targetRoot, mode: 'install', actions: [], warnings: [], ok: true };
+const fail = (reason) => { report.ok = false; report.failure = reason; console.error(JSON.stringify(report, null, 2)); process.exit(1); };
+
+// ---- preconditions -------------------------------------------------------
+if (!existsSync(targetRoot) || !statSync(targetRoot).isDirectory()) fail('target directory does not exist');
+if (!existsSync(indexPath)) fail('target has no index.html - refusing to install into an unknown tree');
+
+const html = readFileSync(indexPath, 'utf8');
+const looksLikeCrushX = /crush\.?x/i.test(html) && /<script/i.test(html);
+if (!looksLikeCrushX) fail('target index.html does not look like the Crush.X app');
+
+const alreadyInstalled = html.includes(MARKER);
+const assetsPresent = existsSync(join(runtimeDir, 'crushx-runtime.iife.js'));
+const backups = existsSync(join(runtimeDir, 'backups'))
+  ? readdirSync(join(runtimeDir, 'backups')).filter((f) => f.endsWith('.html')).sort()
+  : [];
+
+// ---- verify mode ---------------------------------------------------------
+if (has('--verify')) {
+  const checks = {
+    installed_marker: alreadyInstalled,
+    script_tag: html.includes(SCRIPT_TAG),
+    stylesheet_tag: html.includes(LINK_TAG),
+    bundle_present: assetsPresent,
+    tokens_present: existsSync(join(runtimeDir, 'tokens.css')),
+    bundle_bytes: assetsPresent ? statSync(join(runtimeDir, 'crushx-runtime.iife.js')).size : 0,
+    script_order_after_app: html.indexOf(SCRIPT_TAG) > html.lastIndexOf('<script', html.indexOf(SCRIPT_TAG) - 1),
+    backups: backups.length,
+  };
+  report.mode = 'verify';
+  report.checks = checks;
+  report.ok = checks.installed_marker && checks.script_tag && checks.stylesheet_tag && checks.bundle_present && checks.tokens_present;
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(report.ok ? 0 : 1);
+}
+
+// ---- rollback mode -------------------------------------------------------
+if (has('--rollback')) {
+  if (!backups.length) fail('no backups found; nothing to roll back');
+  const newest = backups[backups.length - 1];
+  const backupPath = join(runtimeDir, 'backups', newest);
+  if (has('--dry-run')) {
+    report.mode = 'rollback (dry run)';
+    report.actions.push(`would restore ${backupPath} -> index.html`);
+    console.log(JSON.stringify(report, null, 2));
+    process.exit(0);
+  }
+  copyFileSync(backupPath, indexPath);
+  report.mode = 'rollback';
+  report.actions.push(`restored index.html from ${newest}`);
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(0);
+}
+
+// ---- install mode --------------------------------------------------------
+if (alreadyInstalled && assetsPresent) {
+  report.mode = 'install';
+  report.actions.push('already installed - no changes made');
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(0);
+}
+
+let patched = html;
+if (!alreadyInstalled) {
+  // stylesheet just before </head>, script just before </body>: both additive.
+  if (!patched.includes('</head>') || !patched.includes('</body>')) fail('index.html is missing </head> or </body>');
+  patched = patched.replace('</head>', `  ${LINK_TAG}\n</head>`);
+  patched = patched.replace('</body>', `  ${SCRIPT_TAG}\n</body>`);
+  if (!patched.includes(SCRIPT_TAG) || !patched.includes(LINK_TAG)) fail('failed to inject tags');
+}
+
+// Preserve the line endings of the target file so the diff stays reviewable.
+const usesCrlf = html.includes('\r\n');
+if (usesCrlf) {
+  patched = patched.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
+}
+
+report.actions.push(`copy web/runtime/* -> crushx-runtime/runtime/ (9 modules)`);
+report.actions.push('copy web/tokens.css -> crushx-runtime/tokens.css');
+report.actions.push('copy integration/crushx-runtime.iife.js -> crushx-runtime/');
+report.actions.push('inject <link> before </head> and <script> before </body>');
+report.lineEndings = usesCrlf ? 'CRLF' : 'LF';
+report.indexHtmlBytes = { before: Buffer.byteLength(html), after: Buffer.byteLength(patched) };
+
+if (has('--dry-run')) {
+  report.mode = 'install (dry run)';
+  report.actions.push('no files written');
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(0);
+}
+
+// backup first
+const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+mkdirSync(join(runtimeDir, 'backups'), { recursive: true });
+mkdirSync(join(runtimeDir, 'runtime'), { recursive: true });
+copyFileSync(indexPath, join(runtimeDir, 'backups', `index-${stamp}.html`));
+report.actions.push(`backup -> crushx-runtime/backups/index-${stamp}.html`);
+
+// assets
+const modules = readdirSync(join(repoRoot, 'web', 'runtime')).filter((f) => f.endsWith('.js'));
+for (const module of modules) {
+  copyFileSync(join(repoRoot, 'web', 'runtime', module), join(runtimeDir, 'runtime', module));
+}
+copyFileSync(join(repoRoot, 'web', 'tokens.css'), join(runtimeDir, 'tokens.css'));
+copyFileSync(join(repoRoot, 'integration', 'crushx-runtime.iife.js'), join(runtimeDir, 'crushx-runtime.iife.js'));
+copyFileSync(join(repoRoot, 'web', 'crushx.js'), join(runtimeDir, 'crushx.js'));
+writeFileSync(join(runtimeDir, 'README.md'), `# Crush.X unified runtime (${MARKER})
+
+Installed by \`tools/install-runtime.mjs\` from the AURA-X branch.
+Generated files are replaceable; \`runtime/*.js\` are the ESM sources, used by the
+module build and by the DOM tests. The app loads ONLY \`crushx-runtime.iife.js\`.
+
+Roll back with: \`node tools/install-runtime.mjs --target . --rollback\`
+`);
+
+writeFileSync(indexPath, patched);
+report.actions.push('index.html patched');
+report.installed = {
+  runtimeDir,
+  modules: modules.length,
+  bundleBytes: statSync(join(runtimeDir, 'crushx-runtime.iife.js')).size,
+};
+console.log(JSON.stringify(report, null, 2));

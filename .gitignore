@@ -27,3 +27,6 @@ __pycache__/
 *.pyc
 *.egg-info/
 .pytest_cache/
+
+# node tooling (jsdom for DOM tests)
+node_modules/
