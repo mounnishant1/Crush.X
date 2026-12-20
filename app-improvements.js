@@ -3,8 +3,6 @@ let appFeedFilter = 'all';
 let appProfileFilter = 'posts';
 let appExploreFilter = 'all';
 let appProfileUserId = null;
-let appProfileReturnTab = 'home';
-let appProfileOpenedInSession = false;
 let captionDraft = '';
 let storyViewerDialog = null;
 let storyViewerTimer = null;
@@ -654,6 +652,21 @@ function pcReview() {
   const options=[`Audience: ${pcDraft.audience}`,`Preview filter: ${pcDraft.filter}`,`Crop: ${pcDraft.ratio}`,`Location: ${pcDraft.location||'None'}`,`Tagged sample handles: ${pcDraft.tags||'None'}`,`Audio: ${pcDraft.audioName||'None'}`,`Music credit: ${pcDraft.audioCredit||'None'}`,`Poll: ${pcDraft.poll?(pcDraft.pollQuestion||'Untitled'):'Off'}`,`Hide counts: ${pcDraft.hideLikes?'On':'Off'}`,`Comments: ${pcDraft.hideComments?'Off':'On'}`,`Profile only: ${pcDraft.onlyProfile?'Yes':'No'}`,`AI label: ${pcDraft.aiLabel?'On':'Off'}`];
   appDialog('Review post draft',`<ul class="space-y-2">${options.map(value=>`<li>${escapeHTML(value)}</li>`).join('')}</ul><p class="mt-4 text-sm text-slate-500">These are local draft options. No post, poll, tag notification, location or audience change is published.</p>`);
 }
+// Return through the existing Inbox entry only when this group composer was
+// opened here. Direct links cannot rely on the previous history entry.
+function cxReturnFromGroupDraft() {
+  if (location.hash !== '#messages/group-draft') {
+    cxGroupDraft.open = false;
+    renderApp();
+    return;
+  }
+  if (history.state?.cxGroupDraft === true) {
+    history.back();
+    return;
+  }
+  history.replaceState(null, '', '#messages');
+  navigate('messages', null, false);
+}
 bindRepairEvents = function() {
   originalRepairEvents();
   bindReelControls();
@@ -663,10 +676,7 @@ bindRepairEvents = function() {
     if (location.hash !== '#messages/group-draft') history.pushState({cxGroupDraft:true}, '', '#messages/group-draft');
     renderApp();
   });
-  on('[data-cx-group-back]', () => {
-    if (location.hash === '#messages/group-draft') history.back();
-    else { cxGroupDraft.open = false; renderApp(); }
-  });
+  on('[data-cx-group-back]', cxReturnFromGroupDraft);
   document.querySelectorAll('[data-cx-group-member]').forEach(input => input.addEventListener('change', () => {
     const id = input.value, state = getState();
     if (!state.users.some(user => user.id === id && user.id !== state.currentUserId)) return;
@@ -720,13 +730,19 @@ bindRepairEvents = function() {
     const state = getState();
     const user = userById(state, button.dataset.profileUser);
     if (!user) return;
-    appProfileReturnTab = state.activeTab;
-    appProfileOpenedInSession = true;
     navigate('profile', user.id === state.currentUserId ? null : user.id);
   });
   on('[data-profile-back]', () => {
-    if (appProfileOpenedInSession) { appProfileOpenedInSession = false; history.back(); }
-    else navigate(appProfileReturnTab === 'profile' ? 'home' : appProfileReturnTab);
+    // Use the origin stored on this history entry. Mutable session flags
+    // fail after browser Back/Forward restores the same creator profile.
+    if (location.hash.startsWith('#profile/') && typeof history.state?.cxProfileOrigin === 'string') {
+      history.back();
+    } else {
+      // A directly opened public-profile URL has no known in-app origin.
+      // Replace it with Home; pushing Home would cause a Back -> Profile loop.
+      history.replaceState(null, '', '#home');
+      navigate('home', null, false);
+    }
   });
   on('[data-open-story]', button => openSampleStory(button.dataset.openStory));
   document.getElementById('sampleModeInfo')?.addEventListener('click', () => appDialog('Sample mode', '<p>Stories, likes, follows, saved items, profile edits and comments use sample data in this browser. Other people using this browser may see them.</p><p class="mt-3">Message drafts are never delivered. Publishing is not connected. Drafts are cleared on logout. Your Cognito account is separate from the sample profile.</p>'));
@@ -814,6 +830,6 @@ document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.defaultPrevented || location.hash !== '#messages/group-draft') return;
   if (document.querySelector?.('dialog[open]')) return;
   event.preventDefault();
-  history.back();
+  cxReturnFromGroupDraft();
 });
 logout = function() { reelQuality?.dispose();reelQuality=null;reelCommentDrafts.clear();reelCommentOwnerId=null; window.CrushXHighlights?.logout?.(); cxVoiceDiscardActive(); for (const url of cxVoiceDrafts.values()) URL.revokeObjectURL(url); cxVoiceDrafts.clear(); cxGroupDraft = { open: false, members: [], note: '', saved: false }; cxVoiceNotice = ''; closeAppDialog(); for (const id of Object.keys(localCommentDrafts)) delete localCommentDrafts[id]; reelAudioEnabled = false; reelPendingOpenId = null; reelReturnId = null; captionDraft = ''; if(pcDraft.audioUrl)URL.revokeObjectURL(pcDraft.audioUrl);pcDraft=pcFresh(); originalLogout(); };

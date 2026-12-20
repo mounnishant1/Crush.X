@@ -102,8 +102,6 @@
   function openFriendProfile(actorId, reelId) {
     returnReelId = reelId;
     closeSheet();
-    appProfileReturnTab = 'reels';
-    appProfileOpenedInSession = true;
     navigate('profile', actorId);
   }
 

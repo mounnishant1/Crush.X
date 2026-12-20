@@ -134,8 +134,6 @@
   function openProfile(userId) {
     const state = getState();
     if (!state.users.some(user => user.id === userId)) return;
-    appProfileReturnTab = state.activeTab;
-    appProfileOpenedInSession = true;
     closeStoryViewer();
     navigate('profile', userId === state.currentUserId ? null : userId);
   }

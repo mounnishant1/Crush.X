@@ -221,6 +221,25 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     await page.locator('[data-profile-back]').click();
     await page.waitForFunction(() => getState().activeTab === 'discover');
     assert.equal(await page.locator('#searchInput').count(), 1, 'Back returns to Explore');
+    const profileHistoryLength = await page.evaluate(() => history.length);
+    // Browser Forward reopening the same public profile must not revive a stale
+    // global flag or push a duplicate Explore entry when Back is clicked again.
+    await page.goForward();
+    await page.waitForFunction(() => location.hash === '#profile/user_2' && !!document.querySelector('main.cx-public-profile'));
+    assert.equal(await page.evaluate(() => history.state?.cxProfileOrigin), '#discover');
+    await page.locator('[data-profile-back]').click();
+    await page.waitForFunction(() => location.hash === '#discover' && !!document.querySelector('#searchInput'));
+    assert.equal(await page.evaluate(() => history.length), profileHistoryLength, 'Profile Back after Forward must not push history');
+    // Direct public-profile links carry no known history origin. Back replaces
+    // the deep link with Home, rather than recreating Profile through Back.
+    await page.evaluate(() => { history.replaceState(null, '', '#profile/user_2'); routeFromLocation(); });
+    await page.waitForFunction(() => !!document.querySelector('main.cx-public-profile'));
+    const directProfileHistoryLength = await page.evaluate(() => history.length);
+    await page.locator('[data-profile-back]').click();
+    assert.equal(await page.evaluate(() => location.hash), '#home');
+    assert.equal(await page.evaluate(() => history.length), directProfileHistoryLength, 'Deep-link fallback must not add a history entry');
+    assert.equal(await page.evaluate(() => history.state), null, 'Unknown direct-link origin must be cleared');
+    await page.evaluate(() => navigate('discover'));
     // Search reel thumbnail opens the Reel player instead of a generic media dialog.
     await page.locator('[data-explore-filter="reels"]').click();
     await page.locator('[data-open-local-item="reel_1"]').click();
@@ -324,9 +343,44 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     assert.match(await page.locator('[data-cx-group-status]').textContent(), /No invitation or message sent/);
     assert.equal(await page.evaluate(() => cxGroupDraft.members.length), 2);
     await page.locator('[data-cx-group-back]').click();
+    await page.waitForFunction(() => location.hash === '#messages' && !!document.querySelector('[data-cx-group-new]'));
+    // Normal Inbox-owned group drafts use the original history entry on Escape.
+    await page.locator('[data-cx-group-new]').click();
+    assert.equal(await page.evaluate(() => history.state?.cxGroupDraft), true);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => location.hash === '#messages' && !!document.querySelector('[data-cx-group-new]'));
+    // Direct Group Draft URLs have no known Inbox origin. The visible Back
+    // control must replace the deep link rather than escape the app or loop.
+    await page.evaluate(() => {
+      history.replaceState(null, '', '#messages/group-draft');
+      routeFromLocation();
+    });
+    assert.equal(await page.locator('main[aria-label="Group draft editor"]').count(), 1);
+    const groupDirectHistoryLength = await page.evaluate(() => history.length);
+    await page.locator('[data-cx-group-back]').click();
+    assert.equal(await page.evaluate(() => location.hash), '#messages');
+    assert.equal(await page.evaluate(() => history.length), groupDirectHistoryLength, 'Direct Group Back cannot create another entry');
+    assert.equal(await page.evaluate(() => history.state), null, 'Direct Group Back clears stale origin marker');
+    // Escape on a directly opened draft has the same safe local fallback.
+    await page.evaluate(() => {
+      history.replaceState(null, '', '#messages/group-draft');
+      routeFromLocation();
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => location.hash === '#messages' && !!document.querySelector('[data-cx-group-new]'));
+    assert.equal(await page.evaluate(() => history.length), groupDirectHistoryLength, 'Direct Group Escape cannot create another entry');
     await page.locator('[data-chat-user="user_1"]').click();
     assert.equal(await page.locator('main.cx-chat-screen').count(), 1);
     assert.equal(await page.locator('[data-cx-unavailable]').count(), 3);
+    assert.equal(await page.evaluate(() => history.state?.cxChatFromInbox), true, 'Inbox-launched chat must preserve its Back origin');
+    await page.locator('#messagesBack').click();
+    await page.waitForFunction(() => location.hash === '#messages' && !!document.querySelector('[data-chat-user="user_1"]'));
+    await page.goBack();
+    await page.waitForFunction(() => location.hash === '#reels', {timeout:5000});
+    await page.goForward();
+    await page.waitForFunction(() => location.hash === '#messages' && !!document.querySelector('[data-chat-user="user_1"]'));
+    await page.locator('[data-chat-user="user_1"]').click();
+    assert.equal(await page.locator('main.cx-chat-screen').count(), 1);
     await page.locator('[data-cx-unavailable="voice"]').click();
     assert.match(await page.locator('dialog.app-dialog').textContent(), /No call or connection was started/);
     await page.locator('[data-close-dialog]').click();
@@ -372,6 +426,15 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     assert.equal(await page.locator('#messageDraft').inputValue(), 'Only a draft');
     await page.goBack(); assert.equal(await page.locator('#messageDraft').count(), 0);
     await page.goForward(); assert.equal(await page.locator('#messageDraft').inputValue(), 'Only a draft');
+    // Deep-linked chat without a verified inbox origin must replace its URL,
+    // never push another Messages page that makes Back reopen the chat.
+    await page.evaluate(() => { history.replaceState(null, '', '#messages/user_1'); routeFromLocation(); });
+    assert.equal(await page.locator('main.cx-chat-screen').count(), 1);
+    const beforeDirectBack = await page.evaluate(() => history.length);
+    await page.locator('#messagesBack').click();
+    assert.equal(await page.evaluate(() => location.hash), '#messages');
+    assert.equal(await page.evaluate(() => history.length), beforeDirectBack, 'Direct-link fallback must not push history');
+    assert.equal(await page.evaluate(() => history.state), null, 'Direct-link fallback clears stale chat origin marker');
     for (const width of [320, 375, 768, 1024, 1199, 1200, 1279, 1280]) {
       await page.setViewportSize({width, height:640});
       for (const tab of ['home','discover','messages','reels','profile','create']) {
@@ -512,6 +575,89 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     await page.locator('[data-open-story]').first().focus();
     await page.locator('[data-open-story]').first().press('Enter');
     assert.equal(await page.locator('dialog.story-viewer').count(),1);
+    // All secondary screens must be true edge-to-edge, including desktop.
+    const assertStoryFullScreen = async () => {
+      const geometry = await page.locator('dialog.story-viewer').evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return {left:rect.left, top:rect.top, width:rect.width, height:rect.height,
+          innerWidth, innerHeight, radius:getComputedStyle(element).borderTopLeftRadius};
+      });
+      assert.ok(Math.abs(geometry.left) < 2 && Math.abs(geometry.top) < 2,
+        'Story viewer must start at viewport origin');
+      assert.ok(Math.abs(geometry.width - geometry.innerWidth) < 2 &&
+        Math.abs(geometry.height - geometry.innerHeight) < 2,
+        'Story viewer must fill entire available viewport');
+      assert.equal(geometry.radius, '0px', 'No rounded popup appearance');
+    };
+    await assertStoryFullScreen();
+    const touchControls = await page.locator('dialog.story-viewer .sv-head button').evaluateAll(
+      buttons => buttons.map(button => {
+        const rect = button.getBoundingClientRect();
+        return {width:rect.width,height:rect.height};
+      }));
+    assert.ok(touchControls.length >= 2 && touchControls.every(c => c.width >= 44 && c.height >= 44),
+      'Story pause/close controls must have at least 44px touch targets');
+    await page.setViewportSize({width:820,height:880});
+    await assertStoryFullScreen();
+    await page.setViewportSize({width:320,height:640});
+    await assertStoryFullScreen();
+    // The first Story belongs to the local sample owner and intentionally
+    // has no reply/reaction form. Test the second person's Story instead.
+    await page.evaluate(() => openSampleStory('story_2'));
+    // Verify actual actionable reaction and reply controls, not visual sizes alone.
+    const footerTouchControls = await page.locator('dialog.story-viewer .sv-reactions button, dialog.story-viewer .sv-footer form button').evaluateAll(
+      buttons => buttons.map(button => {
+        const rect = button.getBoundingClientRect();
+        return {width:rect.width,height:rect.height};
+      }));
+    assert.ok(footerTouchControls.length >= 6 &&
+      footerTouchControls.every(control => control.width >= 44 && control.height >= 44),
+      'Story reaction and reply buttons must remain usable at 320px width');
+    // Restore the owner's first Story before existing gesture regressions.
+    await page.evaluate(() => openSampleStory('story_1'));
+    // Step 6: a Story swipe must be owned by its initiating pointer and
+    // must not turn vertical movement or a second finger into navigation.
+    const storyGestureRegression = await page.evaluate(() => {
+      const stage = document.querySelector('[data-sv-stage]');
+      const send = (kind, id, x, y, isPrimary=true) =>
+        stage.dispatchEvent(new PointerEvent(kind, {
+          bubbles:true, cancelable:true, button:0, isPrimary,
+          pointerId:id, pointerType:'touch', clientX:x, clientY:y
+        }));
+      const first = storyViewerIndex;
+      send('pointerdown', 31, 250, 240);
+      send('pointerup', 32, 40, 243);
+      const wrongFingerIgnored = storyViewerIndex === first && storyViewerPointerId === 31 && storyViewerHold;
+      send('pointerup', 31, 255, 242);
+      const released = storyViewerPointerId === null && !storyViewerHold;
+      send('pointerdown', 41, 250, 240);
+      send('pointerdown', 42, 245, 242, false);
+      send('pointerup', 42, 30, 240, false);
+      send('pointerup', 41, 40, 240);
+      const multitouchIgnored = storyViewerIndex === first && storyViewerPointerId === null;
+      send('pointerdown', 51, 250, 240);
+      send('pointerup', 51, 120, 50);
+      const verticalIgnored = storyViewerIndex === first;
+      send('pointerdown', 61, 250, 240);
+      send('pointercancel', 61, 200, 240);
+      const cancelReleased = storyViewerPointerId === null && !storyViewerHold;
+      send('pointerdown', 71, 250, 240);
+      send('pointerup', 71, 80, 240);
+      const oneHorizontalSwipe = storyViewerIndex === first + 1;
+      const nextStage = document.querySelector('[data-sv-stage]');
+      nextStage.dispatchEvent(new MouseEvent('click', {bubbles:true, clientX:290, clientY:240}));
+      const ghostClickIgnored = storyViewerIndex === first + 1;
+      return {wrongFingerIgnored,released,multitouchIgnored,verticalIgnored,cancelReleased,
+        oneHorizontalSwipe,ghostClickIgnored,hold:storyViewerHold,active:storyViewerPointerId};
+    });
+    assert.deepEqual(storyGestureRegression, {
+      wrongFingerIgnored:true, released:true, multitouchIgnored:true, verticalIgnored:true,
+      cancelReleased:true, oneHorizontalSwipe:true, ghostClickIgnored:true, hold:false,active:null
+    });
+    // Reopen resets swipe suppression and pointer ownership.
+    await page.evaluate(() => {closeStoryViewer();openSampleStory(getState().stories[0].id);});
+    assert.equal(await page.evaluate(()=>storyViewerPointerId),null);
+    await page.setViewportSize({width:1280,height:720});
     await page.locator('[data-sv="next"]').click();
     assert.match(await page.locator('dialog.story-viewer').textContent(),/2\/3/);
     await page.locator('[data-sv-stage]').focus();
@@ -546,6 +692,35 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     assert.equal(await page.locator('[data-open-local-item="post_1"]').count(),1);
     await page.locator('[data-open-local-item="post_1"]').click();
     assert.match(await page.locator('dialog').textContent(),/Sample post/);
+    const checkMediaDetailFullScreen = async () => {
+      const bounds = await page.locator('dialog.cx-media-detail-fullscreen').evaluate(node => {
+        const rect=node.getBoundingClientRect();
+        const section=node.querySelector('section');
+        const close=node.querySelector('[data-close-dialog]').getBoundingClientRect();
+        return {left:rect.left,top:rect.top,width:rect.width,height:rect.height,
+          viewportWidth:innerWidth,viewportHeight:innerHeight,
+          closeWidth:close.width,closeHeight:close.height,
+          scrollContain:getComputedStyle(section).overscrollBehaviorY};
+      });
+      assert.ok(Math.abs(bounds.left)<2 && Math.abs(bounds.top)<2 &&
+        Math.abs(bounds.width-bounds.viewportWidth)<2 &&
+        Math.abs(bounds.height-bounds.viewportHeight)<2, 'Opened grid item must fill viewport');
+      assert.ok(bounds.closeWidth>=44 && bounds.closeHeight>=44,
+        'Media detail Close must have at least a 44px touch target');
+      assert.equal(bounds.scrollContain,'contain','Media detail must scroll independently');
+    };
+    await checkMediaDetailFullScreen();
+    await page.setViewportSize({width:820,height:880});
+    await checkMediaDetailFullScreen();
+    await page.setViewportSize({width:320,height:640});
+    await checkMediaDetailFullScreen();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('dialog.cx-media-detail-fullscreen'));
+    assert.equal(await page.locator('[data-open-local-item="post_1"]').evaluate(node => node===document.activeElement),
+      true,'Escape from media detail should restore focus to the grid item');
+    await page.setViewportSize({width:1280,height:720});
+    await page.locator('[data-open-local-item="post_1"]').click();
+    assert.equal(await page.locator('dialog.cx-media-detail-fullscreen').count(),1);
     await page.locator('[data-close-dialog]').click();
     await page.locator('[data-edit-sample]').click();
     await page.locator('[data-sample-name]').fill('<b>Local name</b>');
