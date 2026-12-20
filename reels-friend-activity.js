@@ -236,7 +236,8 @@
       var slide = Array.from(deck.querySelectorAll('[data-reel-slide]')).find(function (node) {
         return node.dataset.reelSlide === id;
       });
-      if (slide) deck.scrollTop = slide.offsetTop - deck.offsetTop;
+      if (slide && typeof reelQuality !== 'undefined' && reelQuality) reelQuality.selectById(id);
+      else if (slide) deck.scrollTop = slide.offsetTop - deck.offsetTop;
       returnReelId = null;
     });
   });

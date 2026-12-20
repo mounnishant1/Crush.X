@@ -1,0 +1,23 @@
+# Production integration requirements
+This branch is an implementation candidate, not a public service or completed APK release.
+
+## 1 — Actual host identity and routing
+The GitHub base branch is a mock preview. Configure window.CrushXHighlights.configure only from the canonical authenticated application after both actor and viewed profile IDs come from its trusted identity/route layer:
+- resolveAuthenticatedProfile returns verified:true, actorId, ownerId and route initialHighlightId from verified identity/profile lookup.
+- isCurrent checks session-generation/route identity synchronously.
+- serviceOptions supplies actual HTTPS same-origin baseURL, encrypted persistent journal with async get/set/remove, reviewed CSRF/token header provider, actual canonical HTTPS deepLink function, clipboard, native share, existing DM recipient workflow. Never use currentUser or sample profile IDs from the mock preview.
+- call contextChanged on auth/profile changes, logout on logout, begin(storyId) via authenticated active Story action, back from host Android navigation, refresh on existing invalidation/realtime events. Avoid duplicate overlay/routing ownership.
+- Host verifies authenticated session per every request including image/video requests and appropriate cookie security and origin/CSRF protection. If existing app uses Cognito bearer access tokens, use a reviewed authenticated media-ticket gateway or native media path; do not place bearer token in a media URL. Connect existing relationship and block authority; never trust client relationship flags.
+
+## 2 — Canonical backend and media durability
+Reference server is actual code and tests, but only local SQLite/loopback were executed. Map mutation, list/detail, archive, media authorization, receipt and outbox onto canonical AWS resources and verify transactional concurrency/failure recovery. Keep owner-scoped uniqueness, revision conditions, durable receipts; receipts need explicit retention/erasure policy and non-reusable request-ID strategy when deleting them. Outbox dispatch must be durable, replay safe, rate limited and support refresh without private title/media payloads. Visitor relationship revocations must invalidate metadata/UI and media. Cross-device and multi-instance concurrency is not proven by two local SQLite connections.
+Verify actual S3 lifecycle (historically two days). Create/ref-count protected durable Story rendition references before acknowledging create/add; archive-disabled expired but highlighted media remains accessible only through allowed Highlight, not selectable archive. Delete actual story revokes matching references and media. Delete/Archive Highlight must not delete unrelated Story archive. Gallery covers use trusted decode, metadata stripping, media quota, staging/GC grace and validated crop. Implement safe account erasure/policy retention, backup/restore, monitoring and multi-instance rate limits; reference limiter, BLOBs and synchronous SQLite driver are not production-scale object delivery. No public bucket, no uncapped direct URLs or media tokens in logs. Require actual threat-model review and abuse/resource-budget tests before deployment.
+
+## 3 — Browser and mobile UI
+Reuse existing Story playback engine for original audio, captions, stickers and edits. Cover preview vs rendered crop must be visually checked. Run included Playwright script after installing Chromium. Check keyboard resizing, native picker, long press vs scrolling, focus trapping/accessibility, font scale, dark mode, Back, touch swipe, interruption, audio focus and process death. Validate QR/deep-link and DM send on two accounts. Demo gallery supports images; reference backend accepts JPEG/PNG/WebP. Browser and device visual claims remain unverified.
+
+## 4 — Current Windows master
+Reconcile November GitHub preview with current December R21 integrated frontend/backend. Do not overwrite agent changes. Transfer scoped code/adapters; hash guard shared files. Run full frontend Node/Vitest, API/social/realtime and Android JVM tests; compare baseline. Vite production build, Capacitor sync, Gradle APK build, SHA256. Install authorized build on LE2121 OnePlus 9 Pro. Physically verify create/edit/view/share/archive/delete, privacy two accounts, expired-story retention, playback and gestures. Record actual evidence. No production AWS deployment without approval; no false production qualification.
+
+## Gate status
+Source modules and mock-profile entry: implemented. Actual candidate tests: 97/97 PASS. Canonical Windows frontend/backend: not integrated. Browser visual/device tests, Vite/Capacitor/Gradle/APK and AWS integration: BLOCKED pending actual environment and authority. No production release.

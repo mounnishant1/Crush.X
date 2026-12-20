@@ -21,7 +21,10 @@ let storyViewerPointerId = null;
 let storyViewerStatus = '';
 let storyViewerDrafts = {};
 const storyViewerDuration = 6500;
-let reelObserver = null;
+let reelQuality = null;
+let reelRenderInitial = null;
+let reelCommentOwnerId = null;
+const reelCommentDrafts = new Map();
 let reelAudioEnabled = false;
 // Track the actual ranked Reel ID, never its index in unsorted sample state.
 let reelPendingOpenId = null;
@@ -474,6 +477,7 @@ renderProfile = function(state) {
       </section>
       <p class="cx-public-bio">${escapeHTML(user.info || 'No sample bio yet.')}</p>
       ${activeStories.length ? `<section class="cx-public-stories" aria-label="Active stories"><h2>Stories</h2><div>${activeStories.map(story => `<button data-open-story="${escapeHTML(story.id)}" aria-label="View sample story"><img src="${safeMediaUrl(user.avatar)}" alt=""><span>Story</span></button>`).join('')}</div></section>` : ''}
+      <section data-crushx-highlights-slot aria-label="Highlights"></section>
       <section class="cx-public-posts" aria-label="Sample creator posts"><h2>Posts and reels</h2><div class="app-media-grid">${grid}</div>${grid ? '' : '<p>No sample media yet.</p>'}</section>
       <p class="explore-disclaimer">Browser-local profile preview, not a verified live account.</p>
     </main>`;
@@ -484,7 +488,7 @@ renderProfile = function(state) {
   let html = originalProfile(state).replace('<div class="font-black">416</div>', `<div class="font-black">${state.users.filter(user => user.following).length}</div>`).replace(`<div class="font-black">${state.posts.length}</div>`, `<div class="font-black">${own.length}</div>`);
   html = html.replace('Soft sunsets, coffee, and city lights ✨', escapeHTML(me.info));
   const items = appProfileFilter === 'saved' ? saved : appProfileFilter === 'reposts' ? reposts : own;
-  return html.replace('</section>', `<div class="mt-5 flex flex-wrap gap-3"><button data-edit-sample class="border rounded-lg px-4 py-2">Edit sample profile</button><button data-avatar-studio class="border rounded-lg px-4 py-2">Avatar Studio</button><canvas data-cx-avatar-pic data-cx-avatar-pic-id="${escapeHTML(me.id)}" width="96" height="96" class="hidden h-16 w-16 rounded-full ring-4 ring-pink-200" aria-label="Your saved 3D avatar" role="img"></canvas><button data-profile-filter="posts" aria-pressed="${appProfileFilter === 'posts'}" class="border rounded-lg px-4 py-2">Posts · ${own.length}</button><button data-profile-filter="saved" aria-pressed="${appProfileFilter === 'saved'}" class="border rounded-lg px-4 py-2">Saved · ${saved.length}</button><button data-profile-filter="reposts" aria-pressed="${appProfileFilter === 'reposts'}" class="border rounded-lg px-4 py-2">Reposts · ${reposts.length}</button></div><div class="app-media-grid">${items.map(item => `<button data-open-local-item="${escapeHTML(item.id)}"${cxGridTileAttributes(item, state.reels.some(reel=>reel.id===item.id)?'reel':'post')} aria-label="Open ${appProfileFilter === 'reposts' ? 'reposted reel' : appProfileFilter === 'saved' ? 'saved item' : 'sample post'}">${item.contentType?.startsWith('video/') || item.mediaType === 'video' ? cxGridVideoMarkup(item, safeMediaUrl(item.source)) : `<img src="${safeMediaUrl(item.image || item.source)}" alt="Sample post thumbnail">`}</button>`).join('')}</div>${items.length ? '' : `<p class="mt-5 text-sm text-slate-500">${appProfileFilter === 'reposts' ? 'No reposts yet. Use Repost on a sample Reel.' : 'Nothing saved yet. Use the bookmark on a post or reel.'}</p>`}</section>`);
+  return html.replace('</section>', `<div class="mt-5 flex flex-wrap gap-3"><button data-edit-sample class="border rounded-lg px-4 py-2">Edit sample profile</button><button data-avatar-studio class="border rounded-lg px-4 py-2">Avatar Studio</button><canvas data-cx-avatar-pic data-cx-avatar-pic-id="${escapeHTML(me.id)}" width="96" height="96" class="hidden h-16 w-16 rounded-full ring-4 ring-pink-200" aria-label="Your saved 3D avatar" role="img"></canvas></div><section data-crushx-highlights-slot aria-label="Highlights"></section><div class="mt-4 flex flex-wrap gap-3"><button data-profile-filter="posts" aria-pressed="${appProfileFilter === 'posts'}" class="border rounded-lg px-4 py-2">Posts · ${own.length}</button><button data-profile-filter="saved" aria-pressed="${appProfileFilter === 'saved'}" class="border rounded-lg px-4 py-2">Saved · ${saved.length}</button><button data-profile-filter="reposts" aria-pressed="${appProfileFilter === 'reposts'}" class="border rounded-lg px-4 py-2">Reposts · ${reposts.length}</button></div><div class="app-media-grid">${items.map(item => `<button data-open-local-item="${escapeHTML(item.id)}"${cxGridTileAttributes(item, state.reels.some(reel=>reel.id===item.id)?'reel':'post')} aria-label="Open ${appProfileFilter === 'reposts' ? 'reposted reel' : appProfileFilter === 'saved' ? 'saved item' : 'sample post'}">${item.contentType?.startsWith('video/') || item.mediaType === 'video' ? cxGridVideoMarkup(item, safeMediaUrl(item.source)) : `<img src="${safeMediaUrl(item.image || item.source)}" alt="Sample post thumbnail">`}</button>`).join('')}</div>${items.length ? '' : `<p class="mt-5 text-sm text-slate-500">${appProfileFilter === 'reposts' ? 'No reposts yet. Use Repost on a sample Reel.' : 'Nothing saved yet. Use the bookmark on a post or reel.'}</p>`}</section>`);
 };
 renderReels = function(state) {
   const reels=previewRanked('reel',state.reels);
@@ -496,25 +500,24 @@ renderReels = function(state) {
     const video=reel.mediaType==='video'||reel.contentType?.startsWith('video/')||/\.(mp4|webm|mov)(?:[?#]|$)/i.test(reel.source);
     const comments=Array.isArray(reel.comments)?reel.comments:[];
     return `<section class="reel-slide" data-reel-slide="${id}" data-content-card="${id}" aria-label="Reel ${i+1} of ${reels.length}">
-      <div class="reel-visual" data-reel-visual="${id}">${video?`<video src="${src}" data-reel-video="${id}" data-cx-content-video="${id}" data-content-kind="reel" ${reelAudioEnabled?'':'muted'} loop playsinline controls preload="metadata" aria-label="Reel video"></video>`:`<img src="${src}" alt="Sample image reel by ${escapeHTML(creator.username)}"><span class="reel-image-note">Sample photo reel</span>`}</div>
+      <div class="reel-visual" data-reel-visual="${id}">${video?`<video data-rq-source="${src}" data-reel-video="${id}" data-cx-content-video="${id}" data-content-kind="reel" muted loop playsinline preload="none" aria-label="Reel video"></video>`:`<img src="${src}" alt="Sample image reel by ${escapeHTML(creator.username)}"><span class="reel-image-note">Sample photo reel</span>`}</div>
+      <div class="rq-feedback"><p data-rq-status role="status" aria-live="polite" hidden></p><button type="button" data-rq-action hidden></button></div>
+      <button type="button" class="rq-create" data-story-create aria-label="Create story">${glyph('plus','+')}</button>
       <div class="reel-rail" aria-label="Reel actions">
         <button data-like="${id}" aria-pressed="${!!reel.liked}" aria-label="${reel.liked?'Unlike':'Like'} reel">${glyph('heart','♡')}<span>${Number(reel.likes).toLocaleString()}</span></button>
-        <button data-comment-focus="${id}" aria-label="Open comments">${glyph('message-circle','▢')}<span>${comments.length}</span></button>
-        <button data-share="${id}" aria-label="Share media link">${glyph('send','↗')}<span>Share</span></button>
+        <button data-rq-comments="${id}" aria-label="Open comments">${glyph('message-circle','▢')}<span>${comments.length}</span></button>
+        <button data-share="${id}" aria-label="Share media link">${glyph('send','↗')}<span>${Number.isFinite(reel.shares)?Number(reel.shares).toLocaleString():'Share'}</span></button>
         <button type="button" class="reel-repost-action" data-repost="${id}" aria-pressed="${!!reel.reposted}" aria-label="${reel.reposted ? 'Remove local repost' : 'Repost locally'}">${glyph('repeat-2','⟳')}<span>${reel.reposted ? 'Reposted' : 'Repost'}</span></button>
         <button data-save="${id}" aria-pressed="${!!reel.saved}" aria-label="${reel.saved?'Unsave':'Save'} reel">${glyph('bookmark','♧')}<span>${reel.saved?'Saved':'Save'}</span></button>
-        <button data-reel-speed="${id}" aria-label="Change playback speed">${glyph('gauge','◷')}<span>1×</span></button>
-        <button data-reel-mute="${id}" aria-label="${reelAudioEnabled?'Mute':'Unmute'} reel">${glyph(reelAudioEnabled?'volume-2':'volume-x','♩')}<span>${reelAudioEnabled?'Mute':'Sound'}</span></button>
+        <details class="rq-more"><summary aria-label="More reel controls">${glyph('ellipsis','…')}</summary><div class="rq-more-panel"><button data-reel-speed="${id}" aria-label="Change playback speed">${glyph('gauge','◷')}<span>1×</span></button>
+        <button data-reel-mute="${id}" aria-label="${reelAudioEnabled?'Mute':'Unmute'} reel">${glyph(reelAudioEnabled?'volume-2':'volume-x','♩')}<span>${reelAudioEnabled?'Mute':'Sound'}</span></button></div></details>
       </div>
       <div class="reel-repost-toast" data-repost-feedback="${id}" role="status" aria-live="polite" hidden></div>
-      ${video?`<input class="reel-progress" data-reel-progress="${id}" aria-label="Reel playback position" type="range" min="0" max="1000" value="0" step="1">`:''}
+      ${video?`<input class="reel-progress" data-reel-progress="${id}" aria-label="Reel playback position" type="range" min="0" max="1000" value="0" step="1" disabled>`:''}
       <div class="reel-details"><div class="reel-creator"><img data-cx-dp data-cx-dp-label="Photo of @${escapeHTML(creator.username)}" src="${safeMediaUrl(creator.avatar)}" alt=""><button data-profile-user="${escapeHTML(creator.id)}" aria-label="Open ${escapeHTML(creator.username)} sample profile">@${escapeHTML(creator.username)}</button>${creator.id!==state.currentUserId?`<button data-follow-user="${escapeHTML(creator.id)}" aria-pressed="${creator.following}">${creator.following?'Following':'Follow'}</button>`:''}</div>
       <p class="reel-caption">${formatText(reel.caption)}</p>
-      ${reel.id==='reel_1'?`<div class="reel-content-controls"><button type="button" data-content-why="${id}" data-content-kind="reel">Why this Reel?</button><button type="button" data-content-hide="${id}" data-content-kind="reel">Not interested</button></div>`:''}
-      <button data-reel-audio="${id}" class="reel-audio" aria-label="Audio details">${glyph('music-2','♫')} ${escapeHTML(reel.artist||'Original Audio')} · ${escapeHTML(reel.song||'Original Audio')}</button>
-      <div class="reel-extra"><button data-reel-template="${id}">${glyph('layout-template','▦')} Template</button><button data-reel-caption="${id}" aria-pressed="false">${glyph('captions','CC')} Caption</button></div>
-      <div class="reel-comment-box"><input data-comment-input="${id}" maxlength="2000" placeholder="Local comment…" aria-label="Local reel comment"><button data-comment-send="${id}">Post</button></div>
-      <p class="reel-sample-note">Local sample preview · No live view or share counts</p></div>
+      <button data-reel-audio="${id}" class="reel-audio" aria-label="Audio details">${glyph('music-2','♫')} ${escapeHTML([reel.artist,reel.song].filter(Boolean).join(' · ')||'Original Audio')}</button>
+      <details class="rq-extra"><summary>More options</summary>${reel.id==='reel_1'?`<div class="reel-content-controls"><button type="button" data-content-why="${id}" data-content-kind="reel">Why this Reel?</button><button type="button" data-content-hide="${id}" data-content-kind="reel">Not interested</button></div>`:''}<div class="reel-extra"><button data-reel-template="${id}">${glyph('layout-template','▦')} Template</button><button data-reel-caption="${id}" aria-pressed="false">${glyph('captions','CC')} Caption</button></div><p class="reel-sample-note">Local sample preview · No live view or share counts</p></details></div>
     </section>`;
   }).join('')}</main>`;
 };
@@ -526,104 +529,54 @@ function toggleLocalRepost(id) {
   saveState(state);
   return reel.reposted;
 }
+function openReelComments(id) {
+  const initial=getState(), owner=initial.currentUserId;
+  const reel=initial.reels.find(item=>item.id===id);if(!reel)return;
+  const draw=comments=>comments.slice(-100).map(comment=>`<article><strong>@${escapeHTML(comment.user)}</strong><p>${escapeHTML(comment.text)}</p></article>`).join('')||'<p>No local comments yet.</p>';
+  const dialog=appDialog('Comments',`<div class="rq-comments-list" data-rq-list>${draw(Array.isArray(reel.comments)?reel.comments:[])}</div>
+    <form class="rq-comment-form" data-rq-comment-form><label class="sr-only" for="rq-comment-text">Add a comment</label><input id="rq-comment-text" maxlength="2000" placeholder="Add a comment…" autocomplete="off"><button type="submit">Post</button></form>
+    <p class="rq-comment-status" data-rq-comment-status role="status">Comments are stored locally in this preview.</p>`, dialog=>{
+      const input=dialog.querySelector('input');input.value=reelCommentDrafts.get(id)||'';
+      input.addEventListener('input',()=>{if(getState().currentUserId===owner)reelCommentDrafts.set(id,input.value.slice(0,2000));});
+      dialog.querySelector('form').addEventListener('submit',event=>{
+        event.preventDefault(); const state=getState(), text=input.value.trim();
+        if(state.currentUserId!==owner||!text)return;
+        const item=state.reels.find(r=>r.id===id);if(!item)return;
+        if(!Array.isArray(item.comments))item.comments=[];
+        item.comments.push({user:currentUser(state).username,text:text.slice(0,2000)});
+        saveState(state);reelCommentDrafts.delete(id);input.value='';
+        dialog.querySelector('[data-rq-list]').innerHTML=draw(item.comments);
+        dialog.querySelector('[data-rq-comment-status]').textContent='Comment saved locally.';
+        document.querySelectorAll('[data-rq-comments]').forEach(button=>{if(button.dataset.rqComments===id){const label=button.querySelector('span');if(label)label.textContent=String(item.comments.length);}});
+      });
+    });
+  dialog.classList.add('rq-comments-dialog');
+  const viewport=window.visualViewport;
+  const resize=()=>dialog.style.setProperty('--rq-keyboard-offset',Math.max(0,window.innerHeight-(viewport?.height||window.innerHeight)-(viewport?.offsetTop||0))+'px');
+  viewport?.addEventListener('resize',resize);viewport?.addEventListener('scroll',resize);resize();
+  dialog.addEventListener('close',()=>{viewport?.removeEventListener('resize',resize);viewport?.removeEventListener('scroll',resize);},{once:true});
+}
 function bindReelControls() {
-  reelObserver?.disconnect();reelObserver=null;
-  const slides=[...document.querySelectorAll('.reel-slide')];
-  if(!slides.length)return;
-  const videos=[...document.querySelectorAll('[data-reel-video]')];
-  // Sound choice remains consistent when switching between sample reels.
+  reelQuality?.dispose(); reelQuality=null;
+  const deck=document.querySelector('.reels-deck');
+  if(!deck)return;
   const applyReelSound = () => {
-    videos.forEach(video => { video.muted = !reelAudioEnabled; });
-    document.querySelectorAll('[data-reel-mute]').forEach(button => {
-      const isVideo = !!button.closest('.reel-slide')?.querySelector('video');
-      if (!isVideo) return;
-      button.setAttribute('aria-label', reelAudioEnabled ? 'Mute reel' : 'Unmute reel');
-      const word = button.querySelector('span'); if (word) word.textContent = reelAudioEnabled ? 'Mute' : 'Sound';
-      const glyph = button.querySelector('[data-lucide]');
-      if (glyph) glyph.setAttribute('data-lucide', reelAudioEnabled ? 'volume-2' : 'volume-x');
+    // Inactive videos stay muted; the playback owner applies sound on activation.
+    const id=reelQuality?.snapshot().id;
+    deck.querySelectorAll('[data-reel-video]').forEach(video=>{ video.muted=video.dataset.reelVideo!==id || !reelAudioEnabled; });
+    deck.querySelectorAll('[data-reel-mute]').forEach(button=>{
+      button.setAttribute('aria-label',reelAudioEnabled?'Mute reel':'Unmute reel');
+      const label=button.querySelector('span');if(label)label.textContent=reelAudioEnabled?'Mute':'Sound';
     });
-    try { window.lucide?.createIcons?.(); } catch {}
   };
-  applyReelSound();
-  videos.forEach(video => {
-    const scrub = video.closest('.reel-slide')?.querySelector('[data-reel-progress]');
-    if (!scrub) return;
-    const sync = () => {
-      if (!Number.isFinite(video.duration) || video.duration <= 0 || !Number.isFinite(video.currentTime)) return;
-      scrub.value = String(Math.round(Math.max(0, Math.min(1, video.currentTime / video.duration)) * 1000));
-    };
-    video.addEventListener('timeupdate', sync);
-    video.addEventListener('loadedmetadata', sync);
-    video.addEventListener('durationchange', sync);
-    scrub.addEventListener('input', () => {
-      if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Number(scrub.value) * video.duration / 1000;
-    });
-    sync();
+  reelQuality=window.CrushXReelsQuality.mount(deck,{
+    initial:reelRenderInitial,
+    soundEnabled:()=>reelAudioEnabled,
+    onMutedFallback:()=>{reelAudioEnabled=false;applyReelSound();},
+    onSelect:id=>{reelReturnId=id;}
   });
-  if(window.IntersectionObserver){
-    reelObserver=new window.IntersectionObserver(entries=>{
-      for(const entry of entries){
-        const video=entry.target.querySelector('video');if(!video)continue;
-        if(entry.isIntersecting&&entry.intersectionRatio>=.6)video.play().catch(()=>{});
-        else video.pause();
-      }
-    },{root:document.querySelector('.reels-deck'),threshold:[0,.6,1]});
-    slides.forEach(slide=>reelObserver.observe(slide));
-  }else videos[0]?.play?.().catch(()=>{});
-  // One wheel burst / touch swipe / arrow press advances at most one reel.
-  // Gesture listeners are scoped to the reel deck; comments, buttons and forms retain their own input behavior.
-  const deck = document.querySelector('.reels-deck');
-  if (deck && slides.length > 1) {
-    let gestureLockUntil = 0, wheelDistance = 0, wheelDirection = 0, lastWheelAt = 0;
-    let touchStart = null;
-    const moveOne = direction => {
-      const now = Date.now();
-      if (now < gestureLockUntil || !direction) return false;
-      const height = deck.clientHeight;
-      if (height <= 0) return false;
-      const current = Math.max(0, Math.min(slides.length - 1, Math.round(deck.scrollTop / height)));
-      const next = Math.max(0, Math.min(slides.length - 1, current + Math.sign(direction)));
-      if (next === current) return false;
-      gestureLockUntil = now + 550;
-      const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-      deck.scrollTo({ top: next * height, behavior: reducedMotion ? 'auto' : 'smooth' });
-      return true;
-    };
-    deck.addEventListener('wheel', event => {
-      // Nested action controls, scrubber and the scrollable right rail own their wheel events.
-      if (event.ctrlKey || event.target?.closest?.('.reel-rail, .reel-progress, .reel-comment-box, input, textarea, select, button, dialog, [contenteditable], .caption-expanded .reel-caption')) return;
-      event.preventDefault();
-      const now = Date.now();
-      if (now < gestureLockUntil) return;
-      const amount = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * deck.clientHeight : event.deltaY;
-      const direction = Math.sign(amount);
-      if (!direction) return;
-      if (now - lastWheelAt > 220 || direction !== wheelDirection) wheelDistance = 0;
-      lastWheelAt = now;
-      wheelDirection = direction;
-      wheelDistance += Math.abs(amount);
-      if (wheelDistance >= 35) { wheelDistance = 0; moveOne(direction); }
-    }, { passive: false });
-    deck.addEventListener('keydown', event => {
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-      if (event.target.closest('input, textarea, select, button, [contenteditable]')) return;
-      event.preventDefault();
-      moveOne(event.key === 'ArrowDown' ? 1 : -1);
-    });
-    deck.addEventListener('touchstart', event => {
-      touchStart = null;
-      if (event.touches.length !== 1 || !event.target.closest('.reel-visual')) return;
-      touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-    }, { passive: true });
-    deck.addEventListener('touchend', event => {
-      if (!touchStart || event.changedTouches.length !== 1) { touchStart = null; return; }
-      const dx = event.changedTouches[0].clientX - touchStart.x;
-      const dy = event.changedTouches[0].clientY - touchStart.y;
-      touchStart = null;
-      if (Math.abs(dy) >= 48 && Math.abs(dy) > Math.abs(dx) * 1.3) moveOne(dy < 0 ? 1 : -1);
-    }, { passive: true });
-    deck.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
-  }
+  applyReelSound();
+  deck.querySelectorAll('[data-rq-comments]').forEach(button=>button.addEventListener('click',()=>openReelComments(button.dataset.rqComments)));
   document.querySelectorAll('[data-repost]').forEach(button => button.addEventListener('click', () => {
     if(button.disabled)return;
     const reposted=toggleLocalRepost(button.dataset.repost);
@@ -656,52 +609,6 @@ function bindReelControls() {
     const details=button.closest('.reel-details');if(!details)return;
     const expanded=details.classList.toggle('caption-expanded');button.setAttribute('aria-pressed',String(expanded));
   }));
-  document.querySelectorAll('[data-reel-visual]').forEach(media => {
-    const video = media.querySelector('video');
-    if (!video) return;
-    let pressTimer = null, tapTimer = null, pressMode = null, preventTapUntil = 0, pointerOrigin = null;
-    const finish = () => {
-      if (pressTimer !== null) { clearTimeout(pressTimer); pressTimer = null; }
-      if (pressMode === 'fast') video.playbackRate = pointerOrigin?.rate || 1;
-      if (pressMode === 'pause' && pointerOrigin?.wasPlaying && !document.hidden) video.play().catch(() => {});
-      if (pressMode) preventTapUntil = Date.now() + 300;
-      pressMode = null; pointerOrigin = null;
-    };
-    media.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || !event.isPrimary) return;
-      finish();
-      const rect = media.getBoundingClientRect();
-      pointerOrigin = {x:event.clientX, y:event.clientY, upper:event.clientY < rect.top + rect.height / 2, rate:video.playbackRate, wasPlaying:!video.paused};
-      pressTimer = setTimeout(() => {
-        pressTimer = null;
-        if (!pointerOrigin) return;
-        pressMode = pointerOrigin.upper ? 'fast' : 'pause';
-        if (pressMode === 'fast') video.playbackRate = 2;
-        else video.pause();
-      }, 220);
-    });
-    media.addEventListener('pointermove', event => {
-      if (pointerOrigin && (Math.abs(event.clientY - pointerOrigin.y) > 18 || Math.abs(event.clientX - pointerOrigin.x) > 18)) finish();
-    });
-    media.addEventListener('pointerup', finish);
-    media.addEventListener('pointercancel', finish);
-    media.addEventListener('pointerleave', finish);
-    media.addEventListener('click', event => {
-      if (Date.now() < preventTapUntil || event.detail > 1) return;
-      if (tapTimer !== null) clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => {
-        tapTimer = null;
-        if (!media.isConnected) return;
-        reelAudioEnabled = !reelAudioEnabled;
-        applyReelSound();
-      }, 240);
-    });
-    media.addEventListener('dblclick', () => {
-      if (tapTimer !== null) { clearTimeout(tapTimer); tapTimer = null; }
-      const slide = media.closest('.reel-slide'), like = slide?.querySelector('[data-like]');
-      if (like?.getAttribute('aria-pressed') === 'false') like.click();
-    });
-  });
   document.querySelectorAll('[data-reel-audio]').forEach(button=>button.addEventListener('click',()=>{
     const reel=getState().reels.find(item=>item.id===button.dataset.reelAudio);if(!reel)return;
     appDialog('Reel audio',`<p class="mb-2 font-bold">${escapeHTML(reel.artist||'Original Audio')} · ${escapeHTML(reel.song||'Original Audio')}</p><p class="text-sm text-slate-500">Audio metadata is from sample content. Licensed catalog and Use Audio from this reel are not connected.</p><button data-own-audio class="mt-4 rounded-xl border p-3">Choose my own audio for a Story</button>`,dialog=>{
@@ -858,6 +765,11 @@ bindRepairEvents = function() {
 };
 renderApp = function() {
   const cxRoute = getState();
+  const priorReel = reelQuality?.snapshot();
+  reelQuality?.dispose();reelQuality=null;
+  const reelOwnerChanged=reelCommentOwnerId!==cxRoute.currentUserId;
+  if(reelOwnerChanged){reelCommentOwnerId=cxRoute.currentUserId;reelCommentDrafts.clear();reelAudioEnabled=false;closeAppDialog();}
+  document.body.classList.toggle('cx-reels-route',cxRoute.activeTab==='reels');
   if (cxLocalMessagingOwnerId !== cxRoute.currentUserId) {
     // Do not leak in-memory group drafts or voice object URLs across local personas.
     cxVoiceDiscardActive();
@@ -871,13 +783,11 @@ renderApp = function() {
   if ((cxVoiceRecorder || cxVoiceStream || cxVoiceChatId) && (cxRoute.activeTab !== 'messages' || cxRoute.chatUserId !== cxVoiceChatId)) cxVoiceDiscardActive();
   cxGroupDraft.open = cxRoute.activeTab === 'messages' && !cxRoute.chatUserId && location.hash === '#messages/group-draft';
   if (document.getElementById('authOverlay')?.style.display !== 'none') closeAppDialog();
-  const priorReelDeck = document.querySelector?.('.reels-deck');
-  const reelScroll = priorReelDeck?.scrollTop;
-  if (priorReelDeck && Number.isFinite(reelScroll)) {
-    const oldSlides = [...priorReelDeck.querySelectorAll('[data-reel-slide]')];
-    const current = Math.max(0, Math.min(oldSlides.length - 1, Math.round(reelScroll / Math.max(1, priorReelDeck.clientHeight))));
-    reelReturnId = oldSlides[current]?.dataset.reelSlide || reelReturnId;
-  }
+  const desiredId = reelPendingOpenId || reelReturnId;
+  reelRenderInitial = cxRoute.activeTab==='reels' ? (
+    !reelPendingOpenId && priorReel && priorReel.id===desiredId && !reelOwnerChanged
+      ? priorReel : {id:desiredId,time:0,paused:false}
+  ) : null;
   // Preserve only browser-local unsent comments when likes/saves/tabs trigger a rerender.
   document.querySelectorAll('[data-comment-input]').forEach(input => {
     const id = input.dataset.commentInput;
@@ -895,15 +805,9 @@ renderApp = function() {
     media.addEventListener('error', unavailable, { once: true });
     if (media.tagName === 'IMG' && media.complete && media.currentSrc && media.naturalWidth === 0) unavailable();
   });
-  const deck = document.querySelector?.('.reels-deck');
-  if (deck) {
-    const newSlides = [...deck.querySelectorAll('[data-reel-slide]')];
-    const desiredId = reelPendingOpenId || reelReturnId;
-    const index = newSlides.findIndex(slide => slide.dataset.reelSlide === desiredId);
-    if (index >= 0 && deck.clientHeight > 0) deck.scrollTop = index * deck.clientHeight;
-    else if (Number.isFinite(reelScroll)) deck.scrollTop = reelScroll;
-    reelPendingOpenId = null;
-  }
+  reelPendingOpenId = null;
+  reelRenderInitial = null;
+
 };
 // A dialog consumes Escape itself; otherwise close the routed group draft first.
 document.addEventListener('keydown', event => {
@@ -912,4 +816,4 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   history.back();
 });
-logout = function() { cxVoiceDiscardActive(); for (const url of cxVoiceDrafts.values()) URL.revokeObjectURL(url); cxVoiceDrafts.clear(); cxGroupDraft = { open: false, members: [], note: '', saved: false }; cxVoiceNotice = ''; closeAppDialog(); for (const id of Object.keys(localCommentDrafts)) delete localCommentDrafts[id]; reelAudioEnabled = false; reelPendingOpenId = null; reelReturnId = null; captionDraft = ''; if(pcDraft.audioUrl)URL.revokeObjectURL(pcDraft.audioUrl);pcDraft=pcFresh(); originalLogout(); };
+logout = function() { reelQuality?.dispose();reelQuality=null;reelCommentDrafts.clear();reelCommentOwnerId=null; window.CrushXHighlights?.logout?.(); cxVoiceDiscardActive(); for (const url of cxVoiceDrafts.values()) URL.revokeObjectURL(url); cxVoiceDrafts.clear(); cxGroupDraft = { open: false, members: [], note: '', saved: false }; cxVoiceNotice = ''; closeAppDialog(); for (const id of Object.keys(localCommentDrafts)) delete localCommentDrafts[id]; reelAudioEnabled = false; reelPendingOpenId = null; reelReturnId = null; captionDraft = ''; if(pcDraft.audioUrl)URL.revokeObjectURL(pcDraft.audioUrl);pcDraft=pcFresh(); originalLogout(); };

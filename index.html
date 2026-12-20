@@ -208,6 +208,8 @@
   <link rel="stylesheet" href="./music-library.css" />
   <link rel="stylesheet" href="./auth-inputs-android.css" />
   <link rel="stylesheet" href="./dp-photo-viewer.css" />
+  <link rel="stylesheet" href="./highlights-r2/src/highlights.css">
+  <link rel="stylesheet" href="./reels-quality.css" />
 </head>
 
 <body>
@@ -1682,7 +1684,14 @@
           const kind = state.reels.some(reel => reel.id === item.id) ? 'reel' : 'post';
           window.CrushXContentBridge.record(action, item.id, kind);
         }
-        renderApp(); status('Saved in this browser only.');
+        if (button.closest('.reel-slide')) {
+          const liked = !!item.liked, saved = !!item.saved;
+          button.setAttribute('aria-pressed', String(button.dataset.like ? liked : saved));
+          button.setAttribute('aria-label', button.dataset.like ? (liked ? 'Unlike reel' : 'Like reel') : (saved ? 'Unsave reel' : 'Save reel'));
+          const label = button.querySelector('span');
+          if (label) label.textContent = button.dataset.like ? Number(item.likes || 0).toLocaleString() : (saved ? 'Saved' : 'Save');
+          status('Saved in this browser only.');
+        } else { renderApp(); status('Saved in this browser only.'); }
       }));
       document.querySelectorAll('[data-comment-focus]').forEach(button => button.addEventListener('click', () => {
         const input = [...document.querySelectorAll('[data-comment-input]')].find(e => e.dataset.commentInput === button.dataset.commentFocus);
@@ -1724,6 +1733,7 @@
       restoreSession();
     });
   </script>
+  <script src="./reels-quality.js"></script>
   <script src="./app-improvements.js"></script>
   <script src="./search-reference-flow.js"></script>
   <script src="./story-reference-enhancement.js"></script>
@@ -1760,5 +1770,6 @@
   <script src="./reel-options-auto-hide.js"></script>
   <script src="./avatar-core.js"></script>
   <script src="./avatar-studio.js"></script>
+  <script type="module" src="./highlights-r2/src/github-profile-bridge.mjs"></script>
 </body>
 </html>

@@ -6,7 +6,9 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'app-improvements.js'), 'utf8');
-const css = fs.readFileSync(path.join(__dirname, '..', 'app-experience.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'app-experience.css'), 'utf8')+'\n'+fs.readFileSync(path.join(__dirname, '..', 'reels-quality.css'), 'utf8');
+const runtime=fs.readFileSync(path.join(__dirname,'..','reels-quality.js'),'utf8');
+const {swipeDirection,nextIndex,createWheelGate}=require('../reels-quality.js');
 function extractedFunction(start, end) {
   const i=app.indexOf(start),j=app.indexOf(end,i+start.length);
   assert.ok(i>=0 && j>i, 'live function boundaries must exist');
@@ -46,28 +48,32 @@ test('post grid retains its separate media open route',()=>{
   sandbox.openGridMedia('post_100');
   assert.deepEqual(actions,[['post','post_100']]);
 });
-test('Reel deck preserves ID after rerenders, account boundaries and logout',()=>{
-  assert.match(app,/reelReturnId = oldSlides\[current\]\?\.dataset\.reelSlide/);
+test('Reel deck preserves ID and playback snapshot after rerenders, account boundaries and logout',()=>{
+  assert.match(app,/const priorReel = reelQuality\?\.snapshot\(\)/);
   assert.match(app,/const desiredId = reelPendingOpenId \|\| reelReturnId/);
-  assert.match(app,/newSlides\.findIndex\(slide => slide\.dataset\.reelSlide === desiredId\)/);
+  assert.match(app,/priorReel.id===desiredId && !reelOwnerChanged/);
+  assert.match(runtime,/slides.findIndex\(s=>s.dataset.reelSlide===options.initial\?\.id\)/);
   assert.match(app,/reelPendingOpenId = null; reelReturnId = null/);
   assert.match(app,/reelAudioEnabled = false; reelPendingOpenId = null; reelReturnId = null/);
 });
 test('nested action rail and scrub own wheel scrolling',()=>{
-  assert.match(app,/event\.target\?\.closest\?\.\('\.reel-rail, \.reel-progress, \.reel-comment-box/);
-  assert.match(app,/event\.preventDefault\(\)/);
+  assert.match(runtime,/e.target.closest\('button,input,textarea,select,dialog,\.reel-rail/);
+  assert.match(runtime,/e.preventDefault\(\)/);
 });
-test('keyboard, media touch, cancellation and one-wheel-step remain wired',()=>{
-  for (const phrase of ["deck.addEventListener('keydown'","deck.addEventListener('touchstart'","deck.addEventListener('touchend'","deck.addEventListener('touchcancel'","let gestureLockUntil = 0","scroll-snap-stop:always"]) {
-    assert.ok((app+'\n'+css).includes(phrase),phrase);
-  }
+test('keyboard, pointer cancellation and one-wheel-step remain wired',()=>{
+  for (const phrase of ["on(deck,'keydown'","on(visual,'pointerdown'","on(visual,'pointerup'","on(visual,'pointercancel'","on(visual,'lostpointercapture'"]) assert.ok(runtime.includes(phrase),phrase);
+  assert.equal(swipeDirection(10,-550,600),1);
+  assert.equal(nextIndex(1,100,5),2);
+  assert.equal(swipeDirection(200,-100,600),0);
+  const wheel=createWheelGate();
+  assert.deepEqual([wheel(40,0),wheel(100,20),wheel(100,180),wheel(40,390)],[1,0,0,1]);
 });
 test('Reel rail hit area and keyboard focus outline are accessible',()=>{
   assert.match(css,/\.reel-rail button \{ min-height:44px; \}/);
   assert.match(css,/\.reel-rail button:focus-visible/);
 });
 test('reduce motion bypasses smooth navigation and animation',()=>{
-  assert.match(app,/behavior: reducedMotion \? 'auto' : 'smooth'/);
+  assert.match(runtime,/deck.scrollTop=i\*deck.clientHeight/);
   assert.match(css,/@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css,/\.reels-deck \{ scroll-behavior: auto !important; \}/);
 });

@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHighlightHandlers,validateMutation} from '../src/server-contract.mjs';
+import {emptyState} from '../src/domain.mjs';
+const create={type:'create',requestId:'r1',title:'Trip',storyIds:['s1'],cover:null};
+const throws=(fn,code)=>assert.throws(fn,e=>e.code===code);
+test('transport rejects caller-controlled owner and arbitrary fields',()=>throws(()=>validateMutation({...create,ownerId:'other'}),'INVALID'));
+test('transport rejects unsupported cover URL and metadata',()=>throws(()=>validateMutation({...create,cover:{kind:'asset',id:'x',crop:{x:.5,y:.5,zoom:1},url:'https://bad.test'}}),'INVALID'));
+test('transport validates mutation-specific fields and payload bounds',()=>{throws(()=>validateMutation({...create,id:'a'}),'INVALID');throws(()=>validateMutation({...create,storyIds:Array(101).fill('s')}),'INVALID');throws(()=>validateMutation({type:'delete',id:'h',requestId:'x',expectedVersion:0}),'INVALID');});
+test('handler derives actor from verified auth and repository, commits once on retry, and enforces visitor privacy',async()=>{
+ const story={id:'s1',ownerId:'alice',status:'archived',mediaStatus:'ready',retained:true,audience:'private'};
+ let state=emptyState(),commits=0;const repo={withOwnerTransaction:async(actor,fn)=>{assert.equal(actor,'alice');return fn({readOwnerContext:async()=>({state,stories:[story],assets:[]}),commitHighlights:async(s)=>{state=s;commits++;}});},readViewContext:async()=>({state,stories:[story],assets:[],viewer:{profilePrivate:false}})};
+ const handlers=createHighlightHandlers({repo,clock:()=>123,newId:()=> 'h1'});
+ await assert.rejects(()=>handlers.mutate({subject:'alice'},create),e=>e.code==='UNAUTHENTICATED');
+ assert.equal((await handlers.mutate({verified:true,subject:'alice'},create)).id,'h1');
+ await handlers.mutate({verified:true,subject:'alice'},create);assert.equal(commits,1);
+ assert.equal((await handlers.list({verified:true,subject:'bob'},'alice')).length,0);
+ assert.equal((await handlers.list({verified:true,subject:'alice'},'alice')).length,1);
+ await assert.rejects(()=>handlers.list({verified:true,subject:'bob'},'alice',{archived:true}),e=>e.code==='NOT_FOUND');
+});

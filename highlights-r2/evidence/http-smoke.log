@@ -1,0 +1,7 @@
+PASS 200 /
+PASS 200 /src/highlights-ui.mjs
+PASS 200 /src/domain.mjs
+PASS 200 /src/highlights.css
+PASS 200 /demo/demo-service.mjs
+PASS 200 /demo/media/night.jpg
+PASS 404 /package.json

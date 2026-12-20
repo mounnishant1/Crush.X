@@ -1,0 +1,14 @@
+{
+  "name": "crushx-highlights-r2",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/domain.test.mjs tests/controller.test.mjs tests/server-contract.test.mjs tests/repository.test.mjs tests/http-api.test.mjs tests/journal.test.mjs tests/profile-bridge.test.mjs",
+    "demo": "node demo/server.mjs",
+    "test:http-smoke": "node tests/http-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
