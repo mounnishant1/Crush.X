@@ -1,0 +1,366 @@
+{
+  "schema_version": "1.0.0",
+  "rows": [
+    {
+      "id": "agent.identity_auth",
+      "name": "Identity & Session Agent",
+      "domain": "auth_account",
+      "engines": [
+        "engine.auth",
+        "engine.profile"
+      ],
+      "summary": "Sign-up, confirmation, sign-in, session restore, sign-out and profile identity.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.privacy_guardian",
+      "name": "Privacy Guardian",
+      "domain": "privacy",
+      "engines": [
+        "engine.permission",
+        "engine.memory"
+      ],
+      "summary": "Consent gating, PII boundaries and private-data retention limits.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.security_guardian",
+      "name": "Security Guardian",
+      "domain": "security",
+      "engines": [
+        "engine.permission"
+      ],
+      "summary": "Risk classification, privileged-operation denial and the audit trail.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.prompt_injection_defense",
+      "name": "Injection Defence Agent",
+      "domain": "security",
+      "engines": [
+        "engine.intent",
+        "engine.verification"
+      ],
+      "summary": "Detects instruction-override attempts in user text, documents and tool output.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.intent_analyst",
+      "name": "Intent Analyst",
+      "domain": "understanding",
+      "engines": [
+        "engine.intent",
+        "engine.agent_router"
+      ],
+      "summary": "Classifies intent, language, entities and agent candidates.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.clarification",
+      "name": "Clarification Agent",
+      "domain": "understanding",
+      "engines": [
+        "engine.intent"
+      ],
+      "summary": "Detects unknown or under-specified intent and asks instead of guessing.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.planner",
+      "name": "Planner Agent",
+      "domain": "planning",
+      "engines": [
+        "engine.planner",
+        "engine.capability_router"
+      ],
+      "summary": "Task decomposition, capability routing candidates, cost and revision.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.math_reasoner",
+      "name": "Mathematical Reasoning Agent",
+      "domain": "math",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Arithmetic and algebra with deterministic verification of results.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.logic_reasoner",
+      "name": "Logical Reasoning Agent",
+      "domain": "logic",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Deduction over stated premises; rejects conclusions that do not follow.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.constraint_solver",
+      "name": "Constraint Satisfaction Agent",
+      "domain": "math",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Solves small constraint systems and reports unsatisfiable cases.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.scheduling_optimizer",
+      "name": "Scheduling Agent",
+      "domain": "planning",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Schedules tasks against time windows and dependencies.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.resource_allocator",
+      "name": "Resource Allocation Agent",
+      "domain": "math",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Allocates a bounded budget across competing claims.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.code_analyst",
+      "name": "Code Understanding Agent",
+      "domain": "code",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Explains and reviews code without executing it.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.research_analyst",
+      "name": "Research & Analysis Agent",
+      "domain": "research",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Gathers and synthesises evidence, keeping provenance attached.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.fact_checker",
+      "name": "Fact Checking Agent",
+      "domain": "research",
+      "engines": [
+        "engine.specialist",
+        "engine.verification"
+      ],
+      "summary": "Checks claims against supplied evidence and refuses unsupported ones.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.summarizer",
+      "name": "Summarisation Agent",
+      "domain": "research",
+      "engines": [
+        "engine.specialist",
+        "engine.verification"
+      ],
+      "summary": "Compresses content faithfully and validates the output format.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.translator",
+      "name": "Translation Agent",
+      "domain": "translation",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Translates while preserving intent and named entities.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.multilingual_mediator",
+      "name": "Multilingual Mediator",
+      "domain": "translation",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Handles transliteration, code-switching and mixed-language conversation.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.memory_curator",
+      "name": "Memory Curator",
+      "domain": "memory",
+      "engines": [
+        "engine.memory"
+      ],
+      "summary": "Stores, recalls, corrects and deletes consented memory; prevents duplicates.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.personalization",
+      "name": "Personalization Agent",
+      "domain": "recommendations",
+      "engines": [
+        "engine.theme",
+        "engine.lens_personalization"
+      ],
+      "summary": "Applies consented preferences: theme, favourite lenses, lens ranking.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.search_retriever",
+      "name": "Search & Retrieval Agent",
+      "domain": "research",
+      "engines": [
+        "engine.feed"
+      ],
+      "summary": "Searches users, posts and lenses; reports empty result sets honestly.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.recommender",
+      "name": "Recommendation Agent",
+      "domain": "recommendations",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Suggests lenses, creatives or accounts with an explicit reason.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.creative_writer",
+      "name": "Creative Writing Agent",
+      "domain": "creative",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Brainstorms and drafts short creative copy.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.caption_studio",
+      "name": "Caption Studio Agent",
+      "domain": "creative",
+      "engines": [
+        "engine.create_upload"
+      ],
+      "summary": "Drafts captions that respect length, tone and platform limits.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.story_writer",
+      "name": "Story Creation Agent",
+      "domain": "creative",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Builds short multi-beat stories and storyboards.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.reel_producer",
+      "name": "Reel Production Agent",
+      "domain": "creative",
+      "engines": [
+        "engine.reels"
+      ],
+      "summary": "Plans and creates reels from an available media asset.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.camera_assistant",
+      "name": "Camera & Lens Assistant",
+      "domain": "camera",
+      "engines": [
+        "engine.lens_camera",
+        "engine.lens_tracking"
+      ],
+      "summary": "Opens, closes and switches lenses; manages face tracking state.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.lens_recommender",
+      "name": "Lens Recommendation Agent",
+      "domain": "lens",
+      "engines": [
+        "engine.lens_personalization"
+      ],
+      "summary": "Ranks the ten catalog lenses by favourites and usage.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.photo_editor",
+      "name": "Photo Editing Assistant",
+      "domain": "photo_edit",
+      "engines": [
+        "engine.lens_capture"
+      ],
+      "summary": "Saves or discards captured photos; proposes adjustments that already exist.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.video_editor",
+      "name": "Video Editing Assistant",
+      "domain": "video_edit",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Video editing guidance. No editing API exists in this repository.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.avatar_companion",
+      "name": "Avatar Companion",
+      "domain": "avatar",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Avatar conversation. No avatar runtime exists in this repository.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.messaging_assistant",
+      "name": "Messaging Assistant",
+      "domain": "messaging",
+      "engines": [
+        "engine.messages"
+      ],
+      "summary": "Drafts replies and summarises threads; sending requires explicit approval.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.social_assistant",
+      "name": "Social Assistant",
+      "domain": "social",
+      "engines": [
+        "engine.feed"
+      ],
+      "summary": "Feed reading, following and reactions that the app actually supports.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.workflow_automator",
+      "name": "Workflow Automation Agent",
+      "domain": "workflow",
+      "engines": [
+        "engine.create_upload",
+        "engine.execution"
+      ],
+      "summary": "Executes multi-step, pre-authorised application workflows.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.tool_authorization",
+      "name": "Tool Authorization Agent",
+      "domain": "security",
+      "engines": [
+        "engine.verification",
+        "engine.permission"
+      ],
+      "summary": "Decides whether a *plan* may reach the execution engine; never executes.",
+      "origin": "aurax-registry-v1:bootstrapped"
+    }
+  ]
+}

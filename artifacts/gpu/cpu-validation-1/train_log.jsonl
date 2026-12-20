@@ -1,0 +1,21 @@
+{"eta_seconds": 0.3, "event": "step", "loss": 6.25262, "lr": 4e-05, "micro_batch": 2, "seconds": 0.024, "seq_len": 64, "step": 1, "tokens_per_second": 5343.0}
+{"eta_seconds": 0.1, "event": "step", "loss": 6.25864, "lr": 6e-05, "micro_batch": 2, "seconds": 0.015, "seq_len": 64, "step": 2, "tokens_per_second": 8658.2}
+{"eta_seconds": 0.1, "event": "step", "loss": 6.26023, "lr": 8e-05, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 3, "tokens_per_second": 8969.3}
+{"eta_seconds": 0.1, "event": "step", "loss": 6.27763, "lr": 0.0001, "micro_batch": 2, "seconds": 0.015, "seq_len": 64, "step": 4, "tokens_per_second": 8651.9}
+{"eval_loss": 6.256946239540045, "event": "eval", "step": 4}
+{"eta_seconds": 0.1, "event": "step", "loss": 6.27453, "lr": 0.00012, "micro_batch": 2, "seconds": 0.015, "seq_len": 64, "step": 5, "tokens_per_second": 8777.3}
+{"eta_seconds": 0.1, "event": "step", "loss": 6.24666, "lr": 0.00014, "micro_batch": 2, "seconds": 0.015, "seq_len": 64, "step": 6, "tokens_per_second": 8489.3}
+{"eta_seconds": 0.1, "event": "step", "loss": 6.24313, "lr": 0.00016, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 7, "tokens_per_second": 9038.5}
+{"eta_seconds": 0.1, "event": "step", "loss": 6.2457, "lr": 0.00018, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 8, "tokens_per_second": 8945.4}
+{"eval_loss": 6.255995404806068, "event": "eval", "step": 8}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.25798, "lr": 0.0002, "micro_batch": 2, "seconds": 0.016, "seq_len": 64, "step": 9, "tokens_per_second": 8172.1}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.24814, "lr": 0.0002, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 10, "tokens_per_second": 9258.3}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.2607, "lr": 0.0001, "micro_batch": 2, "seconds": 0.013, "seq_len": 64, "step": 11, "tokens_per_second": 9655.1}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.26324, "lr": 0.0, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 12, "tokens_per_second": 9373.7}
+{"eval_loss": 6.254677580414916, "event": "eval", "step": 12}
+{"checkpoint": "/home/user/Crush.X/artifacts/gpu/cpu-validation-1/checkpoint-12", "event": "resumed", "step": 12}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.26021, "lr": 4e-05, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 13, "tokens_per_second": 9200.4}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.24514, "lr": 6e-05, "micro_batch": 2, "seconds": 0.013, "seq_len": 64, "step": 14, "tokens_per_second": 9736.1}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.25163, "lr": 8e-05, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 15, "tokens_per_second": 9089.0}
+{"eta_seconds": 0.0, "event": "step", "loss": 6.25161, "lr": 0.0001, "micro_batch": 2, "seconds": 0.014, "seq_len": 64, "step": 16, "tokens_per_second": 9546.0}
+{"eval_loss": 6.257301710492415, "event": "eval", "step": 16}

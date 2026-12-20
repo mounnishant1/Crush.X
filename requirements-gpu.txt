@@ -1,0 +1,11 @@
+# AURA-X GPU stack (Windows 11 / RTX 4090 Laptop 16GB / CUDA 12.x)
+# Install PyTorch FIRST with the CUDA 12.1 index that matches your driver, e.g.:
+#   py -3.11 -m pip install torch --index-url https://download.pytorch.org/whl/cu121
+# Then:
+-r requirements.txt
+transformers>=4.44,<5
+peft>=0.12,<0.99
+accelerate>=0.33
+bitsandbytes>=0.43; platform_system == "Windows"
+datasets>=2.20
+safetensors>=0.4

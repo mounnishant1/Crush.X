@@ -20,6 +20,11 @@
 *.pem
 .env
 .env.*
+work/
+
+# AURA-X python env
+.venv/
 __pycache__/
 *.pyc
-work/
+*.egg-info/
+.pytest_cache/

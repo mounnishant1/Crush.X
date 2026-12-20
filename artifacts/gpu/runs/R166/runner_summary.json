@@ -1,0 +1,48 @@
+{
+  "runner_version": "R166-runner-1",
+  "release": "R166",
+  "started_at": "2026-12-19T12:14:32Z",
+  "model_dir": null,
+  "dataset_version": "v2",
+  "dry_run": false,
+  "stages": {},
+  "trained_stages": [],
+  "gpu_training_claimed": false,
+  "gates": {
+    "production_qualified": false,
+    "execution_authorized": false,
+    "auto_promote": false
+  },
+  "preflight": {
+    "ok": false,
+    "blockers": [
+      {
+        "name": "cuda",
+        "ok": false,
+        "detail": "CUDA is not available to torch",
+        "remedy": "Update the NVIDIA driver, then install the CUDA 12.1 wheel of torch. If you only want CPU validation, run with --device cpu.",
+        "severity": "error"
+      },
+      {
+        "name": "dataset_approval",
+        "ok": false,
+        "detail": "0/1112 rows approved",
+        "remedy": "Run: python -m aurax.cli data review approve --reviewer <your-name> --all-pending",
+        "severity": "error"
+      },
+      {
+        "name": "disk",
+        "ok": false,
+        "detail": "10.6 GB free at /home/user/Crush.X/artifacts",
+        "remedy": "Free at least 12.0 GB: checkpoints for a 1.5B QLoRA run are ~3 GB each and the runner keeps the last three.",
+        "severity": "error"
+      }
+    ],
+    "warnings": [
+      "ram",
+      "base_model"
+    ]
+  },
+  "verdict": "refused_preflight",
+  "finished_at": "2026-12-19T12:14:36Z"
+}
