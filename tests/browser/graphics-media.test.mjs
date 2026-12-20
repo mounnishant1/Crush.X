@@ -68,7 +68,7 @@ before(async () => {
     // not just the patterns the module happened to use when this test was written.
     const transformed = source
       .replace(/^export\s+(default\s+)?(?=(async\s+)?(class|function|const|let|var))/gm, '')
-      .concat('\nwindow.__graphics = { detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter, OffscreenRenderer, MediaExporter, probeExportTargets, sniffContainer, imageSignature, signatureDistance, srgbToLinear, linearToSrgb, premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, toLinearFloat, fromLinearFloat, normalizedPixelSample };');
+      .concat('\nwindow.__graphics = { detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter, OffscreenRenderer, MediaExporter, probeExportTargets, sniffContainer, imageSignature, signatureDistance, BLEND_MODES, COMPOSE_MODES, srgbToLinear, linearToSrgb, premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, toLinearFloat, fromLinearFloat, normalizedPixelSample };');
     // eslint-disable-next-line no-new-func
     new Function(transformed)();
   }, moduleSource);
@@ -571,4 +571,200 @@ test('preview and export agree on the composition, within codec tolerance', asyn
   // within a generous per-channel mean tolerance.
   assert.ok(result.distance <= 24, `mean colour distance ${result.distance} between preview and export`);
   assert.ok(result.exported.mean.b > 40, 'export lost the blue field');
+});
+
+test('blend modes composite the way their names promise', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(() => {
+    const { GPUCompositor } = window.__graphics;
+    const canvas = document.createElement('canvas');
+    const compositor = new GPUCompositor({ canvas, quality: 'high', dpr: 1 });
+    if (!compositor.available) return { available: false };
+    compositor.resize(64, 64, { dpr: 1 });
+
+    const solid = (r, g, b) => {
+      const source = document.createElement('canvas');
+      source.width = 64; source.height = 64;
+      const ctx = source.getContext('2d');
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(0, 0, 64, 64);
+      return source;
+    };
+    const base = compositor.texture('red', solid(255, 0, 0));
+    const over = compositor.texture('blue', solid(0, 0, 255));
+    const pixel = () => {
+      const data = compositor.readPixels(32, 32, 1, 1);
+      return [data[0], data[1], data[2], data[3]];
+    };
+
+    const out = {};
+    // Baseline: draw red with a clear, then blue on top with each blend mode.
+    compositor.draw(base, { blend: 'normal' });
+    out.red = pixel();
+    compositor.draw(over, { blend: 'normal', clear: false });
+    out.normal = pixel();
+    compositor.draw(base, { blend: 'normal' });
+    compositor.draw(over, { blend: 'multiply', clear: false });
+    out.multiply = pixel();
+    compositor.draw(base, { blend: 'normal' });
+    compositor.draw(over, { blend: 'screen', clear: false });
+    out.screen = pixel();
+    compositor.draw(base, { blend: 'normal' });
+    compositor.draw(over, { blend: 'add', clear: false });
+    out.add = pixel();
+    return out;
+  });
+  assert.ok(result.available !== false, 'compositor unavailable');
+  assert.deepEqual(result.red.slice(0, 3), [255, 0, 0]);
+  assert.deepEqual(result.normal.slice(0, 3), [0, 0, 255], 'normal must replace');
+  // multiply: red (1,0,0) * blue (0,0,1) = black.
+  result.multiply.slice(0, 3).forEach((value) => assert.ok(value <= 8, `multiply gave ${result.multiply}`));
+  // screen: 1-(1-r)(1-b) = magenta.
+  assert.ok(result.screen[0] > 240 && result.screen[1] < 16 && result.screen[2] > 240, `screen gave ${result.screen}`);
+  // add: red + blue = magenta, clamped.
+  assert.ok(result.add[0] > 240 && result.add[2] > 240, `add gave ${result.add}`);
+});
+
+test('effects and masks are real shader work, verified by readback', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(() => {
+    const { GPUCompositor } = window.__graphics;
+    const canvas = document.createElement('canvas');
+    const compositor = new GPUCompositor({ canvas, quality: 'high', dpr: 1 });
+    compositor.resize(64, 64, { dpr: 1 });
+
+    const source = document.createElement('canvas');
+    source.width = 64; source.height = 64;
+    const ctx = source.getContext('2d');
+    ctx.fillStyle = 'rgb(200,200,200)';
+    ctx.fillRect(0, 0, 64, 64);
+    const grey = compositor.texture('grey', source);
+
+    const sample = (x) => {
+      const data = compositor.readPixels(x, 32, 1, 1);
+      return [data[0], data[1], data[2], data[3]];
+    };
+    const out = {};
+    compositor.draw(grey, {});
+    out.plain = sample(32);
+    compositor.draw(grey, { effect: { brightness: 0.5 } });
+    out.halfBrightness = sample(32);
+    compositor.draw(grey, { effect: { saturation: 0 } });
+    out.desaturated = sample(32);
+    compositor.draw(grey, { effect: { tint: [1, 0.5, 0.25, 1] } });
+    out.tinted = sample(32);
+
+    // Mask: left half opaque, right half transparent.
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = 64; maskCanvas.height = 64;
+    const maskCtx = maskCanvas.getContext('2d');
+    maskCtx.fillStyle = 'rgba(255,255,255,1)';
+    maskCtx.fillRect(0, 0, 32, 64);
+    const mask = compositor.texture('mask', maskCanvas);
+    compositor.draw(grey, { mask });
+    out.maskedLeft = sample(8);
+    out.maskedRight = sample(56);
+    return out;
+  });
+  assert.ok(Math.abs(result.plain[0] - 200) <= 3, `plain ${result.plain}`);
+  assert.ok(Math.abs(result.halfBrightness[0] - 100) <= 6, `half brightness ${result.halfBrightness}`);
+  // Desaturating grey changes nothing - that is the correct result for a neutral input.
+  assert.ok(Math.abs(result.desaturated[0] - result.plain[0]) <= 2, `desaturated grey ${result.desaturated}`);
+  assert.ok(result.tinted[1] < result.plain[1] * 0.65, `tint did not reduce green: ${result.tinted}`);
+  assert.equal(result.maskedLeft[3], 255, 'masked-in pixel must be opaque');
+  assert.equal(result.maskedRight[3], 0, 'masked-out pixel must be discarded');
+});
+
+test('compose modes express overlay and difference that fixed-function blending cannot', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(() => {
+    const { GPUCompositor } = window.__graphics;
+    const canvas = document.createElement('canvas');
+    const compositor = new GPUCompositor({ canvas, quality: 'high', dpr: 1 });
+    compositor.resize(64, 64, { dpr: 1 });
+    const solid = (r, g, b) => {
+      const source = document.createElement('canvas');
+      source.width = 64; source.height = 64;
+      const ctx = source.getContext('2d');
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(0, 0, 64, 64);
+      return source;
+    };
+    const white = compositor.texture('w', solid(255, 255, 255));
+    const grey = compositor.texture('g', solid(64, 64, 64));
+    const sample = () => {
+      const data = compositor.readPixels(32, 32, 1, 1);
+      return [data[0], data[1], data[2], data[3]];
+    };
+    const out = {};
+    compositor.compose(white, grey, { mode: 'difference' });
+    out.difference = sample();
+    compositor.compose(grey, white, { mode: 'multiply' });
+    out.multiply = sample();
+    compositor.compose(white, grey, { mode: 'screen' });
+    out.screen = sample();
+    compositor.compose(grey, white, { mode: 'overlay' });
+    out.overlay = sample();
+    out.passes = compositor.stats.composePasses;
+    return out;
+  });
+  // |255 - 64| = 191.
+  assert.ok(Math.abs(result.difference[0] - 191) <= 4, `difference ${result.difference}`);
+  // 255*64/255 = 64.
+  assert.ok(Math.abs(result.multiply[0] - 64) <= 4, `multiply ${result.multiply}`);
+  // screen(255, 64) = 255.
+  assert.ok(result.screen[0] >= 250, `screen ${result.screen}`);
+  // overlay with base 255 stays white.
+  assert.ok(result.overlay[0] >= 250, `overlay ${result.overlay}`);
+  assert.equal(result.passes, 4);
+});
+
+test('render targets ping-pong offscreen, and the memory budget refuses instead of crashing', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(() => {
+    const { GPUCompositor } = window.__graphics;
+    const canvas = document.createElement('canvas');
+    const compositor = new GPUCompositor({ canvas, quality: 'high', dpr: 1, budgetBytes: 256 * 1024 });
+    compositor.resize(64, 64, { dpr: 1 });
+
+    const solid = (r, g, b) => {
+      const source = document.createElement('canvas');
+      source.width = 64; source.height = 64;
+      const ctx = source.getContext('2d');
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(0, 0, 64, 64);
+      return source;
+    };
+    const red = compositor.texture('red', solid(255, 0, 0));
+    const blue = compositor.texture('blue', solid(0, 0, 255));
+    const target = compositor.createTarget('scratch', 64, 64);
+
+    const executed = compositor.runGraph([
+      { op: 'target', name: 'scratch' },
+      { op: 'draw', texture: red },
+      { op: 'canvas' },
+      { op: 'compose', top: blue, bottom: target.texture, mode: 'multiply' },
+    ]);
+    const data = compositor.readPixels(32, 32, 1, 1);
+
+    // Now blow the budget: 512x512 = 1 MB per upload, budget is 256 KB.
+    const big = document.createElement('canvas');
+    big.width = 512; big.height = 512;
+    big.getContext('2d').fillRect(0, 0, 512, 512);
+    const refused = compositor.texture('big', big);
+    return {
+      executed,
+      pixel: [data[0], data[1], data[2], data[3]],
+      refused: refused === null,
+      refusals: compositor.stats.budgetRefusals,
+      diagnostics: compositor.diagnostics(),
+    };
+  });
+  assert.equal(result.executed, 4, 'the graph did not run every step');
+  // red multiplied by blue = black.
+  result.pixel.slice(0, 3).forEach((value) => assert.ok(value <= 8, `graph pixel ${result.pixel}`));
+  assert.equal(result.refused, true, 'an over-budget upload must be refused');
+  assert.ok(result.refusals >= 1);
+  assert.ok(result.diagnostics.textureBytes <= result.diagnostics.budgetBytes, 'budget exceeded');
+  assert.equal(result.diagnostics.targets, 1);
 });

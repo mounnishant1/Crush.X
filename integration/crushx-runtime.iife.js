@@ -4095,25 +4095,99 @@
   precision mediump float;
   in vec2 v_texCoord;
   uniform sampler2D u_texture;
+  uniform sampler2D u_mask;
   uniform float u_opacity;
+  uniform float u_useMask;
+  uniform vec4 u_tint;
+  uniform float u_brightness;
+  uniform float u_contrast;
+  uniform float u_saturation;
   out vec4 outColor;
   void main() {
     vec4 texel = texture(u_texture, v_texCoord);
-    outColor = vec4(texel.rgb, texel.a * u_opacity);
+    vec3 rgb = texel.rgb * u_tint.rgb;
+    // Saturation: mix toward luminance (Rec.709 weights, in sRGB space - the
+    // shader has no linear texture to convert, and this is a preview control).
+    float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+    rgb = mix(vec3(luma), rgb, u_saturation);
+    // Contrast pivots on mid-grey; brightness scales. Both are stopped from
+    // going negative before output.
+    rgb = (rgb - 0.5) * u_contrast + 0.5;
+    rgb = max(rgb, 0.0) * u_brightness;
+    float alpha = texel.a * u_opacity;
+    if (u_useMask > 0.5) {
+      float mask = texture(u_mask, v_texCoord).a;
+      // A hard cut at 0.5 keeps masked and unmasked pixels unambiguous in readback.
+      if (mask < 0.5) discard;
+      alpha *= mask;
+    }
+    outColor = vec4(rgb, alpha);
   }`;
+
+  const COMPOSE_SHADER = `#version 300 es
+  precision mediump float;
+  in vec2 v_texCoord;
+  uniform sampler2D u_top;
+  uniform sampler2D u_bottom;
+  uniform int u_mode;
+  out vec4 outColor;
+  void main() {
+    vec4 top = texture(u_top, v_texCoord);
+    vec4 bottom = texture(u_bottom, v_texCoord);
+    vec3 a = top.rgb;
+    vec3 b = bottom.rgb;
+    vec3 result;
+    if (u_mode == 0) result = mix(b, a, top.a);
+    else if (u_mode == 1) result = a + b;                      // add
+    else if (u_mode == 2) result = a * b;                      // multiply
+    else if (u_mode == 3) result = 1.0 - (1.0 - a) * (1.0 - b); // screen
+    else if (u_mode == 4) {                                     // overlay
+      // Overlay keys on the BASE (bottom), not the blend layer: a white base stays
+      // white, which is what every design tool does and what users expect.
+      result = mix(2.0 * a * b, 1.0 - 2.0 * (1.0 - a) * (1.0 - b), step(0.5, b));
+    } else if (u_mode == 5) result = abs(a - b);                // difference
+    else if (u_mode == 6) {                                     // soft light
+      result = mix(2.0 * a * b + b * b * (1.0 - 2.0 * a), sqrt(b) * (2.0 * a - 1.0) + 2.0 * b * (1.0 - a), step(0.5, a));
+    } else result = a;
+    outColor = vec4(clamp(result, 0.0, 1.0), max(top.a, bottom.a));
+  }`;
+
+  /** Blend modes available to a single draw (fixed-function where possible). */
+  const BLEND_MODES = Object.freeze({
+    normal: 'normal',
+    add: 'add',
+    multiply: 'multiply',
+    screen: 'screen',
+  });
+
+  /** Composition modes for two textures (shader-based). */
+  const COMPOSE_MODES = Object.freeze({
+    normal: 0,
+    add: 1,
+    multiply: 2,
+    screen: 3,
+    overlay: 4,
+    difference: 5,
+    softLight: 6,
+  });
 
   /**
    * One owner for the WebGL2 context: adaptive render scale, pooled textures,
    * a shader cache keyed by source hash, and explicit context-loss recovery.
    */
   class GPUCompositor {
-    constructor({ canvas, quality = 'balanced', maxTextures = 16, dpr = 1 } = {}) {
+    constructor({ canvas, quality = 'balanced', maxTextures = 16, dpr = 1, budgetBytes = 64 * 1024 * 1024 } = {}) {
       if (!canvas) throw new Error('GPUCompositor requires a canvas');
       this.canvas = canvas;
       this.dpr = dpr;
       this.quality = quality;
       this.maxTextures = maxTextures;
+      // A hard ceiling on texture memory. Exceeding it evicts, then refuses - the
+      // alternative on a phone is the driver dropping the context.
+      this.budgetBytes = budgetBytes;
       this.gl = null;
+      this.targets = new Map();
+      this.boundTarget = null;
       this.programs = new Map();
       this.textures = new Map();
       this.textureUse = new Map();
@@ -4124,6 +4198,8 @@
         restores: 0,
         textureHits: 0,
         textureMisses: 0,
+        budgetRefusals: 0,
+        composePasses: 0,
         evictions: 0,
         shaderHits: 0,
         compiles: 0,
@@ -4144,6 +4220,8 @@
         this.programs.clear();
         this.textures.clear();
         this.textureUse.clear();
+        this.targets.clear();
+        this.boundTarget = null;
         this._init();
       };
       this._init();
@@ -4229,6 +4307,12 @@
           scale: gl.getUniformLocation(program, 'u_scale'),
           opacity: gl.getUniformLocation(program, 'u_opacity'),
           texture: gl.getUniformLocation(program, 'u_texture'),
+          mask: gl.getUniformLocation(program, 'u_mask'),
+          useMask: gl.getUniformLocation(program, 'u_useMask'),
+          tint: gl.getUniformLocation(program, 'u_tint'),
+          brightness: gl.getUniformLocation(program, 'u_brightness'),
+          contrast: gl.getUniformLocation(program, 'u_contrast'),
+          saturation: gl.getUniformLocation(program, 'u_saturation'),
         },
       };
       this.programs.set(key, handle);
@@ -4272,7 +4356,15 @@
         return existing;
       }
       this.stats.textureMisses += 1;
+      const incoming = (source?.width || 0) * (source?.height || 0) * 4;
       if (this.textures.size >= this.maxTextures) this._evict();
+      // Evict until the upload fits the memory budget, then refuse rather than let
+      // the driver decide what to throw away.
+      while (this.textureBytes + incoming > this.budgetBytes && this.textures.size > 0) this._evict();
+      if (this.textureBytes + incoming > this.budgetBytes) {
+        this.stats.budgetRefusals += 1;
+        return null;
+      }
       const handle = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, handle);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -4302,8 +4394,22 @@
       this.stats.evictions += 1;
     }
 
-    /** Draw one textured quad. Returns false when the GPU is unavailable. */
-    draw(textureHandle, { opacity = 1, scale = 1 } = {}) {
+    /**
+     * Draw one textured quad.
+     *
+     * Options: `opacity`, `scale`, `clear` (default true - a layer draw must be
+     * able to add without wiping the frame), `blend` (normal/add/multiply/screen),
+     * `mask` (texture handle used as an alpha cut), and `effect`
+     * ({brightness, contrast, saturation, tint}). Returns false when unavailable.
+     */
+    draw(textureHandle, {
+      opacity = 1,
+      scale = 1,
+      clear = true,
+      blend = 'normal',
+      mask = null,
+      effect = null,
+    } = {}) {
       if (!this.available || !textureHandle) return false;
       const gl = this.gl;
       const handle = this.program();
@@ -4314,17 +4420,192 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, textureHandle);
       gl.uniform1i(handle.uniforms.texture, 0);
+
+      if (mask) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, mask);
+        gl.uniform1i(handle.uniforms.mask, 1);
+        gl.uniform1f(handle.uniforms.useMask, 1);
+        gl.activeTexture(gl.TEXTURE0);
+      } else {
+        gl.uniform1f(handle.uniforms.useMask, 0);
+      }
+
+      const tint = effect?.tint ?? [1, 1, 1, 1];
+      gl.uniform4f(handle.uniforms.tint, tint[0], tint[1], tint[2], tint[3]);
+      gl.uniform1f(handle.uniforms.brightness, effect?.brightness ?? 1);
+      gl.uniform1f(handle.uniforms.contrast, effect?.contrast ?? 1);
+      gl.uniform1f(handle.uniforms.saturation, effect?.saturation ?? 1);
+
       gl.bindBuffer(gl.ARRAY_BUFFER, this._quad);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
       gl.enableVertexAttribArray(1);
       gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (blend === 'add') gl.blendFunc(gl.ONE, gl.ONE);
+      else if (blend === 'multiply') gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
+      else if (blend === 'screen') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+      else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      if (clear) gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       this.stats.draws += 1;
       return true;
+    }
+
+    /** Compile (or reuse) the two-texture compose program. */
+    composeProgram() {
+      if (!this.available) return null;
+      const key = 'compose';
+      const cached = this.programs.get(key);
+      if (cached) {
+        this.stats.shaderHits += 1;
+        return cached;
+      }
+      const gl = this.gl;
+      const compile = (type, source) => {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const log = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(`shader compile failed: ${log}`);
+        }
+        return shader;
+      };
+      const program = gl.createProgram();
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX_SHADER));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, COMPOSE_SHADER));
+      gl.bindAttribLocation(program, 0, 'a_position');
+      gl.bindAttribLocation(program, 1, 'a_texCoord');
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(`program link failed: ${gl.getProgramInfoLog(program)}`);
+      }
+      const handle = {
+        program,
+        uniforms: {
+          scale: gl.getUniformLocation(program, 'u_scale'),
+          top: gl.getUniformLocation(program, 'u_top'),
+          bottom: gl.getUniformLocation(program, 'u_bottom'),
+          mode: gl.getUniformLocation(program, 'u_mode'),
+        },
+      };
+      this.programs.set(key, handle);
+      this.stats.compiles += 1;
+      return handle;
+    }
+
+    /**
+     * Compose two textures with an advanced mode (overlay, difference, soft light)
+     * that fixed-function blending cannot express. Clears the target first.
+     */
+    compose(topTexture, bottomTexture, { mode = 'normal', scale = 1 } = {}) {
+      if (!this.available || !topTexture || !bottomTexture) return false;
+      const gl = this.gl;
+      const handle = this.composeProgram();
+      if (!handle) return false;
+      const modeIndex = COMPOSE_MODES[mode];
+      if (modeIndex === undefined) throw new Error(`unknown compose mode ${mode}`);
+      gl.useProgram(handle.program);
+      gl.uniform1f(handle.uniforms.scale, scale);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, topTexture);
+      gl.uniform1i(handle.uniforms.top, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, bottomTexture);
+      gl.uniform1i(handle.uniforms.bottom, 1);
+      gl.uniform1i(handle.uniforms.mode, modeIndex);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this._quad);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+      gl.disable(gl.BLEND);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.enable(gl.BLEND);
+      this.stats.draws += 1;
+      this.stats.composePasses += 1;
+      return true;
+    }
+
+    /**
+     * Offscreen render target with its own texture, so effects can ping-pong
+     * without touching the canvas. Bound by `bindTarget(name)`.
+     */
+    createTarget(name, width = this.canvas.width, height = this.canvas.height) {
+      if (!this.available) return null;
+      const gl = this.gl;
+      const existing = this.targets.get(name);
+      if (existing) {
+        if (existing.width === width && existing.height === height) return existing;
+        gl.deleteFramebuffer(existing.framebuffer);
+        gl.deleteTexture(existing.texture);
+        this.targets.delete(name);
+      }
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const framebuffer = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!complete) {
+        gl.deleteFramebuffer(framebuffer);
+        gl.deleteTexture(texture);
+        throw new Error(`render target ${name} is incomplete`);
+      }
+      const target = { name, framebuffer, texture, width, height };
+      this.targets.set(name, target);
+      return target;
+    }
+
+    /** Bind an offscreen target (or null for the canvas). */
+    bindTarget(name = null) {
+      if (!this.available) return false;
+      if (!name) {
+        this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+        this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+        this.boundTarget = null;
+        return true;
+      }
+      const target = this.targets.get(name);
+      if (!target) return false;
+      this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, target.framebuffer);
+      this.gl.viewport(0, 0, target.width, target.height);
+      this.boundTarget = name;
+      return true;
+    }
+
+    /**
+     * Run a small render graph: a list of steps, each one of
+     * { op: 'target', name } | { op: 'canvas' } | { op: 'draw', texture, ... }
+     * | { op: 'compose', top, bottom, mode }. Returns the number of executed ops.
+     */
+    runGraph(steps = []) {
+      let executed = 0;
+      for (const step of steps) {
+        if (!step || !step.op) continue;
+        if (step.op === 'target') { if (this.bindTarget(step.name)) executed += 1; continue; }
+        if (step.op === 'canvas') { this.bindTarget(null); executed += 1; continue; }
+        if (step.op === 'draw') { if (this.draw(step.texture, step)) executed += 1; continue; }
+        if (step.op === 'compose') { if (this.compose(step.top, step.bottom, step)) executed += 1; continue; }
+      }
+      return executed;
+    }
+
+    /** Texture memory currently accounted for, in bytes. */
+    get textureBytes() {
+      return this.stats.bytesUploaded + [...this.targets.values()]
+        .reduce((total, target) => total + target.width * target.height * 4, 0);
     }
 
     /** Read back the frame - the only honest way to assert "it rendered". */
@@ -4344,6 +4625,10 @@
         textures: this.textures.size,
         programs: this.programs.size,
         backingStore: { width: this.canvas.width, height: this.canvas.height },
+        textureBytes: this.textureBytes,
+        budgetBytes: this.budgetBytes,
+        targets: this.targets.size,
+        boundTarget: this.boundTarget,
       };
     }
 
@@ -4351,6 +4636,11 @@
       this.canvas.removeEventListener?.('webglcontextlost', this._onLost);
       this.canvas.removeEventListener?.('webglcontextrestored', this._onRestored);
       for (const handle of this.textures.values()) this.gl?.deleteTexture(handle);
+      for (const target of this.targets.values()) {
+        this.gl?.deleteFramebuffer(target.framebuffer);
+        this.gl?.deleteTexture(target.texture);
+      }
+      this.targets.clear();
       for (const { program } of this.programs.values()) this.gl?.deleteProgram(program);
       this.textures.clear();
       this.programs.clear();
