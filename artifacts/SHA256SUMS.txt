@@ -1,13 +1,13 @@
-# Crush.X runtime + migration + browser deliverables - 2026-12-20T15:01:42Z
-ee8e1e0f7ca5fc172f87ccb24147b71fc42ab153b2724ab56afaef90498d2009  integration/crushx-runtime.iife.js
-f9137cb19c2ad0ec491c6272e485c32124d98eea6f5f01f5b89b85985e80b661  integration/bundle-manifest.json
+# Crush.X runtime + migration + browser deliverables - 2026-12-20T15:10:47Z
+ade29d8710217bf1f182630465a44773dadefff7d123e90f56275864d4beee70  integration/crushx-runtime.iife.js
+da37947d77b92b3a9a97a5cc05a1a423781263b130bfed8c7ce55fd6b016041e  integration/bundle-manifest.json
 c803fda89715a323055c70bd7df230e0a1dfc69f12b4c39390469f609ee7c70e  web/runtime/adopt.js
 5e18729bea811d7940e54223320f6c2cb9628d97cd59817d20c1b111d765e98a  web/runtime/aura.js
 2b9607224526948dd6b7d2234a3299ddde9700402910f66d57117c2eb60729e0  web/runtime/avatarx.js
 c50e2284a291a923d4345799e9122f7839177d571e895d2c573cc7d1d496292f  web/runtime/editing.js
 7d770a77df88aeaf28e89e90a14575573be51789d24426656a3215d52f2c76fe  web/runtime/env.js
 8bcf2d11e60008f1489741cfef9bc9759777d284c37010ee99a454cd8ff70e12  web/runtime/gestures.js
-5ff93f522ab189164c228378d4088841402f3097ccbcaf0a9cdb2670fc5c2420  web/runtime/graphics.js
+0a2b5bfce62e3459d5322c2bd97391657e3246b6e0c6f236f3f5719ca0d10353  web/runtime/graphics.js
 eff3c0f9574fd077ce9b96ae223980d634450d8af0ba53538d445240bb72251a  web/runtime/media.js
 8c567106f1b591fc0b586075592e23eebf4e315a6d1cd5ea2a5f6a356e37ff88  web/runtime/motion.js
 6f525facf6bbbe986d114f9b65f74103d833b4f053d1f756f42b7c6d424a1e4f  web/runtime/overlays.js

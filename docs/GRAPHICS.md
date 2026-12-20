@@ -51,6 +51,37 @@ Design rules enforced by the code, not by convention:
   `unsupported colour conversion` rather than clipping silently. Real gamut mapping is
   not implemented and is not claimed.
 
+### Container export (real files, decoded back)
+
+`MediaExporter` records a canvas into a container and then **decodes its own
+output**: signature, dimensions, duration, frames delivered by the decoder, and
+an audio level. Measured in Chromium 158.0.8127.0:
+
+| Format | Result |
+|---|---|
+| MP4 / H.264 (`avc1.420014`) | **works** — 11,096 B for 24 frames at 160×284, header `ftyp isom … avc1 mp41`, decodes to 160×284, 8–16 frames delivered, duration ≈ 0.8 s |
+| WebM / VP9 + Opus | **works** — 16,099 B, `V_VP9` and `A_OPUS` in the container, tone RMS 0.28 at the encoder input |
+| MP4 / H.264 + Opus audio | works (Chromium muxes Opus into MP4) |
+| MP4 / AAC | **blocked** — no AAC encoder in this build (`AudioEncoder.isConfigSupported` says false) |
+| HEVC | **blocked** — no encoder |
+
+Two traps found while building this, both fixed:
+
+- **MediaRecorder silently drops an audio track that has not produced a frame
+  yet.** The recorder then writes a video-only file with no error anywhere. The
+  exporter now resumes the `AudioContext` and waits for the destination stream
+  before adding the track, and reports `audioMuxed` from the recorder's own mime.
+- **A live-recorded WebM reports `Infinity` for `duration`**, which made the
+  verification step seek to a non-finite time. Duration is now reported as
+  `null` ("unknown") instead of being sliced into a crash.
+
+Playback-level audio RMS needs an audio output device, which this container does
+not have; the exporter reports `measured: false` with that reason rather than
+inventing a level. Source RMS, container codec markers and the recorder's mime
+are asserted instead. **Preview-to-export parity** is measured by comparing an
+image signature of the live composition with one decoded from the file: mean
+per-channel distance **1** on a blue/gold composition (tolerance 24).
+
 ## 2. Measured performance (real Chromium 158.0.8127.0, headless)
 
 Hardware: **container, 2 vCPU, no GPU — WebGL2 on SwiftShader (software)**. These are

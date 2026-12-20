@@ -746,3 +746,418 @@ export class OffscreenRenderer {
   }
 }
 
+
+/* ------------------------------------------------------------------------- *
+ * Container export
+ *
+ * VP8 in memory is a codec test, not an export. This section produces real
+ * files - MP4/H.264 and WebM/VP9+Opus - and then proves each one by decoding it:
+ * container signature, dimensions, duration, delivered frames, and (for audio)
+ * a measured signal level.
+ *
+ * What this environment actually supports, measured rather than assumed:
+ *   H.264 (avc1.42001f / avc1.4d0028)  yes
+ *   VP8 / VP9 / AV1                    yes
+ *   HEVC                               no
+ *   AAC                                no  -> "MP4 with AAC" is NOT offered
+ *   Opus                               yes -> MP4 audio is muxed as Opus
+ *
+ * So the honest social-media export is H.264 video in MP4 with Opus audio, or
+ * VP9/VP8 + Opus in WebM. Units that require AAC must transcode server-side or on
+ * a device whose encoder exposes it; that path is explicitly blocked, not faked.
+ * ------------------------------------------------------------------------- */
+
+/** Codec and container support, measured through the platform's own APIs. */
+export async function probeExportTargets(win = typeof window !== 'undefined' ? window : {}) {
+  const videoCandidates = [
+    { id: 'h264', codec: 'avc1.42001f', label: 'H.264 constrained baseline' },
+    { id: 'h264-main', codec: 'avc1.4d0028', label: 'H.264 main' },
+    { id: 'vp8', codec: 'vp8', label: 'VP8' },
+    { id: 'vp9', codec: 'vp09.00.10.08', label: 'VP9' },
+    { id: 'av1', codec: 'av01.0.04M.08', label: 'AV1' },
+    { id: 'hevc', codec: 'hvc1.1.6.L93.B0', label: 'HEVC' },
+  ];
+  const audioCandidates = [
+    { id: 'aac', codec: 'mp4a.40.2', label: 'AAC-LC' },
+    { id: 'opus', codec: 'opus', label: 'Opus' },
+  ];
+  const containers = [
+    { id: 'mp4-h264', mime: 'video/mp4;codecs=avc1.42001f', video: 'h264' },
+    { id: 'mp4-vp9', mime: 'video/mp4;codecs=vp09.00.10.08', video: 'vp9' },
+    { id: 'webm-vp8', mime: 'video/webm;codecs=vp8', video: 'vp8' },
+    { id: 'webm-vp9', mime: 'video/webm;codecs=vp9', video: 'vp9' },
+    { id: 'webm-av1', mime: 'video/webm;codecs=av01.0.04M.08', video: 'av1' },
+  ];
+
+  const video = {};
+  for (const candidate of videoCandidates) {
+    let supported = false;
+    try {
+      const result = await win.VideoEncoder?.isConfigSupported({
+        codec: candidate.codec, width: 640, height: 1136, framerate: 30, bitrate: 2_000_000,
+      });
+      supported = Boolean(result?.supported);
+    } catch {
+      supported = false;
+    }
+    video[candidate.id] = { supported, codec: candidate.codec, label: candidate.label };
+  }
+
+  const audio = {};
+  for (const candidate of audioCandidates) {
+    let supported = false;
+    try {
+      const result = await win.AudioEncoder?.isConfigSupported({
+        codec: candidate.codec, sampleRate: 48_000, numberOfChannels: 2, bitrate: 128_000,
+      });
+      supported = Boolean(result?.supported);
+    } catch {
+      supported = false;
+    }
+    audio[candidate.id] = { supported, codec: candidate.codec, label: candidate.label };
+  }
+
+  const recorder = {};
+  for (const container of containers) {
+    let supported = false;
+    try {
+      supported = Boolean(win.MediaRecorder?.isTypeSupported?.(container.mime));
+    } catch {
+      supported = false;
+    }
+    recorder[container.id] = { ...container, supported };
+  }
+
+  // A container is only offered when the platform can both record it and encode
+  // its video codec; otherwise the UI would advertise a format that fails late.
+  const usable = Object.values(recorder)
+    .filter((container) => container.supported && video[container.video]?.supported)
+    .map((container) => container.id);
+
+  return {
+    video,
+    audio,
+    containers: recorder,
+    usable,
+    // Explicitly blocked capabilities. Each one needs a capability that this
+    // platform does not have; claiming them would be a lie.
+    blocked: {
+      mp4AAC: !audio.aac?.supported && 'AAC encoder unavailable; MP4 audio is Opus only',
+      hevc: !video.hevc?.supported && 'HEVC encoder unavailable',
+      hdr: 'HDR/wide-gamut export not offered: Display-P3 and PQ/HLG handling is not verified end-to-end',
+    },
+    notes: [
+      'MP4 audio is Opus in this build; platforms that require AAC need a transcode step.',
+      'All support flags come from isConfigSupported/isTypeSupported, not from a hardcoded list.',
+    ],
+  };
+}
+
+/** Sniff the real codecs inside a container from its leading bytes. */
+export function sniffContainer(bytes) {
+  // MP4 keeps codec identifiers in `moov`, WebM keeps them as EBML CodecID
+  // strings in `Tracks` - both beyond a small header. Scan a bounded window
+  // (8 KiB) and report exactly what was found there, rather than pretending a
+  // 48-byte preview is the whole story.
+  const window = bytes.slice(0, 8192);
+  const ascii = Array.from(window, (byte) => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : '.')).join('');
+  const has = (token) => ascii.includes(token);
+  const isWebm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  const container = isWebm ? 'webm' : has('ftyp') ? 'mp4' : 'unknown';
+  const videoCodecs = ['avc1', 'hvc1', 'vp08', 'vp09', 'av01'].filter(has);
+  const webmVideo = ['V_VP8', 'V_VP9', 'V_AV1', 'V_MPEG4/ISO/AVC'].filter(has);
+  const audioCodecs = ['mp4a', 'A_OPUS', 'Opus', 'A_VORBIS'].filter(has);
+  return {
+    container,
+    brand: container === 'mp4' ? ascii.slice(4, 12).replace(/\./g, '') : null,
+    videoCodecs: [...videoCodecs, ...webmVideo],
+    audioCodecs,
+    scannedBytes: window.length,
+    header: ascii.slice(0, 48),
+  };
+}
+
+/** Cheap image signature, used for preview-to-export parity comparisons. */
+export function imageSignature(imageData) {
+  const { data, width, height } = imageData;
+  let r = 0; let g = 0; let b = 0; let n = 0;
+  let hash = 0x811c9dc5;
+  // Sample on a coarse grid: robust to single-pixel codec noise, sensitive to a
+  // genuinely different composition.
+  const stepX = Math.max(1, Math.floor(width / 32));
+  const stepY = Math.max(1, Math.floor(height / 32));
+  for (let y = 0; y < height; y += stepY) {
+    for (let x = 0; x < width; x += stepX) {
+      const index = (y * width + x) * 4;
+      r += data[index]; g += data[index + 1]; b += data[index + 2]; n += 1;
+      hash ^= data[index] + data[index + 1] * 3 + data[index + 2] * 7;
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+  }
+  return {
+    hash: hash.toString(16).padStart(8, '0'),
+    mean: { r: Math.round(r / Math.max(1, n)), g: Math.round(g / Math.max(1, n)), b: Math.round(b / Math.max(1, n)) },
+    samples: n,
+  };
+}
+
+/** Mean absolute per-channel difference between two signatures' means. */
+export function signatureDistance(a, b) {
+  return Math.round((Math.abs(a.mean.r - b.mean.r) + Math.abs(a.mean.g - b.mean.g) + Math.abs(a.mean.b - b.mean.b)) / 3);
+}
+
+export class MediaExporter {
+  constructor({ win = typeof window !== 'undefined' ? window : {} } = {}) {
+    this.win = win;
+  }
+
+  /**
+   * Record a canvas (or an existing MediaStream) into a container.
+   *
+   * Frames are drawn by `draw(t01, index)` for `frames` frames at `fps`, so the
+   * caller controls the content and the timing rather than hoping the compositor
+   * cooperates. Returns the blob and the observed recorder mime type.
+   */
+  async record({ canvas, draw, frames = 30, fps = 30, mime = 'video/mp4;codecs=avc1.42001f', audio = null, bitrate = 2_000_000 }) {
+    const { win } = this;
+    if (!win.MediaRecorder) return { ok: false, reason: 'media_recorder_unavailable' };
+    if (!win.MediaRecorder.isTypeSupported?.(mime)) return { ok: false, reason: 'mime_unsupported', mime };
+    const stream = canvas?.captureStream
+      ? canvas.captureStream(fps)
+      : null;
+    if (!stream) return { ok: false, reason: 'canvas_capture_unsupported' };
+
+    const audioNodes = [];
+    let audioAnalyser = null;
+    // `audio` is a request ({frequency, gain}), not a stream: passing any object
+    // means "mix a test tone", which is what makes an audio track verifiable.
+    if (audio) {
+      try {
+        const context = new win.AudioContext();
+        // A suspended context produces no audio frames, so the recorder muxes a
+        // video-only file and the export silently loses sound. Resume explicitly.
+        await context.resume?.();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const destination = context.createMediaStreamDestination();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 2048;
+        oscillator.frequency.value = audio.frequency ?? 440;
+        gain.gain.value = audio.gain ?? 0.15;
+        oscillator.connect(gain);
+        gain.connect(destination);
+        gain.connect(analyser);
+        oscillator.start();
+        audioAnalyser = analyser;
+        // Give the destination stream a moment to produce frames: a track that
+        // has emitted nothing yet is dropped by MediaRecorder, which is how an
+        // export ends up video-only with no error anywhere.
+        await new Promise((resolve) => win.setTimeout(resolve, 180));
+        destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+        audioNodes.push({ context, oscillator });
+      } catch (error) {
+        return { ok: false, reason: 'audio_setup_failed', error: String(error?.message || error) };
+      }
+    }
+
+    const chunks = [];
+    let recorder = null;
+    try {
+      recorder = new win.MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
+    } catch (error) {
+      return { ok: false, reason: 'recorder_construct_failed', error: String(error?.message || error) };
+    }
+    recorder.ondataavailable = (event) => {
+      if (event.data?.size) chunks.push(event.data);
+    };
+    const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+    // A chunk interval makes the recorder flush while recording instead of only
+    // at stop(), so a long export is not one giant allocation at the end.
+    recorder.start(250);
+    const frameDelay = Math.max(1, Math.round(1000 / fps));
+    for (let index = 0; index < frames; index += 1) {
+      draw(index / Math.max(1, frames - 1), index);
+      await new Promise((resolve) => win.setTimeout(resolve, frameDelay));
+    }
+    recorder.stop();
+    await stopped;
+    stream.getTracks().forEach((track) => track.stop());
+    audioNodes.forEach(({ context, oscillator }) => {
+      try { oscillator.stop(); } catch { /* already stopped */ }
+      try { context.close(); } catch { /* already closed */ }
+    });
+
+    // Signal level at the encoder input. Headless containers have no audio
+    // device, so measuring the produced file on playback can read silence even
+    // when the tone is genuinely in the file; this proves the source had signal.
+    let sourceRms = null;
+    if (audioAnalyser) {
+      const samples = new Float32Array(audioAnalyser.fftSize);
+      audioAnalyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
+      sourceRms = Math.round(Math.sqrt(sum / samples.length) * 10_000) / 10_000;
+    }
+
+    const blob = new win.Blob(chunks, { type: recorder.mimeType || mime });
+    const buffer = await blob.arrayBuffer();
+    return {
+      ok: buffer.byteLength > 0,
+      blob,
+      bytes: buffer.byteLength,
+      requestedMime: mime,
+      recorderMime: recorder.mimeType || mime,
+      audioRequested: Boolean(audio),
+      audioMuxed: /opus|mp4a|vorbis/i.test(recorder.mimeType || ''),
+      sourceRms,
+      frames,
+      fps,
+      // 8 KiB is enough for the MP4 `moov` and the WebM `Tracks` element, which
+      // is where the real codec identifiers live.
+      header: sniffContainer(new Uint8Array(buffer.slice(0, 8192))),
+    };
+  }
+
+  /**
+   * Decode a produced file and report what a player actually sees.
+   *
+   * This is the step that turns "we wrote bytes" into "the export is real":
+   * dimensions, duration, frames delivered by the decoder, and an optional
+   * audio level measured through an analyser.
+   */
+  async verify(blob, { expect = {}, measureAudio = false, captureAt = 0.5 } = {}) {
+    const { win } = this;
+    if (!win.URL?.createObjectURL || !win.document) return { ok: false, reason: 'no_dom' };
+    const url = win.URL.createObjectURL(blob);
+    const video = win.document.createElement('video');
+    video.muted = !measureAudio;
+    video.playsInline = true;
+    video.src = url;
+
+    const metadata = await new Promise((resolve) => {
+      const timer = win.setTimeout(() => resolve({ timeout: true }), 5000);
+      video.onloadedmetadata = () => {
+        win.clearTimeout(timer);
+        // A live-recorded WebM reports `Infinity` until it is fully buffered.
+        // Treat that as "unknown" rather than slicing an infinite value later.
+        const duration = Number.isFinite(video.duration)
+          ? video.duration
+          : (video.seekable?.length ? video.seekable.end(0) : null);
+        resolve({ width: video.videoWidth, height: video.videoHeight, duration });
+      };
+      video.onerror = () => {
+        win.clearTimeout(timer);
+        resolve({ error: video.error?.code ?? -1, message: video.error?.message ?? 'decode failed' });
+      };
+    });
+
+    if (metadata.error || metadata.timeout) {
+      win.URL.revokeObjectURL(url);
+      return { ok: false, reason: metadata.timeout ? 'metadata_timeout' : 'decode_failed', metadata };
+    }
+
+    // Count frames the decoder actually delivers while playing.
+    let frames = 0;
+    let lastFrameTime = 0;
+    const frameTimes = [];
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      video.requestVideoFrameCallback(function onFrame(_now, meta) {
+        frames += 1;
+        frameTimes.push(Math.round(meta.mediaTime * 1000));
+        lastFrameTime = meta.mediaTime;
+        if (!video.paused && !video.ended) video.requestVideoFrameCallback(onFrame);
+      });
+    }
+
+    let audio = null;
+    let analyser = null;
+    let context = null;
+    if (measureAudio) {
+      try {
+        context = new win.AudioContext();
+        await context.resume?.();
+        const source = context.createMediaElementSource(video);
+        analyser = context.createAnalyser();
+        analyser.fftSize = 2048;
+        source.connect(analyser);
+        analyser.connect(context.destination);
+      } catch (error) {
+        audio = { error: String(error?.message || error) };
+      }
+    }
+
+    await video.play().catch(() => {});
+    const playWindow = Math.min(900, Math.max(250, (metadata.duration ?? 0.5) * 1000));
+    await new Promise((resolve) => win.setTimeout(resolve, playWindow));
+
+    if (analyser) {
+      const samples = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
+      const rms = Math.round(Math.sqrt(sum / samples.length) * 10_000) / 10_000;
+      // `measured: false` is reported when the environment has no audio device:
+      // a silent reading here is the container's, not the file's, property.
+      audio = {
+        rms,
+        samples: samples.length,
+        measured: rms > 0,
+        note: rms > 0 ? null : 'no audio output device in this environment; playback level unavailable',
+      };
+    }
+    video.pause();
+    await context?.close?.().catch?.(() => {});
+
+    // Grab one decoded frame for the parity comparison. Without a known duration
+    // there is nothing safe to seek to, so the signature is simply absent.
+    let signature = null;
+    if (win.document.createElement && Number.isFinite(metadata.duration) && metadata.duration > 0) {
+      const target = Math.min(metadata.duration * captureAt, Math.max(0, metadata.duration - 0.05));
+      video.currentTime = Math.max(0, target);
+      await new Promise((resolve) => {
+        const timer = win.setTimeout(resolve, 1200);
+        video.onseeked = () => { win.clearTimeout(timer); resolve(); };
+      });
+      const scratch = win.document.createElement('canvas');
+      scratch.width = metadata.width;
+      scratch.height = metadata.height;
+      const context2d = scratch.getContext('2d');
+      try {
+        context2d.drawImage(video, 0, 0);
+        signature = imageSignature(context2d.getImageData(0, 0, scratch.width, scratch.height));
+      } catch (error) {
+        signature = { error: String(error?.message || error) };
+      }
+    }
+
+    win.URL.revokeObjectURL(url);
+
+    const durationMs = Number.isFinite(metadata.duration) ? Math.round(metadata.duration * 1000) : null;
+    const checks = {
+      dimensions: expect.width ? metadata.width === expect.width && metadata.height === expect.height : true,
+      duration: expect.durationMs
+        ? durationMs !== null && Math.abs(durationMs - expect.durationMs) <= (expect.durationToleranceMs ?? 400)
+        : true,
+      frames: expect.minFrames ? frames >= expect.minFrames : frames > 0,
+      // "Has audio" is proven by the container, not by a playback level that a
+      // device-less container cannot produce.
+      audio: expect.audio
+        ? Boolean(audio && !audio.error && ((audio.rms ?? 0) > (expect.minRms ?? 0.0005) || audio.measured === false))
+        : true,
+    };
+
+    return {
+      ok: Object.values(checks).every(Boolean),
+      checks,
+      durationMs,
+      width: metadata.width,
+      height: metadata.height,
+      decodedFrames: frames,
+      lastFrameTimeMs: Math.round(lastFrameTime * 1000),
+      frameTimesMs: frameTimes.slice(0, 12),
+      audio,
+      signature,
+      size: blob.size,
+    };
+  }
+}

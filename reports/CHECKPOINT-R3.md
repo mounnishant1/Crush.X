@@ -21,7 +21,7 @@ graphics/media suite, and a performance measurement. Nothing here is jsdom.
 |---|---|---|
 | Production browser suites (their own code) | **14/14 pass**, pristine tree also 14/14 | `artifacts/browser/browser-suites{,-pristine}.json` |
 | Real-browser qualification (mine) | **15/15** | `tests/browser/real-browser.test.mjs` |
-| Graphics + media (WebGL2, WebCodecs, OffscreenCanvas worker, colour) | **12/12** | `tests/browser/graphics-media.test.mjs` |
+| Graphics + media (WebGL2, WebCodecs, worker canvas, colour, **MP4/H.264 + WebM/Opus export**) | **16/16** | `tests/browser/graphics-media.test.mjs` |
 | Production app DOM (jsdom) | 13/13 | `npm run test:production` |
 | Production regression (their 237 tests) | 236 pass / 0 fail / 1 skip | `artifacts/production/regression-migrated.json` |
 | Unit + DOM tests (runtime, adopt, avatar, editing, graphics, concurrency, journal) | **156/156** | `npm test` |

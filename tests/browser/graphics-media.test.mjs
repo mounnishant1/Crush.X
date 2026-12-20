@@ -64,9 +64,11 @@ before(async () => {
   await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'load' });
   // Evaluate the module by rewriting its `export` keywords and exposing the result.
   await page.evaluate((source) => {
+    // Strip every `export` keyword (classes, functions, async functions, consts),
+    // not just the patterns the module happened to use when this test was written.
     const transformed = source
-      .replace(/^export (class|function|const|let)/gm, '$1')
-      .concat('\nwindow.__graphics = { detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter, OffscreenRenderer, srgbToLinear, linearToSrgb, premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, toLinearFloat, fromLinearFloat, normalizedPixelSample };');
+      .replace(/^export\s+(default\s+)?(?=(async\s+)?(class|function|const|let|var))/gm, '')
+      .concat('\nwindow.__graphics = { detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter, OffscreenRenderer, MediaExporter, probeExportTargets, sniffContainer, imageSignature, signatureDistance, srgbToLinear, linearToSrgb, premultiplyAlpha, unpremultiplyAlpha, convertColorSpace, toLinearFloat, fromLinearFloat, normalizedPixelSample };');
     // eslint-disable-next-line no-new-func
     new Function(transformed)();
   }, moduleSource);
@@ -401,4 +403,172 @@ test('OffscreenCanvas renders in a Worker while the main thread stays free', asy
   assert.ok(Math.abs(r - 255) < 6 && Math.abs(g - 128) < 8 && Math.abs(b - 64) < 8, `pixel ${r},${g},${b}`);
   assert.ok(result.mainThreadTicks > 0, 'main thread must keep running its own frames');
   console.log(`# worker renderer: ${String(result.renderer).slice(0, 60)} (main-thread ticks ${result.mainThreadTicks})`);
+});
+
+test('export targets are measured, and unsupported formats are reported blocked', async () => {
+  if (skip()) return;
+  const matrix = await page.evaluate(() => window.__graphics.probeExportTargets(window));
+  console.log(`# usable containers: ${matrix.usable.join(', ')}`);
+  assert.ok(matrix.video.h264.supported, 'this Chromium should encode H.264');
+  assert.equal(matrix.video.hevc.supported, false, 'HEVC must be reported unsupported, not guessed');
+  assert.ok(matrix.containers['mp4-h264'].supported, 'MP4/H.264 must be offered');
+  assert.ok(matrix.usable.includes('mp4-h264'), 'MP4/H.264 must be usable');
+  // AAC: the honest claim is that whichever answer the platform gives is what we
+  // report, and that MP4-with-AAC is blocked when the encoder is missing.
+  if (!matrix.audio.aac.supported) {
+    assert.match(matrix.blocked.mp4AAC, /AAC/);
+    assert.equal(matrix.containers['mp4-h264,aac']?.supported, undefined, 'no AAC container is invented');
+  }
+  assert.match(matrix.blocked.hdr, /not offered|not verified/i);
+});
+
+test('H.264 MP4 export decodes back with the right dimensions, duration and frames', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(async () => {
+    const { MediaExporter, probeExportTargets } = window.__graphics;
+    const matrix = await probeExportTargets(window);
+    if (!matrix.usable.includes('mp4-h264')) return { skipped: 'mp4-h264 unavailable' };
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 284;
+    const ctx = canvas.getContext('2d');
+    const exporter = new MediaExporter({ win: window });
+    const recorded = await exporter.record({
+      canvas,
+      frames: 24,
+      fps: 30,
+      mime: 'video/mp4;codecs=avc1.42001f',
+      draw: (t) => {
+        // A moving composition, so a frozen-frame bug would show up in the
+        // signature comparison below.
+        ctx.fillStyle = `hsl(${Math.round(t * 300)}, 85%, 50%)`;
+        ctx.fillRect(0, 0, 160, 284);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(12 + Math.round(t * 120), 40, 24, 24);
+      },
+    });
+    if (!recorded.ok) return { failed: recorded.reason };
+    const verification = await exporter.verify(recorded.blob, {
+      expect: { width: 160, height: 284, durationMs: 800, durationToleranceMs: 500, minFrames: 8 },
+    });
+    return {
+      bytes: recorded.bytes,
+      recorderMime: recorded.recorderMime,
+      header: recorded.header,
+      verification,
+    };
+  });
+  if (result.skipped || result.failed) {
+    assert.fail(`MP4/H.264 export did not run: ${result.skipped ?? result.failed}`);
+  }
+  console.log(`# mp4: ${result.bytes} bytes, mime ${result.recorderMime}, header ${result.header.header}`);
+  assert.equal(result.header.container, 'mp4', 'not an MP4 file');
+  assert.ok(result.header.videoCodecs.includes('avc1'), `expected avc1 in container, saw ${result.header.videoCodecs}`);
+  assert.equal(result.verification.width, 160);
+  assert.equal(result.verification.height, 284);
+  assert.ok(result.verification.decodedFrames >= 8, `decoder delivered ${result.verification.decodedFrames} frames`);
+  assert.ok(result.verification.durationMs > 300, `duration ${result.verification.durationMs} ms`);
+  assert.deepEqual(result.verification.checks, {
+    dimensions: true, duration: true, frames: true, audio: true,
+  });
+});
+
+test('VP9 + Opus WebM export carries a decodable audio track', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(async () => {
+    const { MediaExporter } = window.__graphics;
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    const exporter = new MediaExporter({ win: window });
+    const recorded = await exporter.record({
+      canvas,
+      frames: 20,
+      fps: 30,
+      mime: 'video/webm;codecs=vp9,opus',
+      audio: { frequency: 440, gain: 0.4 },
+      draw: (t) => {
+        ctx.fillStyle = `rgb(${Math.round(255 * t)}, 40, 90)`;
+        ctx.fillRect(0, 0, 128, 128);
+      },
+    });
+    if (!recorded.ok) return { failed: recorded.reason };
+    const verification = await exporter.verify(recorded.blob, {
+      expect: { width: 128, height: 128, minFrames: 6, audio: true, minRms: 0.0005 },
+      measureAudio: true,
+    });
+    return {
+      bytes: recorded.bytes,
+      header: recorded.header,
+      recorderMime: recorded.recorderMime,
+      audioMuxed: recorded.audioMuxed,
+      sourceRms: recorded.sourceRms,
+      verification,
+    };
+  });
+  if (result.failed) assert.fail(`WebM export failed: ${result.failed}`);
+  console.log(`# webm: ${result.bytes} bytes, recorder mime ${result.recorderMime}, codecs ${result.header.videoCodecs}/${result.header.audioCodecs}, source rms ${result.sourceRms}`);
+  assert.equal(result.header.container, 'webm', `expected webm, saw ${result.header.container} (${result.header.header})`);
+  assert.match(result.recorderMime, /opus/i, 'the recorder did not mux an audio track');
+  assert.ok(
+    result.header.videoCodecs.some((codec) => /vp0[89]|V_VP[89]/.test(codec)),
+    `expected a VPx codec marker, saw ${JSON.stringify(result.header)}`,
+  );
+  assert.ok(
+    result.header.audioCodecs.some((codec) => /A_OPUS|Opus/.test(codec)),
+    `expected an Opus marker, saw ${JSON.stringify(result.header)}`,
+  );
+  assert.ok(result.verification.decodedFrames >= 6, `frames ${result.verification.decodedFrames}`);
+  assert.equal(result.audioMuxed, true, 'the muxed file must declare an audio codec');
+  assert.ok(result.sourceRms > 0.001, `tone at the encoder input had rms ${result.sourceRms}`);
+  // Playback-level RMS needs an audio output device; headless has none, so the
+  // measured flag - not a fabricated number - is what gets asserted here.
+  if (result.verification.audio.measured) {
+    assert.ok(result.verification.audio.rms > 0.0005, `playback rms ${result.verification.audio.rms}`);
+  } else {
+    console.log(`# webm playback level unavailable: ${result.verification.audio.note}`);
+  }
+});
+
+test('preview and export agree on the composition, within codec tolerance', async () => {
+  if (skip()) return;
+  const result = await page.evaluate(async () => {
+    const { MediaExporter, imageSignature, signatureDistance } = window.__graphics;
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 160;
+    const ctx = canvas.getContext('2d');
+    const draw = (t) => {
+      ctx.fillStyle = '#0b3d91';
+      ctx.fillRect(0, 0, 160, 160);
+      ctx.fillStyle = '#f4c430';
+      ctx.fillRect(Math.round(t * 80), 40, 60, 60);
+    };
+    // Preview signature from the live canvas composition.
+    draw(0.5);
+    const preview = imageSignature(ctx.getImageData(0, 0, 160, 160));
+
+    const exporter = new MediaExporter({ win: window });
+    const recorded = await exporter.record({
+      canvas, frames: 20, fps: 30, mime: 'video/mp4;codecs=avc1.42001f', draw,
+    });
+    if (!recorded.ok) return { failed: recorded.reason };
+    const verification = await exporter.verify(recorded.blob, { expect: { minFrames: 6 }, captureAt: 0.5 });
+    if (!verification.signature || verification.signature.error) return { failed: 'no decoded signature' };
+    return {
+      preview,
+      exported: verification.signature,
+      distance: signatureDistance(preview, verification.signature),
+      frames: verification.decodedFrames,
+    };
+  });
+  if (result.failed) assert.fail(`parity check could not run: ${result.failed}`);
+  console.log(`# parity: preview ${JSON.stringify(result.preview.mean)} vs export ${JSON.stringify(result.exported.mean)} (distance ${result.distance})`);
+  // The codec is lossy and the capture is at a different instant of the motion,
+  // so the assertion is on composition, not on bytes: the same dominant colours
+  // within a generous per-channel mean tolerance.
+  assert.ok(result.distance <= 24, `mean colour distance ${result.distance} between preview and export`);
+  assert.ok(result.exported.mean.b > 40, 'export lost the blue field');
 });
