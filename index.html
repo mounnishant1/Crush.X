@@ -119,6 +119,8 @@
       }
     }
   </style>
+  <!-- Crush.X unified design tokens (additive; app renders without them) -->
+  <link rel="stylesheet" href="web/tokens.css" />
 </head>
 
 <body>
@@ -226,7 +228,7 @@
     </div>
   </div>
 
-  <div id="app" class="min-h-screen"></div>
+  <div id="app" class="min-h-screen" tabindex="-1" role="application" aria-label="Crush.X"></div>
 
   <script>
     /*
@@ -1390,5 +1392,9 @@
       restoreSession();
     });
   </script>
+  <!-- Crush.X unified runtime: adaptation, overlays, motion, gestures, SYNC, AURA-X.
+       Loaded as a module so it never blocks the app; every hook is guarded and the
+       app keeps its own render + storage code. -->
+  <script type="module" src="web/crushx.js"></script>
 </body>
 </html>

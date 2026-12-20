@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-20T12:42:49.397Z",
+  "environment": {
+    "runtime": "node v22.22.3",
+    "platform": "linux/x64",
+    "cpu": "unknown",
+    "note": "V8 microbenchmarks on this container. Not device frame timing; no browser or GPU was available."
+  },
+  "results": {
+    "springStep": {
+      "iterations": 2000,
+      "p50_us": 1,
+      "p95_us": 8,
+      "max_us": 664
+    },
+    "frameRateIndependence": {
+      "metric": "position divergence between 60 Hz and 120 Hz after 300 ms (px)",
+      "naive_single_step_px": 1.785,
+      "substepped_px": 0,
+      "improvement_x": null,
+      "exact_match": true
+    },
+    "overlayCycle": {
+      "iterations": 2000,
+      "p50_us": 2,
+      "p95_us": 3,
+      "max_us": 3119
+    },
+    "stateWrite": {
+      "iterations": 1000,
+      "p50_us": 54,
+      "p95_us": 159,
+      "max_us": 30960
+    },
+    "serialise": {
+      "iterations": 2000,
+      "p50_us": 2,
+      "p95_us": 3,
+      "max_us": 142
+    },
+    "jsonStringify": {
+      "iterations": 2000,
+      "p50_us": 0,
+      "p95_us": 1,
+      "max_us": 230
+    },
+    "editPlan": {
+      "iterations": 500,
+      "p50_us": 6,
+      "p95_us": 11,
+      "max_us": 280
+    },
+    "outboxEnqueue": {
+      "iterations": 1000,
+      "p50_us": 2,
+      "p95_us": 10,
+      "max_us": 162
+    },
+    "governorEvaluate": {
+      "iterations": 2000,
+      "p50_us": 4,
+      "p95_us": 7,
+      "max_us": 964
+    },
+    "schedulerEnqueue": {
+      "iterations": 1000,
+      "p50_us": 1,
+      "p95_us": 1,
+      "max_us": 561
+    }
+  },
+  "floors": {
+    "springStep_p95_us_max": 200,
+    "overlayCycle_p95_us_max": 200,
+    "stateWrite_p95_us_max": 2000,
+    "editPlan_p95_us_max": 4000
+  },
+  "failures": []
+}

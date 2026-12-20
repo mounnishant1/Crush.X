@@ -1,0 +1,357 @@
+/**
+ * Crush.X unified design tokens.
+ *
+ * One source of truth for colour, type, spacing, radius, elevation, motion and
+ * quality budgets. Screens consume tokens instead of hard-coding Tailwind
+ * arbitrary values, which is what produced inconsistent spacing and the
+ * "looks different on every screen" problem.
+ *
+ * Loaded after the Tailwind CDN so it can override where it must, and written
+ * so the app still renders if this file fails to load (all rules are additive).
+ */
+
+:root {
+  /* Brand ramp: one hue family, no ad-hoc pinks */
+  --crush-grad-a: #ff4d8d;
+  --crush-grad-b: #a855f7;
+  --crush-grad-c: #6366f1;
+  --crush-accent: #ff4d8d;
+  --crush-accent-ink: #ffffff;
+
+  /* Surfaces (light) */
+  --crush-bg: #fff7fc;
+  --crush-surface: rgba(255, 255, 255, 0.84);
+  --crush-surface-strong: rgba(255, 255, 255, 0.97);
+  --crush-surface-sunken: rgba(244, 231, 242, 0.7);
+  --crush-line: rgba(148, 163, 184, 0.18);
+  --crush-line-strong: rgba(148, 163, 184, 0.32);
+
+  /* Ink */
+  --crush-ink: #171b2e;
+  --crush-ink-muted: #55637f;
+  --crush-ink-faint: #7c88a3;
+
+  /* Type: fluid, clamped, one scale */
+  --crush-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --crush-text-xs: clamp(0.6875rem, 0.66rem + 0.14vw, 0.75rem);
+  --crush-text-sm: clamp(0.8125rem, 0.79rem + 0.14vw, 0.875rem);
+  --crush-text-md: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  --crush-text-lg: clamp(1.125rem, 1.06rem + 0.32vw, 1.3125rem);
+  --crush-text-xl: clamp(1.375rem, 1.24rem + 0.68vw, 1.75rem);
+  --crush-text-2xl: clamp(1.75rem, 1.5rem + 1.2vw, 2.5rem);
+  --crush-leading-tight: 1.18;
+  --crush-leading-body: 1.5;
+  --crush-tracking-tight: -0.015em;
+  --crush-tracking-wide: 0.06em;
+
+  /* Spacing: 4px base, used by every surface */
+  --crush-space-1: 4px;
+  --crush-space-2: 8px;
+  --crush-space-3: 12px;
+  --crush-space-4: 16px;
+  --crush-space-5: 20px;
+  --crush-space-6: 24px;
+  --crush-space-8: 32px;
+  --crush-space-10: 40px;
+
+  /* Radius */
+  --crush-radius-sm: 10px;
+  --crush-radius-md: 16px;
+  --crush-radius-lg: 22px;
+  --crush-radius-xl: 28px;
+  --crush-radius-pill: 999px;
+
+  /* Elevation: two shadows only, depth by opacity not by border */
+  --crush-shadow-1: 0 1px 2px rgba(17, 24, 39, 0.06), 0 8px 24px rgba(124, 58, 237, 0.08);
+  --crush-shadow-2: 0 2px 6px rgba(17, 24, 39, 0.08), 0 24px 48px rgba(124, 58, 237, 0.16);
+
+  /* Motion: driven by the JS runtime, these are the CSS fallbacks */
+  --crush-motion-fast: 140ms;
+  --crush-motion-base: 220ms;
+  --crush-motion-slow: 320ms;
+  --crush-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --crush-ease-emphasised: cubic-bezier(0.05, 0.7, 0.1, 1);
+
+  /* Layout */
+  --crush-safe-top: env(safe-area-inset-top, 0px);
+  --crush-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --crush-nav-height: 64px;
+  --crush-max-content: 1100px;
+
+  /* Quality budgets: overwritten at runtime by applyEnvToDocument() */
+  --crush-blur: 18px;
+  --crush-target-fps: 90;
+  --crush-texture-scale: 1;
+  --crush-layer-budget: 6;
+  --crush-sheet-radius: var(--crush-radius-xl);
+}
+
+.dark {
+  --crush-bg: #070a13;
+  --crush-surface: rgba(15, 23, 42, 0.86);
+  --crush-surface-strong: rgba(17, 24, 39, 0.97);
+  --crush-surface-sunken: rgba(8, 12, 22, 0.7);
+  --crush-line: rgba(148, 163, 184, 0.16);
+  --crush-line-strong: rgba(148, 163, 184, 0.28);
+  --crush-ink: #eef3ff;
+  --crush-ink-muted: #a6b3cc;
+  --crush-ink-faint: #7a89a6;
+  --crush-shadow-1: 0 1px 2px rgba(2, 6, 23, 0.5), 0 10px 30px rgba(2, 6, 23, 0.45);
+  --crush-shadow-2: 0 4px 12px rgba(2, 6, 23, 0.55), 0 28px 60px rgba(2, 6, 23, 0.6);
+}
+
+/* ---------------------------------------------------------------- surfaces */
+.crush-surface {
+  background: var(--crush-surface);
+  border: 1px solid var(--crush-line);
+  border-radius: var(--crush-radius-lg);
+  box-shadow: var(--crush-shadow-1);
+  color: var(--crush-ink);
+}
+
+.crush-surface--strong {
+  background: var(--crush-surface-strong);
+  box-shadow: var(--crush-shadow-2);
+}
+
+/* Glass is a quality tier, not a decoration: it disappears under minimal. */
+.crush-glass {
+  backdrop-filter: blur(var(--crush-blur)) saturate(1.35);
+  -webkit-backdrop-filter: blur(var(--crush-blur)) saturate(1.35);
+  background: var(--crush-surface);
+}
+
+[data-quality="minimal"] .crush-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--crush-surface-strong);
+}
+
+.crush-gradient-text {
+  background: linear-gradient(120deg, var(--crush-grad-a), var(--crush-grad-b) 55%, var(--crush-grad-c));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.crush-cta {
+  background: linear-gradient(120deg, var(--crush-grad-a), var(--crush-grad-b));
+  color: var(--crush-accent-ink);
+  border-radius: var(--crush-radius-pill);
+  font-weight: 700;
+  letter-spacing: var(--crush-tracking-tight);
+  box-shadow: var(--crush-shadow-1);
+  transition: transform var(--crush-motion-fast) var(--crush-ease-standard), box-shadow var(--crush-motion-base) var(--crush-ease-standard);
+}
+
+.crush-cta:active {
+  transform: scale(0.97);
+}
+
+/* -------------------------------------------------------------------- typography */
+.crush-title {
+  font-family: var(--crush-font);
+  font-size: var(--crush-text-2xl);
+  line-height: var(--crush-leading-tight);
+  letter-spacing: var(--crush-tracking-tight);
+  font-weight: 800;
+  color: var(--crush-ink);
+}
+
+.crush-heading {
+  font-size: var(--crush-text-lg);
+  line-height: var(--crush-leading-tight);
+  letter-spacing: var(--crush-tracking-tight);
+  font-weight: 700;
+  color: var(--crush-ink);
+}
+
+.crush-body {
+  font-size: var(--crush-text-md);
+  line-height: var(--crush-leading-body);
+  color: var(--crush-ink);
+}
+
+.crush-caption {
+  font-size: var(--crush-text-sm);
+  color: var(--crush-ink-muted);
+}
+
+.crush-label {
+  font-size: var(--crush-text-xs);
+  letter-spacing: var(--crush-tracking-wide);
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--crush-ink-faint);
+}
+
+/* ------------------------------------------------------------------ layout */
+.crush-screen {
+  padding-top: calc(var(--crush-space-4) + var(--crush-safe-top));
+  padding-bottom: calc(var(--crush-nav-height) + var(--crush-safe-bottom) + var(--crush-space-4));
+  max-width: var(--crush-max-content);
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .crush-screen {
+    padding-bottom: var(--crush-space-8);
+  }
+}
+
+.crush-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crush-space-4);
+}
+
+/* ------------------------------------------------------------------ overlays */
+.crush-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--crush-space-4);
+  padding-bottom: calc(var(--crush-space-4) + var(--crush-safe-bottom));
+  background: rgba(9, 13, 24, 0.55);
+  z-index: var(--crush-z, 4000);
+}
+
+.crush-overlay[data-kind="dialog"],
+.crush-overlay[data-kind="screen"] {
+  align-items: center;
+}
+
+.crush-overlay[data-state="closed"] {
+  display: none;
+}
+
+.crush-sheet {
+  width: min(560px, 100%);
+  background: var(--crush-surface-strong);
+  border: 1px solid var(--crush-line);
+  border-radius: var(--crush-sheet-radius) var(--crush-sheet-radius) var(--crush-radius-md) var(--crush-radius-md);
+  box-shadow: var(--crush-shadow-2);
+  padding: var(--crush-space-5);
+  color: var(--crush-ink);
+  transform: translate3d(0, var(--crush-sheet-y, 0px), 0);
+  will-change: transform;
+}
+
+.crush-sheet__grabber {
+  width: 44px;
+  height: 5px;
+  border-radius: var(--crush-radius-pill);
+  background: var(--crush-line-strong);
+  margin: 0 auto var(--crush-space-3);
+  touch-action: none;
+}
+
+/* --------------------------------------------------------------- accessibility */
+.crush-focusable:focus-visible,
+[data-crush-focus]:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--crush-accent);
+  outline-offset: 2px;
+  border-radius: var(--crush-radius-sm);
+}
+
+.crush-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.crush-skip-link {
+  position: fixed;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--crush-space-3) var(--crush-space-4);
+  border-radius: var(--crush-radius-pill);
+  background: var(--crush-surface-strong);
+  color: var(--crush-ink);
+  box-shadow: var(--crush-shadow-2);
+  z-index: 9999;
+  transition: top var(--crush-motion-base) var(--crush-ease-emphasised);
+}
+
+.crush-skip-link:focus {
+  top: calc(var(--crush-space-3) + var(--crush-safe-top));
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --crush-line: rgba(71, 85, 105, 0.6);
+    --crush-ink-muted: #3b4759;
+    --crush-ink-faint: #4a5568;
+  }
+  .crush-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--crush-surface-strong);
+  }
+}
+
+/* Reduced motion is a hard stop, not a shortcut. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.crush-reduced-motion .crush-sheet {
+  transform: none !important;
+}
+
+/* ------------------------------------------------------------------ skeleton */
+.crush-skeleton {
+  border-radius: var(--crush-radius-md);
+  background: linear-gradient(90deg, var(--crush-surface-sunken) 25%, var(--crush-line) 37%, var(--crush-surface-sunken) 63%);
+  background-size: 400% 100%;
+  animation: crush-shimmer 1.4s ease infinite;
+}
+
+[data-quality="minimal"] .crush-skeleton {
+  animation: none;
+  background: var(--crush-surface-sunken);
+}
+
+@keyframes crush-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+/* ------------------------------------------------------------------ diagnostics */
+.crush-diag {
+  position: fixed;
+  right: var(--crush-space-3);
+  bottom: calc(var(--crush-nav-height) + var(--crush-safe-bottom) + var(--crush-space-3));
+  z-index: 6000;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(9, 13, 24, 0.9);
+  color: #e6edf7;
+  padding: var(--crush-space-3);
+  border-radius: var(--crush-radius-md);
+  max-width: 260px;
+  pointer-events: auto;
+}
+
+[hidden] {
+  display: none !important;
+}

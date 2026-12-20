@@ -1,0 +1,295 @@
+/**
+ * AURA-X unified runtime - state ownership, drafts and recovery.
+ *
+ * The existing app kept one JSON blob in localStorage and trusted it. That is
+ * why account switching could leak data and why a stale async response could
+ * overwrite newer state. This module keeps the same storage key so nothing is
+ * lost, but wraps it in a versioned envelope with:
+ *
+ *   schema version + migrations   - old blobs upgrade instead of resetting
+ *   account isolation             - per-account buckets, never mixed
+ *   version counters              - stale writes are rejected, not applied
+ *   drafts                        - creation work survives reload/crash
+ *   cancellation                  - every listener gets an AbortSignal
+ *   recovery                      - a corrupt blob is quarantined, not deleted
+ */
+
+export const SCHEMA_VERSION = 2;
+
+const clone = (value) =>
+  typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
+
+export function emptyEnvelope() {
+  return {
+    schema: 'crushx-state',
+    version: SCHEMA_VERSION,
+    revision: 0,
+    accounts: {},
+    activeAccountId: null,
+    ui: { theme: null, lastScreen: 'home' },
+    drafts: {},
+    quarantined: [],
+  };
+}
+
+/** v1 (bare state object) -> v2 envelope. Unknown shapes are quarantined. */
+export function migrate(raw) {
+  if (!raw || typeof raw !== 'object') return { envelope: emptyEnvelope(), migrated: false };
+  if (raw.schema === 'crushx-state' && raw.version === SCHEMA_VERSION) {
+    return { envelope: { ...emptyEnvelope(), ...raw }, migrated: false };
+  }
+  if (raw.users || raw.posts || raw.currentUserId) {
+    const envelope = emptyEnvelope();
+    for (const user of raw.users || []) {
+      envelope.accounts[user.id] = {
+        profile: clone(user),
+        posts: (raw.posts || []).filter((p) => p.userId === user.id).map(clone),
+        stories: (raw.stories || []).filter((s) => s.userId === user.id).map(clone),
+        reels: clone(raw.reels || []),
+        messages: clone(raw.messages || []),
+        savedAt: null,
+      };
+    }
+    envelope.activeAccountId = raw.currentUserId || Object.keys(envelope.accounts)[0] || null;
+    envelope.ui.theme = raw.theme || null;
+    envelope.revision = 1;
+    return { envelope, migrated: true, from: 1 };
+  }
+  const envelope = emptyEnvelope();
+  envelope.quarantined.push({ at: Date.now(), reason: 'unrecognised_schema', sample: JSON.stringify(raw).slice(0, 200) });
+  return { envelope, migrated: false, quarantined: true };
+}
+
+/**
+ * Deterministic serialisation. A JSON.stringify replacer *array* filters keys at
+ * every depth, which silently drops nested fields - that is exactly how drafts
+ * and per-account buckets disappeared in an earlier revision. This walks the
+ * object instead and sorts keys locally.
+ */
+export function serialise(value) {
+  const walk = (node) => {
+    if (node === null || typeof node !== 'object') return JSON.stringify(node);
+    if (Array.isArray(node)) return `[${node.map(walk).join(',')}]`;
+    const keys = Object.keys(node).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${walk(node[k])}`).join(',')}}`;
+  };
+  return walk(value);
+}
+
+export class StateStore {
+  constructor({ storage = null, key = 'crushx_state', now = () => Date.now(), onQuarantine = null } = {}) {
+    this.storage = storage;
+    this.key = key;
+    this.now = now;
+    this.onQuarantine = onQuarantine;
+    this.envelope = emptyEnvelope();
+    this.listeners = new Set();
+    this.conflicts = [];
+    this.writes = 0;
+    this.rejectedWrites = 0;
+    this.load();
+  }
+
+  load() {
+    let raw = null;
+    try {
+      raw = this.storage?.getItem?.(this.key) ?? null;
+    } catch {
+      raw = null;
+    }
+    if (!raw) {
+      this.envelope = emptyEnvelope();
+      return this;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      const { envelope, quarantined } = migrate(parsed);
+      this.envelope = envelope;
+      if (quarantined) this.onQuarantine?.(envelope.quarantined);
+    } catch {
+      // Corrupt payload: keep the bytes so nothing is silently destroyed.
+      this.envelope = emptyEnvelope();
+      this.envelope.quarantined.push({ at: this.now(), reason: 'unparseable', raw: String(raw).slice(0, 400) });
+      this.onQuarantine?.(this.envelope.quarantined);
+    }
+    return this;
+  }
+
+  save() {
+    try {
+      this.storage?.setItem?.(this.key, serialise(this.envelope));
+      this.writes += 1;
+    } catch {
+      /* quota or private mode: in-memory state stays authoritative */
+    }
+    return this;
+  }
+
+  // -- accounts ---------------------------------------------------------
+  get activeAccountId() {
+    return this.envelope.activeAccountId;
+  }
+
+  switchAccount(accountId) {
+    if (accountId && !this.envelope.accounts[accountId]) {
+      this.envelope.accounts[accountId] = blankAccount();
+    }
+    this.envelope.activeAccountId = accountId || null;
+    this.envelope.revision += 1;
+    this.save();
+    this._emit({ type: 'account_switched', accountId: this.envelope.activeAccountId });
+    return this.envelope.accounts[accountId] || null;
+  }
+
+  /** Per-account bucket. Returns null when no account is active - never another account's data. */
+  account(accountId = this.envelope.activeAccountId) {
+    if (!accountId) return null;
+    return this.envelope.accounts[accountId] || null;
+  }
+
+  // -- versioned updates ------------------------------------------------
+  /**
+   * Apply a mutation only if the caller's base revision is current.
+   * This is what stops a slow network response from overwriting newer edits.
+   */
+  update(mutator, { baseRevision = this.envelope.revision, accountId = null, source = 'local' } = {}) {
+    if (baseRevision !== this.envelope.revision) {
+      this.rejectedWrites += 1;
+      this.conflicts.push({ at: this.now(), expected: baseRevision, actual: this.envelope.revision, source });
+      if (this.conflicts.length > 50) this.conflicts.shift();
+      this._emit({ type: 'stale_write_rejected', expected: baseRevision, actual: this.envelope.revision });
+      return { ok: false, reason: 'stale', revision: this.envelope.revision };
+    }
+    const target = accountId ? this._bucket(accountId) : null;
+    mutator({ envelope: this.envelope, account: target, store: this });
+    this.envelope.revision += 1;
+    this.save();
+    this._emit({ type: 'updated', revision: this.envelope.revision, source });
+    return { ok: true, revision: this.envelope.revision };
+  }
+
+  _bucket(accountId) {
+    if (!accountId) return null;
+    if (!this.envelope.accounts[accountId]) this.envelope.accounts[accountId] = blankAccount();
+    return this.envelope.accounts[accountId];
+  }
+
+  // -- drafts -----------------------------------------------------------
+  saveDraft(id, payload, { accountId = this.envelope.activeAccountId } = {}) {
+    if (!accountId) throw new Error('drafts require an account');
+    this.envelope.drafts[`${accountId}::${id}`] = {
+      accountId,
+      id,
+      payload: clone(payload),
+      savedAt: this.now(),
+    };
+    this.envelope.revision += 1;
+    this.save();
+    this._emit({ type: 'draft_saved', id });
+    return this.envelope.drafts[`${accountId}::${id}`];
+  }
+
+  /** Drafts are account-scoped: another account's draft is invisible. */
+  draft(id, { accountId = this.envelope.activeAccountId } = {}) {
+    const entry = this.envelope.drafts[`${accountId}::${id}`];
+    return entry ? { ...clone(entry), ageMs: this.now() - entry.savedAt } : null;
+  }
+
+  listDrafts({ accountId = this.envelope.activeAccountId } = {}) {
+    return Object.values(this.envelope.drafts)
+      .filter((d) => d.accountId === accountId)
+      .sort((a, b) => b.savedAt - a.savedAt)
+      .map((d) => ({ ...clone(d), ageMs: this.now() - d.savedAt }));
+  }
+
+  discardDraft(id, { accountId = this.envelope.activeAccountId } = {}) {
+    const key = `${accountId}::${id}`;
+    if (!this.envelope.drafts[key]) return false;
+    delete this.envelope.drafts[key];
+    this.envelope.revision += 1;
+    this.save();
+    return true;
+  }
+
+  /** Remove an account entirely, including its drafts - account switching safety. */
+  forgetAccount(accountId) {
+    delete this.envelope.accounts[accountId];
+    for (const key of Object.keys(this.envelope.drafts)) {
+      if (key.startsWith(`${accountId}::`)) delete this.envelope.drafts[key];
+    }
+    if (this.envelope.activeAccountId === accountId) this.envelope.activeAccountId = null;
+    this.envelope.revision += 1;
+    this.save();
+    this._emit({ type: 'account_forgotten', accountId });
+    return this;
+  }
+
+  // -- subscription -----------------------------------------------------
+  subscribe(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  _emit(event) {
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(event, this.envelope);
+      } catch (error) {
+        if (typeof console !== 'undefined') console.error('[state] listener failed', error);
+      }
+    }
+  }
+
+  diagnostics() {
+    return {
+      revision: this.envelope.revision,
+      accounts: Object.keys(this.envelope.accounts),
+      activeAccountId: this.envelope.activeAccountId,
+      drafts: Object.keys(this.envelope.drafts).length,
+      quarantined: this.envelope.quarantined.length,
+      writes: this.writes,
+      rejectedWrites: this.rejectedWrites,
+    };
+  }
+}
+
+function blankAccount() {
+  return { profile: null, posts: [], stories: [], reels: [], messages: [], savedAt: null };
+}
+
+/**
+ * Cancellable async work bound to a scope. Leaving a screen or closing a sheet
+ * cancels its in-flight work, so responses cannot land on a dead view.
+ */
+export class Scope {
+  constructor(name = 'scope') {
+    this.name = name;
+    this.controller = new AbortController();
+  }
+
+  get signal() {
+    return this.controller.signal;
+  }
+
+  get cancelled() {
+    return this.controller.signal.aborted;
+  }
+
+  cancel(reason = 'cancelled') {
+    if (!this.controller.signal.aborted) this.controller.abort(reason);
+    return this;
+  }
+
+  /** Run work that is dropped silently if the scope was cancelled meanwhile. */
+  async run(work) {
+    if (this.cancelled) return { ok: false, reason: 'already_cancelled' };
+    try {
+      const value = await work(this.signal);
+      if (this.cancelled) return { ok: false, reason: 'cancelled_during_work' };
+      return { ok: true, value };
+    } catch (error) {
+      if (this.cancelled) return { ok: false, reason: 'cancelled_during_work' };
+      return { ok: false, reason: 'error', error };
+    }
+  }
+}

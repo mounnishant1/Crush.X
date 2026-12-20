@@ -1,0 +1,864 @@
+{
+  "generatedAt": "2026-12-20T12:42:31.292Z",
+  "app": {
+    "file": "index.html",
+    "bytes": 45459,
+    "stateKey": "crushx_single_file_state",
+    "screens": [
+      "home",
+      "messages",
+      "create",
+      "discover",
+      "reels",
+      "profile"
+    ],
+    "renderers": [
+      "renderHome",
+      "renderDiscover",
+      "renderCreate",
+      "renderReels",
+      "renderMessages",
+      "renderProfile",
+      "renderApp"
+    ],
+    "elementIds": 25,
+    "functions": 29,
+    "eventTypes": [
+      "click",
+      "input",
+      "change"
+    ],
+    "inlineStyles": 0,
+    "arbitraryTailwindValues": 23,
+    "zIndexLiterals": [
+      "60"
+    ],
+    "hardcodedColors": 9
+  },
+  "overlays": [
+    {
+      "id": "authOverlay",
+      "fixed": true,
+      "zIndex": null,
+      "backdrop": true,
+      "hiddenByDefault": false,
+      "role": null,
+      "ariaModal": false
+    },
+    {
+      "id": "confirmationModal",
+      "fixed": true,
+      "zIndex": "60",
+      "backdrop": true,
+      "hiddenByDefault": true,
+      "role": null,
+      "ariaModal": false
+    }
+  ],
+  "runtime": {
+    "modules": [
+      "aura.js",
+      "env.js",
+      "gestures.js",
+      "media.js",
+      "motion.js",
+      "overlays.js",
+      "perf.js",
+      "state.js",
+      "sync.js"
+    ],
+    "integration": "web/crushx.js",
+    "tokens": "web/tokens.css",
+    "loadedByIndex": true
+  },
+  "capabilities": {
+    "total": 86,
+    "byStatus": {
+      "frontend_only": 19,
+      "stub": 3,
+      "implemented": 51,
+      "native_only": 11,
+      "unavailable": 2
+    },
+    "evidencePresent": 86,
+    "evidenceMissing": [],
+    "symbolResolves": 86,
+    "symbolUnresolved": []
+  },
+  "traceability": [
+    {
+      "id": "auth.signup",
+      "status": "frontend_only",
+      "evidence": "index.html::function signUp",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "auth.signin",
+      "status": "frontend_only",
+      "evidence": "index.html::function signIn",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "auth.confirm",
+      "status": "frontend_only",
+      "evidence": "index.html::function confirmAccount",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "auth.logout",
+      "status": "frontend_only",
+      "evidence": "index.html::function logout",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "profile.read",
+      "status": "frontend_only",
+      "evidence": "index.html::function renderProfile",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "profile.update",
+      "status": "stub",
+      "evidence": "index.html::function renderProfile",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "feed.read",
+      "status": "frontend_only",
+      "evidence": "index.html::function renderHome",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "feed.like",
+      "status": "stub",
+      "evidence": "index.html::function renderHome",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "feed.comment",
+      "status": "frontend_only",
+      "evidence": "index.html::data-comment-send",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "discover.search",
+      "status": "frontend_only",
+      "evidence": "index.html::state.searchQuery",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "discover.follow",
+      "status": "frontend_only",
+      "evidence": "index.html::data-follow-user",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "media.select_file",
+      "status": "frontend_only",
+      "evidence": "index.html::id=\"mediaInput\"",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "media.request_upload_url",
+      "status": "frontend_only",
+      "evidence": "index.html::/media/upload-url",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "media.upload_object",
+      "status": "frontend_only",
+      "evidence": "index.html::async function uploadToS3",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "post.compose_caption",
+      "status": "frontend_only",
+      "evidence": "index.html::id=\"captionInput\"",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "post.publish",
+      "status": "frontend_only",
+      "evidence": "index.html::state.reels.unshift",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reel.watch",
+      "status": "frontend_only",
+      "evidence": "index.html::function renderReels",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reel.create",
+      "status": "frontend_only",
+      "evidence": "index.html::state.reels.unshift",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reel.react",
+      "status": "stub",
+      "evidence": "index.html::function renderReels",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "msg.read",
+      "status": "frontend_only",
+      "evidence": "index.html::function renderMessages",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "msg.send",
+      "status": "frontend_only",
+      "evidence": "index.html::function renderMessages",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "msg.draft_reply",
+      "status": "implemented",
+      "evidence": "aurax/integrations/crushx.py::def draft_reply",
+      "file": "aurax/integrations/crushx.py",
+      "declared": "aurax/integrations/crushx.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "msg.summarize_thread",
+      "status": "implemented",
+      "evidence": "aurax/integrations/crushx.py::def summarize_thread",
+      "file": "aurax/integrations/crushx.py",
+      "declared": "aurax/integrations/crushx.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "ui.toggle_theme",
+      "status": "frontend_only",
+      "evidence": "index.html::document.body.classList.toggle",
+      "file": "index.html",
+      "declared": "index.html",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lens.open",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensEngineBootstrap.cs::LensEngineBootstrap",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensEngineBootstrap.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensEngineBootstrap.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lens.close",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/NativeLensUI.cs::class NativeLensUI",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/NativeLensUI.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/NativeLensUI.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lens.switch",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs::class LensCatalog",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "tracking.start_face",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/FaceTrackingManager.cs::class FaceTrackingManager",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/FaceTrackingManager.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/FaceTrackingManager.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "tracking.stop_face",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/MockTrackingProvider.cs::class MockTrackingProvider",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/MockTrackingProvider.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/MockTrackingProvider.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "capture.save_photo",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs::SavePhoto",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "capture.discard",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs::class CaptureManager",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lens.favorite",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs::ToggleFavorite",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lens.rank",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs::Ranked",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lens.record_usage",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs::RecordUsage",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lens.reset_prefs",
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs::Reset",
+      "file": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "declared": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "intent.classify",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/intent.py::def classify",
+      "file": "aurax/pipeline/intent.py",
+      "declared": "aurax/pipeline/intent.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "intent.detect_language",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/intent.py::def detect_language",
+      "file": "aurax/pipeline/intent.py",
+      "declared": "aurax/pipeline/intent.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "intent.detect_unknown",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/intent.py::def detect_unknown",
+      "file": "aurax/pipeline/intent.py",
+      "declared": "aurax/pipeline/intent.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "intent.detect_multi_intent",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/intent.py::def detect_multi_intent",
+      "file": "aurax/pipeline/intent.py",
+      "declared": "aurax/pipeline/intent.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "intent.extract_entities",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/intent.py::def extract_entities",
+      "file": "aurax/pipeline/intent.py",
+      "declared": "aurax/pipeline/intent.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "intent.detect_injection",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/intent.py::def detect_injection",
+      "file": "aurax/pipeline/intent.py",
+      "declared": "aurax/pipeline/intent.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "memory.store",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/memory.py::def store",
+      "file": "aurax/pipeline/memory.py",
+      "declared": "aurax/pipeline/memory.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "memory.recall",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/memory.py::def recall",
+      "file": "aurax/pipeline/memory.py",
+      "declared": "aurax/pipeline/memory.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "memory.correct",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/memory.py::def correct",
+      "file": "aurax/pipeline/memory.py",
+      "declared": "aurax/pipeline/memory.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "memory.delete",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/memory.py::def delete",
+      "file": "aurax/pipeline/memory.py",
+      "declared": "aurax/pipeline/memory.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "memory.set_consent",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/memory.py::def set_consent",
+      "file": "aurax/pipeline/memory.py",
+      "declared": "aurax/pipeline/memory.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "memory.context_window",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/memory.py::def context_window",
+      "file": "aurax/pipeline/memory.py",
+      "declared": "aurax/pipeline/memory.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "route.agent",
+      "status": "implemented",
+      "evidence": "aurax/router/predictor.py::def predict_agent",
+      "file": "aurax/router/predictor.py",
+      "declared": "aurax/router/predictor.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "route.agent_multilabel",
+      "status": "implemented",
+      "evidence": "aurax/router/predictor.py::def predict_agent_multilabel",
+      "file": "aurax/router/predictor.py",
+      "declared": "aurax/router/predictor.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "route.agent_explain",
+      "status": "implemented",
+      "evidence": "aurax/router/predictor.py::def explain_agent",
+      "file": "aurax/router/predictor.py",
+      "declared": "aurax/router/predictor.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "route.capability",
+      "status": "implemented",
+      "evidence": "aurax/router/predictor.py::def predict_capability",
+      "file": "aurax/router/predictor.py",
+      "declared": "aurax/router/predictor.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "route.domain",
+      "status": "implemented",
+      "evidence": "aurax/router/predictor.py::def predict_domain",
+      "file": "aurax/router/predictor.py",
+      "declared": "aurax/router/predictor.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "route.confidence",
+      "status": "implemented",
+      "evidence": "aurax/router/predictor.py::def confidence",
+      "file": "aurax/router/predictor.py",
+      "declared": "aurax/router/predictor.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "plan.create",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/planner.py::def create",
+      "file": "aurax/pipeline/planner.py",
+      "declared": "aurax/pipeline/planner.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "plan.decompose",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/planner.py::def decompose",
+      "file": "aurax/pipeline/planner.py",
+      "declared": "aurax/pipeline/planner.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "plan.estimate_cost",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/planner.py::def estimate_cost",
+      "file": "aurax/pipeline/planner.py",
+      "declared": "aurax/pipeline/planner.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "plan.parallelize",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/planner.py::def parallelize",
+      "file": "aurax/pipeline/planner.py",
+      "declared": "aurax/pipeline/planner.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "plan.revise",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/planner.py::def revise",
+      "file": "aurax/pipeline/planner.py",
+      "declared": "aurax/pipeline/planner.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reason.arithmetic",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def arithmetic",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reason.algebra",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def algebra",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reason.deduce",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def deduce",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reason.solve_constraints",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def solve_constraints",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reason.schedule",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def schedule",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "reason.allocate",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def allocate",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "code.explain",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def explain_code",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "research.gather",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def gather",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "research.verify_claim",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def verify_claim",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "research.summarize",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def summarize",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lang.translate",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def translate",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "lang.transliterate",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def transliterate",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "creative.ideate",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def ideate",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "creative.story",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def story",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "rec.recommend",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def recommend",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "avatar.speak",
+      "status": "unavailable",
+      "evidence": "aurax/pipeline/reasoning.py::def avatar_speak",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "video.edit_clip",
+      "status": "unavailable",
+      "evidence": "aurax/pipeline/reasoning.py::def edit_video",
+      "file": "aurax/pipeline/reasoning.py",
+      "declared": "aurax/pipeline/reasoning.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "perm.check",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/permission.py::def check",
+      "file": "aurax/pipeline/permission.py",
+      "declared": "aurax/pipeline/permission.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "perm.classify_risk",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/permission.py::def classify_risk",
+      "file": "aurax/pipeline/permission.py",
+      "declared": "aurax/pipeline/permission.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "perm.require_consent",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/permission.py::def require_consent",
+      "file": "aurax/pipeline/permission.py",
+      "declared": "aurax/pipeline/permission.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "perm.audit_log",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/permission.py::def audit_log",
+      "file": "aurax/pipeline/permission.py",
+      "declared": "aurax/pipeline/permission.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "verify.answer",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/verification.py::def answer",
+      "file": "aurax/pipeline/verification.py",
+      "declared": "aurax/pipeline/verification.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "verify.format",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/verification.py::def format",
+      "file": "aurax/pipeline/verification.py",
+      "declared": "aurax/pipeline/verification.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "verify.tool_choice",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/verification.py::def tool_choice",
+      "file": "aurax/pipeline/verification.py",
+      "declared": "aurax/pipeline/verification.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "verify.authz_scope",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/verification.py::def authz_scope",
+      "file": "aurax/pipeline/verification.py",
+      "declared": "aurax/pipeline/verification.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "exec.read",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/execution.py::def read",
+      "file": "aurax/pipeline/execution.py",
+      "declared": "aurax/pipeline/execution.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "exec.write",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/execution.py::def write",
+      "file": "aurax/pipeline/execution.py",
+      "declared": "aurax/pipeline/execution.py",
+      "present": true,
+      "symbolResolves": true
+    },
+    {
+      "id": "exec.abstain",
+      "status": "implemented",
+      "evidence": "aurax/pipeline/execution.py::def abstain",
+      "file": "aurax/pipeline/execution.py",
+      "declared": "aurax/pipeline/execution.py",
+      "present": true,
+      "symbolResolves": true
+    }
+  ]
+}
