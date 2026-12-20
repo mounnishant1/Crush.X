@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-20T14:52:05.962Z",
-  "target": "/tmp/prod4",
+  "generatedAt": "2026-12-20T15:20:58.708Z",
+  "target": "/tmp/candidate2",
   "dryRun": false,
   "rules": [
     {

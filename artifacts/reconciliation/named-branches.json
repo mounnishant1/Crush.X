@@ -1,0 +1,34 @@
+{
+ "generatedAt": "2026-12-20T15:22:38.658Z",
+ "ourHead": "930ae32b711e99cac5a4b56ed4f40445aa3d0fb5",
+ "mergesPerformed": 0,
+ "branches": [
+  {
+   "id": "pr102-editor-avatar",
+   "ref": "refs/remotes/origin/arena/2ae4757b-crush-x",
+   "role": "Editor X + Avatar ecosystem (PR #102) - our integration base",
+   "exists": true,
+   "tip": "cce0d585835db5fb6aca1d3cbd6fd0f22b401bf4",
+   "treeIsWebApp": true,
+   "filesVsOurHead": 860
+  },
+  {
+   "id": "camera-lens",
+   "ref": "refs/remotes/origin/arena/1c02b365-crush-x",
+   "role": "Camera/Lens + AURA feed receipts (PR #99)",
+   "exists": true,
+   "tip": "b2a84024e424736dbd9e3e29cb3bbac1f0d84bf4",
+   "treeIsWebApp": true,
+   "filesVsOurHead": 833
+  },
+  {
+   "id": "aura-r169",
+   "ref": "refs/remotes/origin/arena/6aa2b27f-crush-x",
+   "role": "named by the task as AURA-X R169",
+   "exists": true,
+   "tip": "f1e82963be488675cbf5d66b2a4214b7cf2d67c9",
+   "treeIsWebApp": true,
+   "filesVsOurHead": 268
+  }
+ ]
+}

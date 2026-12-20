@@ -1,0 +1,187 @@
+{
+  "generatedAt": "2026-12-20T15:16:48.153Z",
+  "target": "/tmp/candidate",
+  "browser": {
+    "version": "158.0.8127.0"
+  },
+  "suites": [
+    {
+      "file": "aura-remote-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 2322,
+      "assertions": 0,
+      "output": [
+        "AURA-X remote opt-in browser flow PASS"
+      ],
+      "failure": null
+    },
+    {
+      "file": "aura-ui-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1838,
+      "assertions": 0,
+      "output": [
+        "AURA-X + Privacy browser flows PASS"
+      ],
+      "failure": null
+    },
+    {
+      "file": "auth-android-inputs-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1246,
+      "assertions": 1,
+      "output": [
+        "PASS: Android-sized Chromium login has two clean visible fields, neutral focus, autofill hooks, signup behavior and no horizontal clipping."
+      ],
+      "failure": null
+    },
+    {
+      "file": "content-connected-ui-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1150,
+      "assertions": 0,
+      "output": [
+        "Connected AURA-X content UI PASS"
+      ],
+      "failure": null
+    },
+    {
+      "file": "content-ui-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1593,
+      "assertions": 0,
+      "output": [
+        "Content Intelligence browser flows PASS"
+      ],
+      "failure": null
+    },
+    {
+      "file": "dp-photo-viewer-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1590,
+      "assertions": 1,
+      "output": [
+        "PASS: DP tap, fullscreen, pinch stretch, double-tap, zoom/reset, keyboard close, chat non-navigation and URL safety."
+      ],
+      "failure": null
+    },
+    {
+      "file": "horizontal-nav-browser.cjs",
+      "passed": false,
+      "exitCode": 1,
+      "durationMs": 1687,
+      "assertions": 1,
+      "output": [
+        "PASS: Real Chromium Reels swipe right -> Messages"
+      ],
+      "failure": "AssertionError [ERR_ASSERTION]: [data-advanced-comments] missing on Reel 1\n\n0 !== 1\n\n    at /tmp/candidate/tests/horizontal-nav-browser.cjs:123:14 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 0,\n  expected: 1,\n  operator: 'strictEqual',\n  diff: 'simple'\n}"
+    },
+    {
+      "file": "monochrome-player-icons-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 639,
+      "assertions": 1,
+      "output": [
+        "PASS: real thumbnails, no play overlays, corner views, dynamic cards, navigation, reduced motion."
+      ],
+      "failure": null
+    },
+    {
+      "file": "navigation-touch-step254-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1075,
+      "assertions": 1,
+      "output": [
+        "PASS: Explore touch, actual view badge, ranked Reel opening, rail wheel ownership, icon targets, Profile Back restoration and mobile bounds"
+      ],
+      "failure": null
+    },
+    {
+      "file": "os-feature-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1590,
+      "assertions": 0,
+      "output": [
+        "Crush.X OS Step 7 full-screen feature/navigation smoke PASS"
+      ],
+      "failure": null
+    },
+    {
+      "file": "reel-options-auto-hide-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 9991,
+      "assertions": 1,
+      "output": [
+        "PASS: Reels secondary Shop/extra option slots auto-hide at 2.8s, More/tap reveal and repeat for Reel #5; primary actions remain."
+      ],
+      "failure": null
+    },
+    {
+      "file": "search-reference-step261-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1366,
+      "assertions": 0,
+      "output": [
+        "Step261 mobile browser Search/Suggestions/For you/Accounts/Audio/Tags/Back PASS"
+      ],
+      "failure": null
+    },
+    {
+      "file": "story-studio-navigation-step255-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 1221,
+      "assertions": 1,
+      "output": [
+        "PASS: Story focus, Enter, next, canceled swipe and Studio gallery > editor > text > back > close on mobile"
+      ],
+      "failure": null
+    },
+    {
+      "file": "whole-app-mock-smoke-browser.cjs",
+      "passed": true,
+      "exitCode": 0,
+      "durationMs": 10213,
+      "assertions": 0,
+      "output": [
+        "Verified MOCK: Login/signup",
+        "Verified MOCK: Home/feed likes",
+        "Verified MOCK: Stories viewer",
+        "Verified MOCK: Reels player",
+        "Verified MOCK: Explore/search",
+        "Verified MOCK: Profile & DP zoom",
+        "Verified MOCK: Save/unsave",
+        "Verified MOCK: Comment draft",
+        "Verified MOCK: Create/editor entry",
+        "Verified MOCK: Messages local draft",
+        "Verified MOCK: Groups draft",
+        "Verified MOCK: Notes"
+      ],
+      "failure": null
+    }
+  ],
+  "summary": {
+    "total": 14,
+    "passed": 13,
+    "failed": 1,
+    "allPassed": false
+  },
+  "environment": {
+    "chromium": "/tmp/chromium",
+    "libs": "/tmp/chromium-libs/lib",
+    "shim": "/home/user/Crush.X/tools/browser/pw-shim.cjs",
+    "note": "Headless Chromium in a container: no GPU, no camera, CDN assets unreachable."
+  },
+  "blocked": []
+}
