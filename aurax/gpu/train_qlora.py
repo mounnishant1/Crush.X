@@ -156,6 +156,17 @@ def length_sorted_batches(dataset: ChatDataset, micro_batch: int, seed: int) -> 
 # model
 # ---------------------------------------------------------------------------
 def build_model(config: TrainConfig, *, tiny_config: dict | None = None) -> tuple[Any, Any]:
+    # Refuse on a missing base model BEFORE importing the GPU stack so the
+    # guard works on CPU-only machines without torch/peft installed.
+    model_path: Path | None = None
+    if tiny_config is None:
+        model_path = Path(config.model_dir)
+        if not model_path.exists():
+            raise TrainingRefused(
+                f"base model directory not found: {model_path}. Point --model-dir at your "
+                "local Qwen2.5-1.5B-Instruct snapshot."
+            )
+
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -175,12 +186,7 @@ def build_model(config: TrainConfig, *, tiny_config: dict | None = None) -> tupl
         model = get_peft_model(model, lora)
         return model, tokenizer
 
-    model_path = Path(config.model_dir)
-    if not model_path.exists():
-        raise TrainingRefused(
-            f"base model directory not found: {model_path}. Point --model-dir at your "
-            "local Qwen2.5-1.5B-Instruct snapshot."
-        )
+    assert model_path is not None
     tokenizer = AutoTokenizer.from_pretrained(str(model_path), use_fast=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -266,8 +272,8 @@ def _evaluate(model: Any, dataset: ChatDataset, config: TrainConfig, device: str
 
 def train(config: TrainConfig, *, tiny_config: dict | None = None,
           max_wall_seconds: float | None = None) -> dict[str, Any]:
-    import torch
-
+    # Safety refusals run BEFORE torch is imported: refusal paths are pure and
+    # must work on CPU-only machines without the GPU stack installed.
     out_dir = Path(config.out_dir) if config.out_dir else PATHS.artifacts / "gpu" / config.run_id
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = out_dir / "train_log.jsonl"
@@ -292,6 +298,8 @@ def train(config: TrainConfig, *, tiny_config: dict | None = None,
         pass
     if free_gb and free_gb < 3.0:
         raise TrainingRefused(f"only {free_gb:.1f} GB free; checkpoints need ~3 GB each")
+
+    import torch
 
     random.seed(config.seed)
     torch.manual_seed(config.seed)

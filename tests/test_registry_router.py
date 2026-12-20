@@ -45,8 +45,12 @@ def test_unavailable_capabilities_are_explicit(registry):
     for cap in unavailable:
         assert cap.status in {"unavailable", "stub"}, f"{cap.id} -> {cap.status}"
     ids = {c.id for c in unavailable}
+    # The combined master also blocks client-side upload/publish (uploadToS3
+    # refuses without a verified contract), so those three are honestly
+    # unavailable alongside the AURA-X stubs.
     assert ids == {"video.edit_clip", "avatar.speak", "profile.update",
-                   "feed.like", "reel.react"}, ids
+                   "feed.like", "reel.react", "media.request_upload_url",
+                   "post.publish", "reel.create"}, ids
     # A stub is *known* but not implemented; it must not be reported as available
     # for execution without its own binding, and it must stay labelled a stub.
     stubs = [c for c in registry.capabilities if c.status == "stub"]

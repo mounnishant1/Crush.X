@@ -153,9 +153,9 @@
       "risk": "write",
       "reversible": false,
       "requires_consent": true,
-      "status": "frontend_only",
-      "evidence": "index.html::/media/upload-url",
-      "summary": "Request a presigned S3 upload URL from the configured API Gateway."
+      "status": "unavailable",
+      "evidence": "index.html::Publishing unavailable",
+      "summary": "Request a presigned S3 upload URL. BLOCKED in the combined master: no verified upload contract; uploadToS3 refuses without sending."
     },
     {
       "id": "media.upload_object",
@@ -189,9 +189,9 @@
       "risk": "write",
       "reversible": false,
       "requires_consent": true,
-      "status": "frontend_only",
-      "evidence": "index.html::state.reels.unshift",
-      "summary": "Publish the uploaded asset as a reel in app state."
+      "status": "unavailable",
+      "evidence": "index.html::uploadToS3",
+      "summary": "Publish the uploaded asset as a reel in app state. BLOCKED in the combined master: uploadToS3 refuses before any state mutation."
     },
     {
       "id": "reel.watch",
@@ -213,9 +213,9 @@
       "risk": "write",
       "reversible": false,
       "requires_consent": true,
-      "status": "frontend_only",
-      "evidence": "index.html::state.reels.unshift",
-      "summary": "Create a reel entry from an uploaded asset."
+      "status": "unavailable",
+      "evidence": "index.html::uploadToS3",
+      "summary": "Create a reel. BLOCKED in the combined master: no creation path exists; publishing entry refuses."
     },
     {
       "id": "reel.react",

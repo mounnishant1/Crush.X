@@ -80,3 +80,70 @@ Get-ChildItem -Recurse -Filter build.gradle | Select FullName
 
 **Rule honored:** no Gradle/Unity/APK/device result is claimed anywhere in this delivery
 because none was executed here.
+
+## 6. Combined production candidate (branch integration, 2026-12-19)
+
+This branch is now the combined CrushX production-master candidate (PR #102, draft,
+never merged/squashed/deployed). It reconciles:
+
+- `arena/1c02b365-crush-x` — Advanced Camera & Lens: fully ancestor (`b2a8402`), 0 unique commits.
+- `arena/c3f3d5fa-crush-x` — Advanced Avatar X: **branch absent on origin**; Avatar X content
+  verified in-tree (`avatar-core.js`, `avatar-studio.js`, `tests/avatar-*.test.cjs`).
+- `arena/7270e3f7-crush-x` — AURA-X R166 unified runtime: merged (`9090e3b`, only `.gitignore`
+  conflicted — resolved as union, both sides kept). 192 files, +46,133 lines.
+- `arena/2ae4757b-crush-x` — Editor X / integrated production (this branch).
+
+### Python stack (AURA-X) — reproducible commands
+
+```powershell
+# Windows workstation (CPU-only verification; no CUDA claimed here)
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv\Scripts\pip install peft transformers accelerate
+.venv\Scripts\python -m pytest tests/ -q          # must exit 0
+.venv\Scripts\python -m unittest discover -s tests -p "test_*.py"   # must exit 0
+```
+
+Linux/macOS equivalents use `python3 -m pip install ...` (PEP 668 environments:
+add `--break-system-packages`).
+
+### Verification executed here (combined tree)
+
+- 18 editor suites (source-unit block): **194 tests, 0 fail**; all flow scripts OK.
+- Frontend node block: all `node --check` and `node --test` suites green
+  (unified-player, publishing, coins, music, story/nav/repost, content, aura-x,
+  avatar, reels-quality, highlights-r2 ×7, aura-remote, ai-workflows).
+- `python -m unittest discover`: **OK (skipped=10)** — skips are the
+  `test_captured_media` ffmpeg/ffprobe gates (no local ffmpeg, no root to install;
+  environment-gated, not disabled).
+- `python -m pytest tests/`: **0 failed** (registry 35/86/20 + verify **141/141**
+  references, permissions, pipeline safety, router, serving, training incl. the
+  CPU-control run which executes on CPU with `torch.cuda.is_available() == False`).
+
+### Honest qualification state (R166)
+
+- `reports/FINAL_QUALIFICATION.md` records R166 as
+  **`production_qualified: false`, `execution_authorized: false`, `auto_promote: false`**
+  (GPU layer CPU-validated only; never ran on CUDA; 0 human-reviewed rows).
+  This merge does NOT promote it — per standing rules, no auto-deploy of
+  unqualified AURA-X models.
+- Registry evidence: `registry/evidence_report.json` regenerated — 141/141.
+  `media.request_upload_url`, `post.publish`, `reel.create` are now honestly
+  `unavailable` in the combined master: `uploadToS3` refuses before any request
+  or state mutation ("Publishing unavailable…"). Their evidence points at the
+  refusal, not at removed symbols.
+- R168-E evaluation evidence was searched for and **not present** on any
+  integrated branch — recorded as not located, not claimed.
+
+### CI (strengthened, not weakened)
+
+`.github/workflows/frontend.yml` python step now installs `requirements.txt`,
+CPU torch, `peft/transformers/accelerate` and runs **both** `unittest discover`
+and `pytest tests/ -q`. All pre-existing checks were kept.
+
+### Still not executed (unchanged blockers)
+
+- No Gradle/Unity build, no APK, no physical device, no browser-run here
+  (Playwright/GH-runners only). §5 commands above remain the Windows path;
+  device QA remains `docs/EDITOR-DEVICE-QA-REPORT.md`.

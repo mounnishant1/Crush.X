@@ -18,15 +18,15 @@
   },
   "failures": [],
   "status_breakdown": {
-    "frontend_only": 19,
+    "frontend_only": 16,
     "stub": 3,
+    "unavailable": 5,
     "implemented": 51,
-    "native_only": 11,
-    "unavailable": 2
+    "native_only": 11
   },
   "claimable_implementation_ratio": {
-    "available": 81,
+    "available": 78,
     "total": 86,
-    "ratio": 0.9419
+    "ratio": 0.907
   }
 }
