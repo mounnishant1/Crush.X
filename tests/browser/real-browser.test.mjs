@@ -769,3 +769,65 @@ test('shared guardVisible suppresses real hidden-tab ticks and resumes on show',
   assert.equal(result.isVisible, true);
   await context.close();
 });
+
+test('Editor X plans an export, the shared runner encodes it, and the file decodes', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  const report = await page.evaluate(async () => {
+    const runtime = globalThis.CrushXRuntime;
+    const editor = globalThis.CrushXEditor;
+    if (!runtime?.exportRunner) return { missing: 'CrushXRuntime.exportRunner' };
+    if (!editor?.createEditor) return { missing: 'CrushXEditor.createEditor' };
+
+    // The app's own editing session, and the app's own export planner.
+    const session = editor.createEditor({ entryPoint: 'chat' });
+    const plan = session.planExport({
+      destination: 'chat',
+      kind: 'video',
+      fps: 30,
+      capabilities: {
+        videoCodecs: ['h264'],
+        imageFormats: ['jpeg'],
+        maxResolution: { width: 1920, height: 1920 },
+        maxFps: 60,
+        hardwareEncode: false,
+      },
+    });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = plan.width;
+    canvas.height = plan.height;
+    const ctx = canvas.getContext('2d');
+    const result = await runtime.exportRunner().run({
+      plan: { ...plan, durationFrames: 12 },
+      canvas,
+      frames: 12,
+      draw: (t01, index) => {
+        ctx.fillStyle = `hsl(${Math.round(t01 * 300)}, 70%, ${30 + (index % 5) * 6}%)`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff';
+        ctx.font = '48px sans-serif';
+        ctx.fillText(`frame ${index}`, 40, 120);
+      },
+    });
+    return {
+      stage: result.stage,
+      ok: result.ok,
+      plan: result.plan,
+      delivered: result.delivered,
+      substituted: result.substituted,
+      reasons: result.reasons || null,
+    };
+  });
+
+  assert.equal(report.missing, undefined, `the app has no export surface: ${report.missing}`);
+  assert.equal(report.stage, 'done', JSON.stringify(report.reasons || report));
+  assert.equal(report.ok, true, JSON.stringify(report.delivered));
+  assert.equal(report.delivered.width, report.plan.width, 'decoded width must match the plan');
+  assert.equal(report.delivered.height, report.plan.height, 'decoded height must match the plan');
+  assert.ok(report.delivered.bytes > 2000, `file must have real bytes: ${report.delivered.bytes}`);
+  assert.ok(report.delivered.decodedFrames >= 8, `decoder must deliver frames: ${report.delivered.decodedFrames}`);
+  assert.match(report.delivered.mime, /mp4/, 'the chat destination is planned as H.264/MP4');
+  assert.equal(report.substituted, false, JSON.stringify(report.delivered));
+  await context.close();
+});

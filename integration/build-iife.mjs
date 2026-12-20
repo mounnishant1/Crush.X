@@ -36,6 +36,7 @@ const ORDER = [
   'web/runtime/editing.js',
   'web/runtime/assets.js',
   'web/runtime/graphics.js',
+  'web/runtime/export-runner.js',
   'web/crushx.js',
 ];
 
@@ -138,6 +139,7 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
       MediaExporter, probeExportTargets, sniffContainer, imageSignature, signatureDistance,
       BLEND_MODES, COMPOSE_MODES,
       DraftJournal, AssetStore, sha256,
+      ExportRunner, EXPORT_RUNNER_VERSION,
     },
     coordinator,
     governor,
@@ -153,6 +155,8 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
     overlay: (...a) => adopt.overlay(...a),
     moduleStorage: (...a) => adopt.storage(...a),
     isVisible: (...a) => adopt.isVisible(...a),
+    // One export path: Editor X plans, this encodes, then decodes to verify.
+    exportRunner: (options = {}) => new ExportRunner({ win: global, ...options }),
     guardVisible: (...a) => adopt.guardVisible(...a),
     // Graphics: one compositor owner, one encoder, one capability probe.
     graphics: {

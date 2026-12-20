@@ -768,3 +768,4 @@ test('render targets ping-pong offscreen, and the memory budget refuses instead 
   assert.ok(result.diagnostics.textureBytes <= result.diagnostics.budgetBytes, 'budget exceeded');
   assert.equal(result.diagnostics.targets, 1);
 });
+

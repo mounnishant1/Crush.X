@@ -18,16 +18,16 @@ This round did two things and refused a third:
 
 | Gate | Result | Artifact |
 |---|---|---|
-| Unit + DOM (`npm test`) | **167/167** (9 files) | — |
-| Browser (`npm run test:browser`) | **41/41** — real-browser 19, graphics-media 20, visual 2 | `tests/browser/*` |
+| Unit + DOM (`npm test`) | **176/176** (10 files) | — |
+| Browser (`npm run test:browser`) | **42/42** — real-browser 20, graphics-media 20, visual 2 | `tests/browser/*` |
 | Production browser suites (their own, real Chromium 158) | **14/14** | `artifacts/browser/browser-suites.json` |
 | Production app DOM (jsdom) | **13/13** | `npm run test:production` |
-| Production regression (their 237 tests, 30 suites) | **236 pass / 0 fail / 1 skip** | `artifacts/production/regression-visibility-guard.json` |
+| Production regression (their 237 tests, 30 suites) | **236 pass / 0 fail / 1 skip** | `artifacts/production/regression-export-runner.json` |
 | Python (AURA-X) | **116 pass** | `.venv/bin/python -m pytest` |
 | Installer lifecycle | **9/9 stages** | `artifacts/production/install-evidence.json` |
 | Migration rules | **12** rules, 12 migrated, 0 failed, rollback-on-gate | `artifacts/migration/migration-report.json` |
 
-Bundle: 15 modules, 82 top-level names, **249,999 B**, `--verify` ok, 44 app modules
+Bundle: 16 modules, 87 top-level names, **259,574 B**, `--verify` ok, 44 app modules
 after the runtime script tag.
 
 ## Branch reconciliation (0 merges)
@@ -50,10 +50,22 @@ Two candidates were built and run rather than merged:
 
 No lens catalogue entry changed, no qualification gate moved.
 
+## Export is now wired end to end (P3, partial)
+
+`web/runtime/export-runner.js` connects Editor X's `planExport()` to the verified
+encoder and decoder. A real browser test plans a `chat` export through the app's
+own `CrushXEditor` session, encodes 12 frames of a 720×1280 canvas, decodes the
+file back and checks dimensions, frame count, MP4 container and no substitution.
+Nine unit tests pin the honesty branches (refuse instead of downgrade, HDR
+blocked, `substituted` reported, `audio.measured` never faked). Details:
+`docs/EXPORT-PIPELINE.md`.
+
+What is *still* missing is the user-visible surface: `editor/*.cjs` has no screen,
+so Editor X's 20 entry points remain unbuilt UI. Export from an app button is not
+done, and is not claimed.
+
 ## Still not done — do not claim otherwise
 
-- P3 export wiring into Editor X's real export button (the encoder/model layer is
-  tested; the UI path is not).
 - P4 HDR / Display-P3 — remains **explicitly blocked**; no end-to-end verification.
 - P5 lens-by-lens upgrades on top of candidate B's Unity/OS subset.
 - P6 52-blendshape rigged glTF avatar productionisation.

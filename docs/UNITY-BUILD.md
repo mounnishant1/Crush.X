@@ -34,6 +34,19 @@ is therefore not a Gradle tree: **the APK comes from this Unity project.**
 
 A new build script would duplicate and weaken these guards, so none was added.
 
+### Newly verified settings (read from the PR #102 tree, 2026-12-20)
+
+`docs/WINDOWS_VERIFICATION.md` records the full sheet. The facts that matter for
+anyone running the commands below:
+
+| Setting | Value | Consequence |
+|---|---|---|
+| `AndroidTargetArchitectures` | `2` | **ARM64 only** — no ARMv7 APK, no x86 emulator install |
+| `scriptingBackend.Android` | `1` | **IL2CPP**; Mono-only debugging assumptions do not apply |
+| Graphics API list for AndroidPlayer | Vulkan (11) then GLES3 (21) | a device that fails Vulkan silently falls back to GLES3 — record which one ran before claiming anything about shaders |
+| `AndroidTargetSdkVersion` | `0` | automatic = the newest SDK installed on the build machine; pin it on CI or the artifact is not reproducible |
+| Enabled scenes | `Assets/CrushXStartup.unity`, `Assets/SCENES/CrushXNativeAR.unity` | the AR scene is mandatory or `DevelopmentApk` throws |
+
 ## 2. Reproducible commands (Windows PowerShell 5.1+, Editor closed)
 
 Verified paths from `docs/ANDROID-VERIFICATION.md` (repo `F:\CrushX-Git\Crush.X`,

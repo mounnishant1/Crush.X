@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-20T15:29:09.212Z",
+ "generatedAt": "2026-12-20T15:33:23.333Z",
  "target": "/tmp/prod4",
  "ok": true,
  "stages": [
@@ -7,7 +7,7 @@
    "name": "bootstrap-uninstalled",
    "passed": true,
    "detail": {
-    "backups": 10,
+    "backups": 11,
     "restoredFrom": "index-2026-12-20T14-52-06-208Z.html",
     "note": "restored pre-install backup index-2026-12-20T14-52-06-208Z.html"
    }
@@ -37,17 +37,17 @@
    "passed": true,
    "detail": {
     "ok": true,
-    "output": "    \"bundleBytes\": 249999 |   } | }",
+    "output": "    \"bundleBytes\": 259574 |   } | }",
     "bytesBefore": 88628,
     "bytesAfter": 88878,
-    "indexSha256After": "1bc1e00004997daec09e4257083e8fb9ce708f894e5f00a49cbee8db4e4481e1"
+    "indexSha256After": "8205fc75695543a3323d3746b8dc6f01916bef4439150aa8fd69a91ed66c358c"
    }
   },
   {
    "name": "verify",
    "passed": true,
    "detail": {
-    "report": "    \"backups\": 11 |   } | }"
+    "report": "    \"backups\": 12 |   } | }"
    }
   },
   {
@@ -64,7 +64,7 @@
    "passed": true,
    "detail": {
     "ok": true,
-    "output": "  \"ok\": true, |   \"runtimeVersion\": \"b62b5853\" | }",
+    "output": "  \"ok\": true, |   \"runtimeVersion\": \"8dddb548\" | }",
     "indexUnchanged": true
    }
   },
@@ -81,7 +81,7 @@
    "passed": true,
    "detail": {
     "ok": true,
-    "output": "    \"index-2026-12-20T15-29-09-052Z.html\" |   ] | }",
+    "output": "    \"index-2026-12-20T15-33-23-188Z.html\" |   ] | }",
     "restored": true
    }
   }
@@ -91,7 +91,7 @@
   "passed": 9,
   "indexBytesBefore": 88628,
   "indexSha256Before": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
-  "indexSha256Installed": "1bc1e00004997daec09e4257083e8fb9ce708f894e5f00a49cbee8db4e4481e1",
+  "indexSha256Installed": "8205fc75695543a3323d3746b8dc6f01916bef4439150aa8fd69a91ed66c358c",
   "indexSha256Restored": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843"
  }
 }
