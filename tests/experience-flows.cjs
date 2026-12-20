@@ -86,7 +86,7 @@ assert.equal(dialogs.length,1);
 
 // Reel cards now have full-height snap slides and every exposed local control is bound.
 const reels=run('renderReels(getState())');
-for(const item of ['reels-deck','reel-slide','data-reel-visual','data-like="reel_1"','data-comment-input="reel_1"','data-comment-send="reel_1"','data-share="reel_1"','data-save="reel_1"','data-reel-speed','data-reel-mute','data-reel-audio','data-reel-template','data-reel-caption','data-lucide="bookmark"'])assert.ok(reels.includes(item),item);
+for(const item of ['reels-deck','reel-slide','data-reel-visual','data-like="reel_1"','data-rq-comments="reel_1"','data-share="reel_1"','data-save="reel_1"','data-reel-speed','data-reel-mute','data-reel-audio','data-reel-template','data-reel-caption','data-lucide="bookmark"'])assert.ok(reels.includes(item),item);
 assert.match(reels,/Sample photo reel/);
 assert.match(reels,/Local sample preview/);
 run('{const s=getState();s.reels[0].caption="<img onerror=alert(1)>";saveState(s);}');

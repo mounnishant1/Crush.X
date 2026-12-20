@@ -119,12 +119,15 @@ const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   for(let i=0;i<6;i++){
     const slide=slides.nth(i);
     assert.equal(await slide.locator('.reel-rail').count(),1,'Action rail missing on Reel '+(i+1));
-    for(const sel of ['[data-like]','[data-advanced-comments]','[data-social-share]','[data-repost]','[data-save]']){
+    for(const sel of ['[data-like]','[data-rq-comments]','[data-social-share]','[data-repost]','[data-save]']){
       assert.equal(await slide.locator('.reel-rail '+sel).count(),1,sel+' missing on Reel '+(i+1));
     }
     assert.equal(await slide.locator('.reel-rail').evaluate(e=>getComputedStyle(e).visibility),'visible');
   }
   const lastSlide=slides.last();
+  // Non-active slides are inert under the playback owner engine: select the
+  // last Reel first so its rail accepts real pointer input.
+  await page.evaluate(()=>reelQuality?.selectById('swipe_control_6'));
   await lastSlide.scrollIntoViewIfNeeded();
   await lastSlide.locator('[data-save]').click();
   assert.equal(await page.evaluate(()=>getState().reels.find(r=>r.id==='swipe_control_6').saved),true);

@@ -38,7 +38,7 @@ const BASE=process.env.CRUSHX_TEST_URL||'http://127.0.0.1:8000/';
     assert.equal(await page.evaluate(()=>CrushXReelOptions.durationMs),2800);
     const first=slides.first();
     assert.equal(await first.locator('[data-cx-reel-more]').count(),1);
-    for(const selector of ['[data-like]','[data-advanced-comments]','[data-social-share]','[data-save]']){
+    for(const selector of ['[data-like]','[data-rq-comments]','[data-social-share]','[data-save]']){
       assert.equal(await first.locator(selector).isVisible(),true,selector+' should always be visible');
     }
     for(const selector of ['[data-reel-speed]','[data-reel-mute]','[data-repost]','[data-advanced-reel-menu]']){
@@ -50,7 +50,7 @@ const BASE=process.env.CRUSHX_TEST_URL||'http://127.0.0.1:8000/';
     assert.equal(await first.locator('[data-reel-mute]').isVisible(),false);
     assert.equal(await first.locator('[data-repost]').isVisible(),false);
     assert.equal(await first.locator('[data-advanced-reel-menu]').isVisible(),false);
-    for(const selector of ['[data-like]','[data-advanced-comments]','[data-social-share]','[data-save]']){
+    for(const selector of ['[data-like]','[data-rq-comments]','[data-social-share]','[data-save]']){
       assert.equal(await first.locator(selector).isVisible(),true,selector+' vanished after hide');
     }
     const toggle=first.locator('[data-cx-reel-more]');

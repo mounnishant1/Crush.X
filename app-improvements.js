@@ -509,8 +509,8 @@ renderReels = function(state) {
         <button data-share="${id}" aria-label="Share media link">${glyph('send','↗')}<span>${Number.isFinite(reel.shares)?Number(reel.shares).toLocaleString():'Share'}</span></button>
         <button type="button" class="reel-repost-action" data-repost="${id}" aria-pressed="${!!reel.reposted}" aria-label="${reel.reposted ? 'Remove local repost' : 'Repost locally'}">${glyph('repeat-2','⟳')}<span>${reel.reposted ? 'Reposted' : 'Repost'}</span></button>
         <button data-save="${id}" aria-pressed="${!!reel.saved}" aria-label="${reel.saved?'Unsave':'Save'} reel">${glyph('bookmark','♧')}<span>${reel.saved?'Saved':'Save'}</span></button>
-        <details class="rq-more"><summary aria-label="More reel controls">${glyph('ellipsis','…')}</summary><div class="rq-more-panel"><button data-reel-speed="${id}" aria-label="Change playback speed">${glyph('gauge','◷')}<span>1×</span></button>
-        <button data-reel-mute="${id}" aria-label="${reelAudioEnabled?'Mute':'Unmute'} reel">${glyph(reelAudioEnabled?'volume-2':'volume-x','♩')}<span>${reelAudioEnabled?'Mute':'Sound'}</span></button></div></details>
+        <button data-reel-speed="${id}" aria-label="Change playback speed">${glyph('gauge','◷')}<span>1×</span></button>
+        <button data-reel-mute="${id}" aria-label="${reelAudioEnabled?'Mute':'Unmute'} reel">${glyph(reelAudioEnabled?'volume-2':'volume-x','♩')}<span>${reelAudioEnabled?'Mute':'Sound'}</span></button>
       </div>
       <div class="reel-repost-toast" data-repost-feedback="${id}" role="status" aria-live="polite" hidden></div>
       ${video?`<input class="reel-progress" data-reel-progress="${id}" aria-label="Reel playback position" type="range" min="0" max="1000" value="0" step="1" disabled>`:''}

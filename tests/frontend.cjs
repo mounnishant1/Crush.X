@@ -227,11 +227,11 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     assert.equal(await page.locator('.reels-deck').count(), 1);
     assert.equal(await page.locator('dialog.app-dialog').count(), 0);
     await page.evaluate(() => {const s = getState(); s.reels.push({...s.reels[0],id:'video_test',userId:'user_2',source:'https://example.com/movie.webm?x=1',mediaType:'video'}); saveState(s); navigate('reels');});
-    assert.equal(await page.locator('main video').count(), 1); assert.equal(await page.locator('main video').getAttribute('controls'), '');
+    assert.equal(await page.locator('main video').count(), 1); assert.equal(await page.locator('main video').getAttribute('controls'), null, 'Reels use the custom player, never native controls');
     assert.equal(await page.locator('main img[alt^="Sample image reel by"]').count(), 1);
-    await page.locator('main video').evaluate(async video => { await video.play(); });
+    // The playback owner engine must select the video Reel before media may play.
+    await page.evaluate(() => reelQuality.selectById('video_test'));
     await page.waitForFunction(() => document.querySelector('main video')?.currentTime > 0.1);
-    await page.locator('main video').evaluate(video => video.pause());
     // Step 4: reel scrub, global mute, and non-destructive hold controls.
     assert.equal(await page.locator('[data-reel-progress="video_test"]').count(), 1);
     if (!(await page.locator('[data-reel-mute="video_test"]').isVisible())) {
@@ -254,6 +254,7 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     }
     await page.locator('[data-reel-mute="video_test"]').click();
     assert.equal(await page.locator('[data-reel-video="video_test"]').evaluate(v => v.muted), true, 'Re-mute affects all reel videos');
+    await page.waitForFunction(() => { const v=document.querySelector('[data-reel-video="video_test"]'); return v && !v.paused && v.readyState >= 3; });
     await page.evaluate(() => {
       const visual=document.querySelector('[data-reel-visual="video_test"]');
       const box=visual.getBoundingClientRect();
@@ -263,8 +264,14 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     assert.equal(await page.locator('[data-reel-video="video_test"]').evaluate(v => v.playbackRate), 2, 'Upper hold sets temporary 2x');
     await page.locator('[data-reel-visual="video_test"]').evaluate(visual => visual.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,isPrimary:true,button:0})));
     assert.equal(await page.locator('[data-reel-video="video_test"]').evaluate(v => v.playbackRate), 1, 'Releasing restores previous speed');
-    await page.locator('[data-comment-input="video_test"]').fill('Local reel comment'); await page.locator('[data-comment-send="video_test"]').click();
+    await page.locator('[data-rq-comments="video_test"]').click();
+    await page.locator('#rq-comment-text').fill('Local reel comment');
+    await page.locator('[data-rq-comment-form] button[type="submit"]').click();
     assert.equal(await page.evaluate(() => getState().reels.find(r => r.id === 'video_test').comments.length), 1);
+    await page.locator('dialog.app-dialog [data-close-dialog]').click();
+    // Gesture checks below start from the first Reel (index 0).
+    await page.evaluate(() => reelQuality.selectById('reel_1'));
+    await page.waitForFunction(() => document.querySelector('.reels-deck')?.scrollTop < 3);
     // Reels: a wheel burst is one item, media-area touch is one item, keyboard remains usable.
     assert.equal(await page.locator('.reel-visual').first().evaluate(e => getComputedStyle(e).touchAction), 'none');
     await page.evaluate(() => {
@@ -280,10 +287,13 @@ const assets = Object.fromEntries(['https://cdn.tailwindcss.com', 'https://unpkg
     await page.waitForTimeout(600);
     await page.evaluate(() => {
       const visual = document.querySelectorAll('.reel-visual')[1];
-      const start = new Touch({identifier:1,target:visual,clientX:150,clientY:300});
-      const end = new Touch({identifier:1,target:visual,clientX:153,clientY:490});
-      visual.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[start],targetTouches:[start],changedTouches:[start]}));
-      visual.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],targetTouches:[],changedTouches:[end]}));
+      const box = visual.getBoundingClientRect();
+      const base = {bubbles:true, cancelable:true, isPrimary:true, button:0, pointerId:9, clientX:box.left + box.width/2};
+      // The playback owner engine consumes pointer gestures (real touch emits
+      // pointer events); dispatch the identical sequence directly.
+      visual.dispatchEvent(new PointerEvent('pointerdown', {...base, clientY:box.top + box.height*0.7}));
+      visual.dispatchEvent(new PointerEvent('pointermove', {...base, clientY:box.top + box.height*0.7 + 190}));
+      visual.dispatchEvent(new PointerEvent('pointerup', {...base, clientY:box.top + box.height*0.7 + 190}));
     });
     await page.waitForFunction(() => {
       const deck = document.querySelector('.reels-deck');

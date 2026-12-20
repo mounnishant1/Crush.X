@@ -14,6 +14,7 @@ const document = {
   body: {classList: {toggle() {}}},
   activeElement: null,
   getElementById(id) {return id === 'app' ? app : id === 'cancelConfirmation' || id === 'authForm' || id === 'switchAuthButton' || id === 'confirmButton' || id === 'resendButton' || id === 'forgotButton' ? empty : null;},
+  querySelector() {return null;},
   querySelectorAll() {return [];},
   addEventListener() {}
 };
