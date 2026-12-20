@@ -6,7 +6,7 @@
 6e53a1de34068960e3b0a90df371308f9dc97ae2a959bc29dd6bc269fccb12ca  ./.github/workflows/frontend.yml
 47522468c790d5ed9b6ee3c60648a68a919e430dd65b64b8380cece6610983ce  ./.github/workflows/os-core.yml
 e440d507f52c289cbe8ae98aa5cf91744cd00c1c71988a3016c9df94014260d4  ./.github/workflows/step251-lens-collections.yml
-c2dc8e0f069f4eb272e0321f8d99caf42a8502e5747a14924537114e7be50199  ./.github/workflows/whole-app-mock.yml
+e5223e28a4e6ffd5e74283f06dcbc8d9225ca2749febf7c012e7e75ad915fec7  ./.github/workflows/whole-app-mock.yml
 05056a4cc80005377517716a5ce043c782306004dac232ed987809cc3c206f76  ./.gitignore
 7dceaf55e31a09b7f3fa95bc8101996944f216d1aaea772287dcf26503c203f0  ./UnityProjects/CrushXLensEngine/Assets/CrushX.meta
 5e81440a69ca77eb1a799c7ff7ac61e042007463c2f9b884993332d62c2a1d5b  ./UnityProjects/CrushXLensEngine/Assets/CrushX/ImportedLenses.meta
@@ -270,6 +270,11 @@ bb5174bab9740fe0628e741b246b94a3750d8712183dd9c20c782e67034a4f7f  ./UnityProject
 570a6155cbfd93224fbc1e5253522aae5af4265a760b3015ba5012e87b615932  ./UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/TrackingSampleGate.cs
 66e1b47d652aa166e961ef1d1540db4759ce9208a55c8bec47b726db346b668b  ./UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/TrackingSampleGate.cs.meta
 c1540f73a5518395a2be81819300497040642c43aa6619b98dd27a270060f8a6  ./UnityProjects/CrushXLensEngine/Assets/Settings.meta
+b810349f4a8e2a7aacb02fcf2db67f93ee520de2ea61415cd1eaf711bc0dcd09  ./UnityProjects/CrushXLensEngine/Assets/Settings/Build Profiles.meta
+ee2a84a60cb5405ca525a01cb6fd7ab755d7dbd8dbd8ef598d4c964fd3220ac7  ./UnityProjects/CrushXLensEngine/Assets/Settings/Build Profiles/New Android™ Profile.asset
+b74200c28945eceb55086b80a12baa8c08b89b4a4d96dda8bd853a7f030e6ae8  ./UnityProjects/CrushXLensEngine/Assets/Settings/Build Profiles/New Android™ Profile.asset.meta
+2c48a7da6ae2c996be882123f392a1b2b826cc19e6147221a469a9b7bb928301  ./UnityProjects/CrushXLensEngine/Assets/Settings/Build Profiles/New Windows Profile.asset
+02f4fd2b44241ad1c57ec3154412542d24da1f8919df71e396d73d24234ab8de  ./UnityProjects/CrushXLensEngine/Assets/Settings/Build Profiles/New Windows Profile.asset.meta
 8d18f17f0d3599e29d5ed38ef493c1b7bc919619d4d4e1b51a16472e941263e1  ./UnityProjects/CrushXLensEngine/Assets/Shaders.meta
 ffd2f683e34803d292be13b584c61d1b5ba2dbc99f3479fb95c7ae5f2d45ecd9  ./UnityProjects/CrushXLensEngine/Assets/Shaders/CrushXFaceDepth.shader
 b6bd039caffbe0705cc1b9ceb620dd1ff34b31b0453453624b2db5329c1b275d  ./UnityProjects/CrushXLensEngine/Assets/Shaders/CrushXFaceDepth.shader.meta
@@ -475,6 +480,7 @@ a790082d460d52d7337dece7e74467b804c943f9e0e406e936d45c0b8d5889ac  ./docs/CHANGED
 4eec3df7f73e162daafa8474943927a19666e43797b4754375e43753ecfe2fe5  ./docs/CONTENT-INTELLIGENCE-INTEGRATION.md
 00ecd3b85ab808dd55bf385be33cdb9a4ba40f2c1f66a77cff452b666f2f6931  ./docs/CREATOR-FOUNDATION.md
 8dc7955cd33c754ea2b4ad4da83c1d935dba2d52fa67f78fd40990c32cb67407  ./docs/DEVICE-REPAIR-REVIEW-20261017.md
+9123378b335cc372c33250d8b06641fca6a847540c5fe1509846ced1eb834f3a  ./docs/EDITOR-ARCHITECTURE.md
 6ac89c4dcbfc75cf9be35ae0e2192652131783ef99026c3e39934057f8521ba1  ./docs/EXPRESSION-PICKER.md
 a62635cb7bddd1d017043e2f9f9b4f522ea49b5651a2da917858a51dc6575f04  ./docs/FINAL-BUILD-REPORT.md
 199e29e81bc95bf4d6d7954b6a2cc5430f2ad58873332ddafbe2cbd1fbe2f244  ./docs/FINAL-LENS-ENGINE-STATUS.md
@@ -535,6 +541,13 @@ a7f9df01dc96fb064c8e7de280425e44ee2efdf34c6bf48366a81482dc65c1d5  ./docs/reels-q
 51e95ffc7ca7dcb7ab7d58f3b48c6ecc3a40929e3efc799ed30cff73de20eb4a  ./docs/step251-per-lens-collection-merge.md
 e4944567680fee9c53a33f6450acad6d6356772b506d6b33ce8de87374612b20  ./dp-photo-viewer.css
 83cc5480fa8a45c85ab40393778cb634fdc0541a554426e87c847004a56b8086  ./dp-photo-viewer.js
+10dfebceb1def4d144aaeba33ef05e0a7bd5891cb21a8ac5a827dd07def889d3  ./editor/adjustments.cjs
+403690fdf3137681007b8be5922f4843dd231c50d05a112367248648f3474e5e  ./editor/clock.cjs
+bb411efd0dc12781b5904e8d1046f393e2eaabd3b76f176371a0ba16e4650780  ./editor/commands.cjs
+4f3c6d31d99279bc4453343509d06cd6de94b3a8cfedba9c130f7246755423c7  ./editor/export-plan.cjs
+9ee2a07799147e9166156b573e6cd83ba63eed215334b964c26bcce9a8692c9c  ./editor/index.cjs
+6d7c1679f63cbe156953c5edfd3d67e36fe6a2cba2a01d757633590630d62c9d  ./editor/schema.cjs
+10aaf968aae6647cf3ec5238084493aeb61138595937aa409a7cceef4e6cea9c  ./editor/timeline.cjs
 297b109586a9d040675aca76dd1111e494cfef4a9f34ef18efe3d4c9de64417c  ./expression-picker.css
 59bd7209a22fb8f5ce528dabcc39392a61d51578d04fa7c19aae2d2d1ee529a2  ./expression-picker.js
 8f4289d5a60f8de43de8ba0df5e91364192886b687066dd6297b629cff247f31  ./heads-up-notifications.css
@@ -586,7 +599,7 @@ b96a5f3cd8163c3b7988f26577618e9eb8a3707673072893bfe8d7fe26c6bcd5  ./highlights-r
 766200a3e4f424f0440b359e8096bdd7d4fa4a09a24801b84ba6d712f50f4ae3  ./highlights-r2/tests/server-contract.test.mjs
 98feef1cdfb50d55f73a625d2343fe3d090bb6c80e300d3f7cf91acbc13eeb52  ./horizontal-swipe-navigation.css
 72f05defb71d9160d7e65f1b16ac3952622c1d88d332fc756d827815b3ecbff5  ./horizontal-swipe-navigation.js
-2f7c78ae5013c57a4be8bdf6ed2a4489896c02f1d53d93e91397dbb14baff220  ./index.html
+febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843  ./index.html
 2e65b135a1ebd7c00099f981e3a38886b1c299c163966b464dab2718ab449a0d  ./live-gifting-preview.css
 592fbee4ae25a263ca99579f50943967f636811c32cbed7a229e641fd28644c1  ./live-gifting-preview.js
 b7dae994891e6b64eba46fa2f200cadb9cc44df02376ce75d56d201e099bd377  ./message-presence-indicators.css
@@ -736,6 +749,13 @@ ac1663a14fdbad52143566a4ccb3df2f4858869717998d44b7b8c98b7b5a0a29  ./tests/conten
 f42758cc2bb7fbc1c5e6b2e722f71bf3b638e26a45ad6748df22058f8ac8b308  ./tests/content-ui-browser.cjs
 3cabbacde0eafe0c808f79ec2f5589ff34c8492f614b56280a96b3aec6840ad1  ./tests/dp-photo-viewer-browser.cjs
 a77d5a05f8539b0c2560ec242e5cd4554d48df6113244595ba73ce4f5c1f1df6  ./tests/dp-photo-viewer.test.cjs
+e82357d15d5ba17d2020e7c80dd26493fa70c0e07b8ae0f24645da352bd02311  ./tests/editor-adjustments.test.cjs
+8c2ba7d23b105f890bd61dc01aa9eaab37b50ac1aa7f29b5adaaaf01b04bb302  ./tests/editor-clock.test.cjs
+accb00c127e13c5986e52eb33a4112fe880d5b87ad7cff12409ffbe22c89f8d0  ./tests/editor-commands.test.cjs
+f969602e8961df6c9eee838fd0be6c6a14dc71ab624b2f49198d0e78fe98308d  ./tests/editor-export-plan.test.cjs
+5eee4a63dd6aaf900fde36c4dd6f721ecd7e0b2c2d4a0a2005bcfc2e8572b88b  ./tests/editor-schema.test.cjs
+fdb86b1e7aa5f25a6f5bc5435eace9386cef2615473668e1e5c20c588a1fc3ef  ./tests/editor-session.test.cjs
+9ef67a2ff1ae3fd0ad5af4807dd226383fa3e6276c9556ee9a5e725b9de68135  ./tests/editor-timeline.test.cjs
 dfa5cbce79f55aa96d6f07064d56bcef56c50c1e53ab999b48291ee9b53e2da0  ./tests/engine_core/CameraAndGestureTests.cs
 0e08645ab8f8de0ab4eee65a54f31706883c0a5e3f820ff402227763c34132c4  ./tests/engine_core/CameraFrameTests.cs
 8b0867b381b243712de80a537520946f8afdf38783da08498bb765a0822decf3  ./tests/engine_core/EngineCoreTests.csproj
