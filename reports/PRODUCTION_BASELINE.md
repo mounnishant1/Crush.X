@@ -177,3 +177,8 @@ auto_promote         : false
 What is verified: the runtime boots in a DOM, integrates with the real production
 document, respects the app's ownership of its overlays, and installs/rolls back
 cleanly. What is not: anything that needs a browser engine, a GPU, Unity, or a phone.
+
+## 8. Later work
+
+The migration, Avatar X and the production-app test suite that followed this report are in
+`reports/CHECKPOINT-R2.md`, `reports/PHASE_2_MIGRATION.md` and `docs/AVATAR-X.md`.

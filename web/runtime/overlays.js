@@ -211,6 +211,48 @@ export function nextFocus(nodes, current, direction = 1) {
 }
 
 /** Scroll lock accounting that tolerates unbalanced close calls. */
+/**
+ * Token-based scroll lock.
+ *
+ * `ScrollLock` is a counter: a caller that releases twice over-unlocks, and a
+ * caller that saves `body.style.overflow` itself corrupts the restore when two
+ * overlays nest (the inner one saves "hidden" and restores it after the outer one
+ * closed). Production modules do exactly that, so the migration surface needs a
+ * primitive where each `lock()` returns its own idempotent release token.
+ */
+export class ScrollLedger {
+  constructor(apply) {
+    this.apply = apply;      // (action: 'lock'|'unlock', saved) => string
+    this.tokens = new Set();
+    this.saved = null;
+  }
+
+  /** Returns an idempotent release function for this one lock. */
+  lock() {
+    if (this.tokens.size === 0) this.saved = this.apply('lock', null);
+    const token = Symbol('scroll-lock');
+    this.tokens.add(token);
+    let released = false;
+    return () => {
+      if (released) return false;
+      released = true;
+      this.tokens.delete(token);
+      if (this.tokens.size === 0) this.apply('unlock', this.saved);
+      return true;
+    };
+  }
+
+  get depth() {
+    return this.tokens.size;
+  }
+
+  reset() {
+    if (this.tokens.size === 0) return;
+    this.tokens.clear();
+    this.apply('unlock', this.saved);
+  }
+}
+
 export class ScrollLock {
   constructor(apply) {
     this.apply = apply;

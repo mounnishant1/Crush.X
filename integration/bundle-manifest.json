@@ -1,6 +1,6 @@
 {
   "out": "integration/crushx-runtime.iife.js",
-  "bytes": 96856,
+  "bytes": 152927,
   "modules": [
     {
       "file": "web/runtime/motion.js",
@@ -9,8 +9,8 @@
     },
     {
       "file": "web/runtime/overlays.js",
-      "bytes": 8120,
-      "stripped": 28
+      "bytes": 9364,
+      "stripped": 35
     },
     {
       "file": "web/runtime/gestures.js",
@@ -48,10 +48,20 @@
       "stripped": 21
     },
     {
+      "file": "web/runtime/adopt.js",
+      "bytes": 12149,
+      "stripped": 123
+    },
+    {
+      "file": "web/runtime/avatarx.js",
+      "bytes": 38448,
+      "stripped": 182
+    },
+    {
       "file": "web/crushx.js",
-      "bytes": 20898,
-      "stripped": 647
+      "bytes": 21436,
+      "stripped": 700
     }
   ],
-  "topLevelNames": 43
+  "topLevelNames": 62
 }

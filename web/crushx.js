@@ -23,6 +23,7 @@
 
 import { FrameLoop, SPRINGS, Spring } from './runtime/motion.js';
 import { LAYERS, OverlayCoordinator, ScrollLock, nextFocus } from './runtime/overlays.js';
+import { scrollLedgerFor } from './runtime/adopt.js';
 import { BackGesture, DragController, GestureArbiter, VelocityTracker } from './runtime/gestures.js';
 import { applyEnvToDocument, chooseQuality, detectEnv } from './runtime/env.js';
 import { FrameMonitor, PerformanceGovernor, TaskScheduler } from './runtime/perf.js';
@@ -198,16 +199,25 @@ const frameLoop = new FrameLoop();
 const frameMonitor = new FrameMonitor();
 const scheduler = new TaskScheduler({ concurrency: 1 });
 const arbiter = new GestureArbiter();
+// The coordinator's lock is a token on the document's single scroll ledger, so a
+// surface it tracks and a module using CrushXRuntime.lockScroll() cannot fight.
+const documentLedger = typeof document !== 'undefined' ? scrollLedgerFor(document) : null;
+let coordinatorLockToken = null;
+
 const scrollLock = new ScrollLock((locked) => {
   const doc = globalThis.document;
   if (!doc?.body) return;
   if (locked) {
     doc.body.dataset.crushLockY = String(globalThis.scrollY || 0);
-    doc.body.style.overflow = 'hidden';
     doc.body.style.touchAction = 'none';
+    // Interior lock: the ledger owns `overflow` and the restore value.
+    if (documentLedger && !coordinatorLockToken) coordinatorLockToken = documentLedger.lock();
   } else {
     const y = Number(doc.body.dataset.crushLockY || 0);
-    doc.body.style.overflow = '';
+    if (coordinatorLockToken) {
+      coordinatorLockToken();
+      coordinatorLockToken = null;
+    }
     doc.body.style.touchAction = '';
     delete doc.body.dataset.crushLockY;
     globalThis.scrollTo?.(0, y);

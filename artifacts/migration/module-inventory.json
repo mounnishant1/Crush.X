@@ -1,0 +1,1141 @@
+{
+  "generatedAt": "2026-12-20T13:17:45.707Z",
+  "target": "/tmp/prod4",
+  "summary": {
+    "modulesScanned": 117,
+    "filesMigrated": 8,
+    "candidatesRemaining": 6,
+    "noSharedPrimitive": 103,
+    "byPrimitive": {
+      "scrollLock": {
+        "modules": 0,
+        "migrated": 0,
+        "deferred": 0
+      },
+      "raf": {
+        "modules": 0,
+        "migrated": 0,
+        "deferred": 0
+      },
+      "touch": {
+        "modules": 1,
+        "migrated": 0,
+        "deferred": 1
+      },
+      "pointer": {
+        "modules": 6,
+        "migrated": 0,
+        "deferred": 6
+      },
+      "storage": {
+        "modules": 4,
+        "migrated": 0,
+        "deferred": 4
+      },
+      "dialog": {
+        "modules": 6,
+        "migrated": 0,
+        "deferred": 6
+      },
+      "timers": {
+        "modules": 13,
+        "migrated": 0,
+        "deferred": 0
+      },
+      "popstate": {
+        "modules": 3,
+        "migrated": 0,
+        "deferred": 0
+      }
+    }
+  },
+  "modules": [
+    {
+      "file": "account-lifecycle-panel.js",
+      "bytes": 7716,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "scroll lock (manual body.style.overflow save/restore)"
+      ],
+      "primitives": {
+        "dialog": {
+          "occurrences": 2,
+          "label": "self-managed modal dialog",
+          "supersededBy": "OverlayCoordinator (registered via CrushXRuntime.overlay)",
+          "status": "deferred",
+          "reason": "dialog is created imperatively; moving it to the coordinator needs the module to own a lifecycle hook, tracked as follow-up"
+        }
+      }
+    },
+    {
+      "file": "app-ai-workflows.js",
+      "bytes": 5256,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "app-content-intelligence.js",
+      "bytes": 9046,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "app-improvements.js",
+      "bytes": 67392,
+      "status": "candidates-remaining",
+      "migratedPrimitives": [],
+      "primitives": {
+        "pointer": {
+          "occurrences": 2,
+          "label": "raw pointer handlers",
+          "supersededBy": "CrushXRuntime.drag() (axis lock + velocity)",
+          "status": "deferred",
+          "reason": "same as touch: needs a per-gesture arbitration contract"
+        },
+        "timers": {
+          "occurrences": 3,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "app-os-integration.js",
+      "bytes": 8040,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "scroll lock (manual body.style.overflow save/restore)"
+      ],
+      "primitives": {
+        "dialog": {
+          "occurrences": 2,
+          "label": "self-managed modal dialog",
+          "supersededBy": "OverlayCoordinator (registered via CrushXRuntime.overlay)",
+          "status": "deferred",
+          "reason": "dialog is created imperatively; moving it to the coordinator needs the module to own a lifecycle hook, tracked as follow-up"
+        },
+        "popstate": {
+          "occurrences": 1,
+          "label": "popstate handling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "router ownership; the app must own Back semantics until the router itself is migrated"
+        }
+      }
+    },
+    {
+      "file": "aura-remote-client.js",
+      "bytes": 5713,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {
+        "timers": {
+          "occurrences": 1,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "aura-remote-ui.js",
+      "bytes": 4666,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "aura-x-assistant.js",
+      "bytes": 22167,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "aura-x-core.js",
+      "bytes": 8817,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "aura-x-policy.js",
+      "bytes": 4635,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "aura-x-trend-studio.js",
+      "bytes": 9066,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "avatar-core.js",
+      "bytes": 67515,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "avatar-studio.js",
+      "bytes": 32313,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "scroll lock (manual body.style.overflow save/restore)",
+        "unthrottled requestAnimationFrame video-turntable loop"
+      ],
+      "primitives": {
+        "pointer": {
+          "occurrences": 3,
+          "label": "raw pointer handlers",
+          "supersededBy": "CrushXRuntime.drag() (axis lock + velocity)",
+          "status": "deferred",
+          "reason": "same as touch: needs a per-gesture arbitration contract"
+        },
+        "storage": {
+          "occurrences": 1,
+          "label": "ad-hoc localStorage envelope",
+          "supersededBy": "CrushXRuntime.moduleStorage() / StateStore drafts",
+          "status": "deferred",
+          "reason": "migrating the key changes the on-disk format; requires a version-migration path per module before it can move"
+        },
+        "dialog": {
+          "occurrences": 2,
+          "label": "self-managed modal dialog",
+          "supersededBy": "OverlayCoordinator (registered via CrushXRuntime.overlay)",
+          "status": "deferred",
+          "reason": "dialog is created imperatively; moving it to the coordinator needs the module to own a lifecycle hook, tracked as follow-up"
+        },
+        "timers": {
+          "occurrences": 2,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "coins-ledger-sandbox.js",
+      "bytes": 5945,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "content-api-client.js",
+      "bytes": 4889,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {
+        "timers": {
+          "occurrences": 1,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "content-intelligence.js",
+      "bytes": 9076,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "dp-photo-viewer.js",
+      "bytes": 10186,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "scroll lock (manual body.style.overflow save/restore)"
+      ],
+      "primitives": {
+        "pointer": {
+          "occurrences": 3,
+          "label": "raw pointer handlers",
+          "supersededBy": "CrushXRuntime.drag() (axis lock + velocity)",
+          "status": "deferred",
+          "reason": "same as touch: needs a per-gesture arbitration contract"
+        },
+        "dialog": {
+          "occurrences": 2,
+          "label": "self-managed modal dialog",
+          "supersededBy": "OverlayCoordinator (registered via CrushXRuntime.overlay)",
+          "status": "deferred",
+          "reason": "dialog is created imperatively; moving it to the coordinator needs the module to own a lifecycle hook, tracked as follow-up"
+        },
+        "popstate": {
+          "occurrences": 1,
+          "label": "popstate handling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "router ownership; the app must own Back semantics until the router itself is migrated"
+        }
+      }
+    },
+    {
+      "file": "editor/adjustments.cjs",
+      "bytes": 9636,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "editor/clock.cjs",
+      "bytes": 5292,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "editor/commands.cjs",
+      "bytes": 14459,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "editor/export-plan.cjs",
+      "bytes": 8628,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "editor/index.cjs",
+      "bytes": 9807,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "editor/schema.cjs",
+      "bytes": 14531,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "editor/timeline.cjs",
+      "bytes": 17457,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "expression-picker.js",
+      "bytes": 13781,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "requestAnimationFrame scan scheduling"
+      ],
+      "primitives": {
+        "pointer": {
+          "occurrences": 1,
+          "label": "raw pointer handlers",
+          "supersededBy": "CrushXRuntime.drag() (axis lock + velocity)",
+          "status": "deferred",
+          "reason": "same as touch: needs a per-gesture arbitration contract"
+        },
+        "storage": {
+          "occurrences": 2,
+          "label": "ad-hoc localStorage envelope",
+          "supersededBy": "CrushXRuntime.moduleStorage() / StateStore drafts",
+          "status": "deferred",
+          "reason": "migrating the key changes the on-disk format; requires a version-migration path per module before it can move"
+        },
+        "dialog": {
+          "occurrences": 1,
+          "label": "self-managed modal dialog",
+          "supersededBy": "OverlayCoordinator (registered via CrushXRuntime.overlay)",
+          "status": "deferred",
+          "reason": "dialog is created imperatively; moving it to the coordinator needs the module to own a lifecycle hook, tracked as follow-up"
+        }
+      }
+    },
+    {
+      "file": "heads-up-notifications.js",
+      "bytes": 11981,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "ad-hoc touchstart/touchend drag dismissal"
+      ],
+      "primitives": {
+        "timers": {
+          "occurrences": 2,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "horizontal-swipe-navigation.js",
+      "bytes": 12364,
+      "status": "candidates-remaining",
+      "migratedPrimitives": [],
+      "primitives": {
+        "touch": {
+          "occurrences": 4,
+          "label": "raw touch handlers",
+          "supersededBy": "CrushXRuntime.drag() (axis lock + velocity)",
+          "status": "deferred",
+          "reason": "gesture semantics are feature-specific (tab paging, camera shutter); arbitration needs a per-gesture contract, tracked as follow-up"
+        },
+        "dialog": {
+          "occurrences": 2,
+          "label": "self-managed modal dialog",
+          "supersededBy": "OverlayCoordinator (registered via CrushXRuntime.overlay)",
+          "status": "deferred",
+          "reason": "dialog is created imperatively; moving it to the coordinator needs the module to own a lifecycle hook, tracked as follow-up"
+        }
+      }
+    },
+    {
+      "file": "live-gifting-preview.js",
+      "bytes": 7270,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "message-presence-indicators.js",
+      "bytes": 6583,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "monochrome-player-icons.js",
+      "bytes": 6219,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "music-library.js",
+      "bytes": 14607,
+      "status": "candidates-remaining",
+      "migratedPrimitives": [],
+      "primitives": {
+        "storage": {
+          "occurrences": 2,
+          "label": "ad-hoc localStorage envelope",
+          "supersededBy": "CrushXRuntime.moduleStorage() / StateStore drafts",
+          "status": "deferred",
+          "reason": "migrating the key changes the on-disk format; requires a version-migration path per module before it can move"
+        }
+      }
+    },
+    {
+      "file": "notes-model.js",
+      "bytes": 2436,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "notes-system.js",
+      "bytes": 17712,
+      "status": "candidates-remaining",
+      "migratedPrimitives": [],
+      "primitives": {
+        "storage": {
+          "occurrences": 3,
+          "label": "ad-hoc localStorage envelope",
+          "supersededBy": "CrushXRuntime.moduleStorage() / StateStore drafts",
+          "status": "deferred",
+          "reason": "migrating the key changes the on-disk format; requires a version-migration path per module before it can move"
+        },
+        "timers": {
+          "occurrences": 2,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "operating-system/accounts/account-guard.cjs",
+      "bytes": 1637,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/accounts/account-http.cjs",
+      "bytes": 5701,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/accounts/account-service.cjs",
+      "bytes": 10906,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/accounts/dynamo-store.cjs",
+      "bytes": 3409,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/accounts/memory-store.cjs",
+      "bytes": 1472,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/auth/cognito-verifier.cjs",
+      "bytes": 2867,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/consent/consent-service.cjs",
+      "bytes": 3404,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/consent/dynamo-store.cjs",
+      "bytes": 1632,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/core/audit.cjs",
+      "bytes": 2253,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/core/aura-gateway.cjs",
+      "bytes": 1702,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/core/kernel.cjs",
+      "bytes": 3828,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/core/permissions.cjs",
+      "bytes": 3419,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/core/task-engine.cjs",
+      "bytes": 8328,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/durable/advice-queue.cjs",
+      "bytes": 10227,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/durable/dynamo-advice-store.cjs",
+      "bytes": 5597,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/durable/postgres-advice-store.cjs",
+      "bytes": 5481,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/engagement/trusted-receipts.cjs",
+      "bytes": 4396,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/engagement/verified-ingestor.cjs",
+      "bytes": 3386,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/features/ai-workflows.cjs",
+      "bytes": 4865,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/features/content-intelligence.cjs",
+      "bytes": 5433,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/features/user-features.cjs",
+      "bytes": 4251,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/host/staging-host.cjs",
+      "bytes": 2531,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/http/ai-handler.cjs",
+      "bytes": 8062,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/http/aura-handler.cjs",
+      "bytes": 6225,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/http/content-handler.cjs",
+      "bytes": 10321,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/http/dynamo-rate-limiter.cjs",
+      "bytes": 1687,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/http/postgres-rate-limiter.cjs",
+      "bytes": 1847,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/http/story-handler.cjs",
+      "bytes": 5421,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/index.cjs",
+      "bytes": 5447,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/integration/aura-postgres.integration.cjs",
+      "bytes": 4667,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/integration/content-postgres.integration.cjs",
+      "bytes": 6924,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/media/media-analysis.cjs",
+      "bytes": 2443,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/providers/openai-responses.cjs",
+      "bytes": 2809,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/recommendations/feed-service.cjs",
+      "bytes": 2533,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/recommendations/interest-engine.cjs",
+      "bytes": 4358,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/storage/postgres-content-store.cjs",
+      "bytes": 11004,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/storage/postgres-trusted-receipts.cjs",
+      "bytes": 6093,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/stories/dynamo-story-store.cjs",
+      "bytes": 5558,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/stories/story-service.cjs",
+      "bytes": 8496,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/account-lifecycle.test.cjs",
+      "bytes": 13339,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/ai-end-to-end.test.cjs",
+      "bytes": 3326,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/ai-http-integrated.test.cjs",
+      "bytes": 5651,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/ai-workflows.test.cjs",
+      "bytes": 5429,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/aura-http.test.cjs",
+      "bytes": 3909,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/avatar-presets.test.cjs",
+      "bytes": 5829,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/cognito-verifier.test.cjs",
+      "bytes": 2563,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/consent-integrated.test.cjs",
+      "bytes": 4770,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/content-http.test.cjs",
+      "bytes": 8511,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/content-intelligence.test.cjs",
+      "bytes": 5469,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/core.test.cjs",
+      "bytes": 7396,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/durable-advice-concurrency.test.cjs",
+      "bytes": 3075,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/durable-advice.test.cjs",
+      "bytes": 7528,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/durable-http-integration.test.cjs",
+      "bytes": 4830,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {
+        "timers": {
+          "occurrences": 1,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "operating-system/tests/dynamo-advice-store.test.cjs",
+      "bytes": 5831,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/dynamo-rate-limiter.test.cjs",
+      "bytes": 1654,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/dynamo-story-store.test.cjs",
+      "bytes": 4022,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/feature-integration.test.cjs",
+      "bytes": 6621,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/feed-http.test.cjs",
+      "bytes": 2907,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/feed-media-integration.test.cjs",
+      "bytes": 3670,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/interests.test.cjs",
+      "bytes": 3513,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/job-id-validation.test.cjs",
+      "bytes": 3461,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/local-source-audit.test.cjs",
+      "bytes": 1483,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/postgres-advice-store.test.cjs",
+      "bytes": 1981,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/provider.test.cjs",
+      "bytes": 2602,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/security.test.cjs",
+      "bytes": 12729,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/staging-host.test.cjs",
+      "bytes": 2479,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {
+        "timers": {
+          "occurrences": 1,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "operating-system/tests/story-api-client.test.cjs",
+      "bytes": 3754,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/story-service.test.cjs",
+      "bytes": 8810,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/trusted-receipts.test.cjs",
+      "bytes": 3732,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tests/verified-ingestor.test.cjs",
+      "bytes": 4042,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "operating-system/tools/scan-local-ai-source.cjs",
+      "bytes": 2278,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "permissions-center.js",
+      "bytes": 10456,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "publishing-status.js",
+      "bytes": 6323,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {
+        "timers": {
+          "occurrences": 2,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "reel-options-auto-hide.js",
+      "bytes": 5848,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "per-module rAF de-duplication frame"
+      ],
+      "primitives": {
+        "timers": {
+          "occurrences": 1,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "reels-friend-activity.js",
+      "bytes": 11462,
+      "status": "migrated",
+      "migratedPrimitives": [
+        "requestAnimationFrame restore-after-popstate"
+      ],
+      "primitives": {
+        "timers": {
+          "occurrences": 1,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        },
+        "popstate": {
+          "occurrences": 1,
+          "label": "popstate handling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "router ownership; the app must own Back semantics until the router itself is migrated"
+        }
+      }
+    },
+    {
+      "file": "reels-quality.js",
+      "bytes": 17099,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {
+        "timers": {
+          "occurrences": 4,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "search-reference-flow.js",
+      "bytes": 7623,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "social-advanced.js",
+      "bytes": 18233,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "social-interactions.js",
+      "bytes": 12399,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "social-notifications.js",
+      "bytes": 8662,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "story-api-client.js",
+      "bytes": 2875,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    },
+    {
+      "file": "story-editor.js",
+      "bytes": 62296,
+      "status": "candidates-remaining",
+      "migratedPrimitives": [],
+      "primitives": {
+        "pointer": {
+          "occurrences": 3,
+          "label": "raw pointer handlers",
+          "supersededBy": "CrushXRuntime.drag() (axis lock + velocity)",
+          "status": "deferred",
+          "reason": "same as touch: needs a per-gesture arbitration contract"
+        },
+        "timers": {
+          "occurrences": 3,
+          "label": "setTimeout scheduling",
+          "supersededBy": null,
+          "status": "not-applicable",
+          "reason": "feature logic (auto-dismiss, debounce), not a shared primitive"
+        }
+      }
+    },
+    {
+      "file": "story-reference-enhancement.js",
+      "bytes": 9080,
+      "status": "candidates-remaining",
+      "migratedPrimitives": [],
+      "primitives": {
+        "pointer": {
+          "occurrences": 2,
+          "label": "raw pointer handlers",
+          "supersededBy": "CrushXRuntime.drag() (axis lock + velocity)",
+          "status": "deferred",
+          "reason": "same as touch: needs a per-gesture arbitration contract"
+        }
+      }
+    },
+    {
+      "file": "unified-player.js",
+      "bytes": 7264,
+      "status": "no-shared-primitive",
+      "migratedPrimitives": [],
+      "primitives": {}
+    }
+  ]
+}

@@ -31,6 +31,8 @@ const ORDER = [
   'web/runtime/sync.js',
   'web/runtime/media.js',
   'web/runtime/aura.js',
+  'web/runtime/adopt.js',
+  'web/runtime/avatarx.js',
   'web/crushx.js',
 ];
 
@@ -103,6 +105,8 @@ const bundle = `/**
   'use strict';
 ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).join('\n')).join('\n')}
 
+  const adopt = createAdoptAPI({ coordinator, governor });
+
   // Public surface for non-module consumers and for the integration tests.
   global.CrushXRuntime = {
     version: 'R166-web-1',
@@ -118,12 +122,34 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
       Outbox, TabChannel, stableHash,
       EditDocument, checkParity, stableStringify,
       AuraClient, LocalHelp, AuraUnavailable,
+      createAdoptAPI, AdoptStorage, ScrollLedger, ADOPT_VERSION,
+      upgradeAvatar, AVATARX_SCHEMA, BlendshapeSet, ARKIT_BLENDSHAPES, EMOTIONS,
+      LipSync, visemeFor, envelopeToVisemes, PHONEME_VISEME, VISEME_WEIGHTS,
+      twoBoneIK, fabrik, fingerCurl, MotionMatcher, SecondaryChain,
+      placementMatrix, facingQuaternion, transformPoint, smoothPose, groundShadow,
+      exportAvatarX, validateExport, skeletonRestPose, SKELETON, hexToLinear,
     },
     coordinator,
     governor,
     env,
     quality,
     store: () => store,
+    // Flat adoption surface: production modules call these directly.
+    adopt,
+    lockScroll: (...a) => adopt.lockScroll(...a),
+    frame: (...a) => adopt.frame(...a),
+    loop: (...a) => adopt.loop(...a),
+    drag: (...a) => adopt.drag(...a),
+    overlay: (...a) => adopt.overlay(...a),
+    moduleStorage: (...a) => adopt.storage(...a),
+    // Avatar X is exposed as a namespace so modules can opt in function by function.
+    avatarX: adopt ? {
+      upgradeAvatar, AVATARX_SCHEMA, BlendshapeSet, ARKIT_BLENDSHAPES, EMOTIONS,
+      LipSync, visemeFor, envelopeToVisemes, twoBoneIK, fabrik, fingerCurl,
+      MotionMatcher, SecondaryChain, placementMatrix, facingQuaternion,
+      transformPoint, smoothPose, groundShadow, exportAvatarX, validateExport,
+      skeletonRestPose, SKELETON, hexToLinear,
+    } : null,
     diagnostics: () => (global.CrushX && global.CrushX.diagnostics ? global.CrushX.diagnostics() : null),
   };
 }(typeof globalThis !== 'undefined' ? globalThis : this));

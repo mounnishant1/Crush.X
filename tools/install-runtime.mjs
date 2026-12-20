@@ -55,6 +55,15 @@ if (!existsSync(indexPath)) fail('target has no index.html - refusing to install
 
 const html = readFileSync(indexPath, 'utf8');
 const looksLikeCrushX = /crush\.?x/i.test(html) && /<script/i.test(html);
+
+/** Index of the first local app module (`<script src="./...">`), or -1.
+ *  Skips the runtime tag itself so a re-verify finds a real app module. */
+function firstAppScript(source) {
+  for (const match of source.matchAll(/<script src="\.\/[^"]+"[^>]*><\/script>/g)) {
+    if (!match[0].includes('crushx-runtime')) return match.index;
+  }
+  return -1;
+}
 if (!looksLikeCrushX) fail('target index.html does not look like the Crush.X app');
 
 const alreadyInstalled = html.includes(MARKER);
@@ -72,7 +81,12 @@ if (has('--verify')) {
     bundle_present: assetsPresent,
     tokens_present: existsSync(join(runtimeDir, 'tokens.css')),
     bundle_bytes: assetsPresent ? statSync(join(runtimeDir, 'crushx-runtime.iife.js')).size : 0,
-    script_order_after_app: html.indexOf(SCRIPT_TAG) > html.lastIndexOf('<script', html.indexOf(SCRIPT_TAG) - 1),
+    // The runtime must load before the app's own modules: production modules call
+    // CrushXRuntime at load time (listeners, initial renders), not only on demand.
+    script_precedes_app_modules: firstAppScript(html) === -1
+      ? false
+      : html.indexOf(SCRIPT_TAG) !== -1 && html.indexOf(SCRIPT_TAG) < firstAppScript(html),
+    app_module_count: (html.match(/<script src="\.\/[^"]+"><\/script>/g) || []).length,
     backups: backups.length,
   };
   report.mode = 'verify';
@@ -110,10 +124,17 @@ if (alreadyInstalled && assetsPresent) {
 
 let patched = html;
 if (!alreadyInstalled) {
-  // stylesheet just before </head>, script just before </body>: both additive.
-  if (!patched.includes('</head>') || !patched.includes('</body>')) fail('index.html is missing </head> or </body>');
+  // stylesheet just before </head>; script immediately before the first local
+  // module so the runtime is defined when the modules execute. Both additive.
+  if (!patched.includes('</head>')) fail('index.html is missing </head>');
   patched = patched.replace('</head>', `  ${LINK_TAG}\n</head>`);
-  patched = patched.replace('</body>', `  ${SCRIPT_TAG}\n</body>`);
+  const appScriptAt = firstAppScript(patched);
+  if (appScriptAt === -1) {
+    if (!patched.includes('</body>')) fail('index.html has no local scripts and no </body>');
+    patched = patched.replace('</body>', `  ${SCRIPT_TAG}\n</body>`);
+  } else {
+    patched = `${patched.slice(0, appScriptAt)}  ${SCRIPT_TAG}\n${patched.slice(appScriptAt)}`;
+  }
   if (!patched.includes(SCRIPT_TAG) || !patched.includes(LINK_TAG)) fail('failed to inject tags');
 }
 
@@ -126,7 +147,7 @@ if (usesCrlf) {
 report.actions.push(`copy web/runtime/* -> crushx-runtime/runtime/ (9 modules)`);
 report.actions.push('copy web/tokens.css -> crushx-runtime/tokens.css');
 report.actions.push('copy integration/crushx-runtime.iife.js -> crushx-runtime/');
-report.actions.push('inject <link> before </head> and <script> before </body>');
+report.actions.push('inject <link> before </head> and <script> before the first app module');
 report.lineEndings = usesCrlf ? 'CRLF' : 'LF';
 report.indexHtmlBytes = { before: Buffer.byteLength(html), after: Buffer.byteLength(patched) };
 

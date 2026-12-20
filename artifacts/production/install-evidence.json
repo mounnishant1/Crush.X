@@ -1,0 +1,138 @@
+{
+  "generatedAt": "2026-12-20T13:17:39.230Z",
+  "target": "/tmp/prodF",
+  "stages": [
+    {
+      "name": "source-integrity",
+      "passed": true,
+      "detail": {
+        "indexBytes": 88628,
+        "indexSha256": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
+        "appFiles": 66,
+        "scriptTags": 47,
+        "alreadyInstalled": false
+      }
+    },
+    {
+      "name": "dry-run-writes-nothing",
+      "passed": true,
+      "detail": {
+        "ok": true,
+        "indexUnchanged": true,
+        "appSourcesUnchanged": true,
+        "output": [
+          "{",
+          "  \"target\": \"/tmp/prodF\",",
+          "  \"mode\": \"install (dry run)\",",
+          "  \"actions\": [",
+          "    \"copy web/runtime/* -> crushx-runtime/runtime/ (9 modules)\",",
+          "    \"copy web/tokens.css -> crushx-runtime/tokens.css\",",
+          "    \"copy integration/crushx-runtime.iife.js -> crushx-runtime/\",",
+          "    \"inject <link> before </head> and <script> before the first app module\",",
+          "    \"no files written\"",
+          "  ],",
+          "  \"warnings\": [],",
+          "  \"ok\": true,"
+        ]
+      }
+    },
+    {
+      "name": "install",
+      "passed": true,
+      "detail": {
+        "ok": true,
+        "bytesBefore": 88628,
+        "bytesAfter": 88835,
+        "indexSha256After": "536e2674375ffa9bccdeb66425b98a054ab033a37aff257aa3af47717de69120",
+        "output": [
+          "    \"after\": 88835",
+          "  },",
+          "  \"installed\": {",
+          "    \"runtimeDir\": \"/tmp/prodF/crushx-runtime\",",
+          "    \"modules\": 11,",
+          "    \"bundleBytes\": 152927",
+          "  }",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "verify",
+      "passed": true,
+      "detail": {
+        "report": {
+          "target": "/tmp/prodF",
+          "mode": "verify",
+          "actions": [],
+          "warnings": [],
+          "ok": true,
+          "checks": {
+            "installed_marker": true,
+            "script_tag": true,
+            "stylesheet_tag": true,
+            "bundle_present": true,
+            "tokens_present": true,
+            "bundle_bytes": 152927,
+            "script_precedes_app_modules": true,
+            "app_module_count": 44,
+            "backups": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "runtime-precedes-app-modules",
+      "passed": true,
+      "detail": {
+        "runtimeAt": 86431,
+        "firstModuleAt": 86519,
+        "appModules": 44
+      }
+    },
+    {
+      "name": "idempotent",
+      "passed": true,
+      "detail": {
+        "indexUnchanged": true,
+        "output": [
+          "  \"warnings\": [],",
+          "  \"ok\": true",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "app-sources-untouched",
+      "passed": true,
+      "detail": {
+        "before": "f579aed01cdb44aba9a86f33e15e38f804f131c46d5a4a7a595d643437e438bc",
+        "after": "f579aed01cdb44aba9a86f33e15e38f804f131c46d5a4a7a595d643437e438bc",
+        "modulesHashed": 66,
+        "note": "app .js/.css modules must be byte-identical after installation"
+      }
+    },
+    {
+      "name": "rollback",
+      "passed": true,
+      "detail": {
+        "ok": true,
+        "restored": true,
+        "output": [
+          "  ],",
+          "  \"warnings\": [],",
+          "  \"ok\": true",
+          "}"
+        ]
+      }
+    }
+  ],
+  "ok": true,
+  "summary": {
+    "stages": 8,
+    "passed": 8,
+    "indexBytesBefore": 88628,
+    "indexSha256Before": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
+    "indexSha256Installed": "536e2674375ffa9bccdeb66425b98a054ab033a37aff257aa3af47717de69120",
+    "indexSha256Restored": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843"
+  }
+}
