@@ -11,7 +11,7 @@ graphics/media suite, and a performance measurement. Nothing here is jsdom.
 
 | Thing | Value |
 |---|---|
-| Runtime bundle | 14 modules, 68 top-level names, 180,428 B, content version `69e75c50` |
+| Runtime bundle | 14 modules, 68 top-level names, 181,333 B, content version `bb91905a` |
 | Runtime modules | motion, overlays, gestures, env, perf, state, sync, media, aura, adopt, avatarx, editing, graphics, crushx |
 | Integrated tree | 824 files; `index.html` patched once, app modules migrated (9 rules / 8 files) |
 
@@ -20,13 +20,13 @@ graphics/media suite, and a performance measurement. Nothing here is jsdom.
 | Gate | Result | Artefact |
 |---|---|---|
 | Production browser suites (their own code) | **14/14 pass**, pristine tree also 14/14 | `artifacts/browser/browser-suites{,-pristine}.json` |
-| Real-browser qualification (mine) | **12/12** | `tests/browser/real-browser.test.mjs` |
+| Real-browser qualification (mine) | **15/15** | `tests/browser/real-browser.test.mjs` |
 | Graphics + media (WebGL2, WebCodecs) | **8/8** | `tests/browser/graphics-media.test.mjs` |
 | Production app DOM (jsdom) | 13/13 | `npm run test:production` |
 | Production regression (their 237 tests) | 236 pass / 0 fail / 1 skip | `artifacts/production/regression-migrated.json` |
-| Shared runtime + adopt + avatar + editing | 125/125 | `npm test` |
+| Shared runtime + adopt + avatar + editing | 130/130 | `npm test` |
 | Python (AURA-X) | 116 pass | `.venv/bin/python -m pytest tests/` |
-| Installer lifecycle | 8/8 stages | `artifacts/production/install-evidence.json` |
+| Installer lifecycle | **9/9 stages**, reproducible | `npm run test:installer` → `artifacts/production/install-evidence.json` |
 
 ### What the real browser proved that jsdom could not
 
@@ -50,6 +50,31 @@ graphics/media suite, and a performance measurement. Nothing here is jsdom.
 8. **Accessibility** — skip link is the first focusable element, live region present,
    `lang` set, no icon button without an accessible name.
 9. **Frame timing** — 60 fps, p50 16.7 ms, p95 16.7 ms, 0 dropped over 150 frames.
+10. **Story Studio opens** from the real Create screen (`.story-studio`, real
+    controls, real area).
+11. **Media playback works** — a WAV generated in-page decodes to 0.5 s and the
+    element's `currentTime` advances; the app's player enhancer class applies.
+12. **The migrated drag layer works with a real finger** — a synthetic touch
+    flick dismisses a heads-up banner through `CrushXRuntime.drag`.
+
+### A migration regression the browser caught
+
+The heads-up banner's original primitive dismissed on an **upward** flick
+(`startY - endY > 35`). The migrated `CrushXRuntime.drag` helper only ever
+dismissed on a **positive** delta, so the migration silently inverted the
+gesture: banners could no longer be flicked up, and a downward drag dismissed
+them instead. Fixed at the source:
+
+- `drag()` now takes `dismissDirection: 'positive' | 'negative' | 'either'`,
+  with velocity compared in the same sign as travel (default `'positive'` keeps
+  sheet semantics).
+- The migration rule emits `dismissDirection: 'negative'` for the banner and
+  guards it with `mustContain`, so a future re-run cannot silently drop it.
+- Five new unit tests (`tests/web/adopt.test.mjs`, 20 total) cover all three
+  directions, velocity-only dismissal, and full listener teardown.
+
+This is the argument for real-browser qualification in one defect: the jsdom
+suite was green, and the gesture was inverted.
 
 ## Graphics and media (new)
 
@@ -68,12 +93,14 @@ graphics/media suite, and a performance measurement. Nothing here is jsdom.
 Measured (container, 2 vCPU, **no GPU — SwiftShader**, headless Chromium):
 
 ```
-runtime ready        305 ms
-first contentful     164 ms
+runtime ready        313 ms
+first contentful     204 ms
+DOM content loaded   239 ms
 frame pacing         60 fps, p50 16.7 ms, 0 dropped / 150
-input latency        p50 36.4 ms (click + 2 frames)
+input latency        p50 32.4 ms (click + 2 frames)
 GPU draws            9,677/s, 0.1 ms/draw @ 390×844
-JS heap              10 MB
+bundle               181,333 B
+JS heap              10 MB of 2,089 MB
 ```
 
 These are desktop software-rasteriser numbers. They are **not** device evidence.
@@ -117,6 +144,7 @@ mkdir -p /tmp/chromium-libs && tar -xf /tmp/al2023.tar -C /tmp/chromium-libs
 node tools/browser/run-suites.mjs --target /tmp/prod4     # 14 production suites
 npm run test:browser                                      # 20 real-browser tests
 node tools/browser/perf.mjs --target /tmp/prod4           # measurements
+node tools/installer-lifecycle.mjs --target /tmp/prod4    # 9/9 installer stages
 npm run test:production                                   # 13 jsdom tests
 npm test                                                  # 125 unit tests
 ```

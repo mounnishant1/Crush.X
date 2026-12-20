@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T14:37:31.992Z",
+  "generatedAt": "2026-12-20T14:46:57.863Z",
   "target": "/tmp/prod4",
   "environment": {
     "browser": "158.0.8127.0",
@@ -7,14 +7,14 @@
     "caveat": "Desktop headless Chromium under software rasterisation. Not device evidence."
   },
   "startup": {
-    "wallClockToRuntimeReadyMs": 305,
-    "domContentLoadedMs": 251,
-    "loadEventMs": 269,
-    "firstPaintMs": 164,
-    "firstContentfulPaintMs": 164,
+    "wallClockToRuntimeReadyMs": 313,
+    "domContentLoadedMs": 239,
+    "loadEventMs": 257,
+    "firstPaintMs": 204,
+    "firstContentfulPaintMs": 204,
     "domNodes": 278,
     "scripts": 49,
-    "bundleBytes": 180428
+    "bundleBytes": 181333
   },
   "frames": {
     "frames": 150,
@@ -28,8 +28,8 @@
   },
   "input": {
     "samples": 5,
-    "p50Ms": 36.4,
-    "maxMs": 40.9,
+    "p50Ms": 32.4,
+    "maxMs": 33.9,
     "note": "click handler + 2 frames; excludes compositor commit"
   },
   "gpu": {
@@ -38,9 +38,9 @@
     "vendor": "WebKit",
     "maxTextureSize": 8192,
     "draws": 60,
-    "elapsedMs": 6,
-    "msPerDraw": 0.1,
-    "drawsPerSecond": 9677,
+    "elapsedMs": 4,
+    "msPerDraw": 0.07,
+    "drawsPerSecond": 13953,
     "backingStore": {
       "width": 390,
       "height": 844

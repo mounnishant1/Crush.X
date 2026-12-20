@@ -259,3 +259,115 @@ test('adopt: the API is usable without a document and reports honest diagnostics
   assert.deepEqual(Object.keys(diagnostics).sort(), ['frames', 'overlays', 'scrollLock', 'tier', 'version']);
   assert.equal(typeof api.drag(null), 'function', 'drag on a missing element must return a no-op detacher');
 });
+
+/**
+ * Minimal element stand-in for the drag helper: it only needs listener
+ * bookkeeping and synthetic pointer delivery, so no jsdom is required here.
+ */
+function fakeElement() {
+  const listeners = new Map();
+  return {
+    addEventListener(type, fn, options) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push({ fn, options });
+      return this;
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type) || [];
+      const index = list.findIndex((entry) => entry.fn === fn);
+      if (index >= 0) list.splice(index, 1);
+      return this;
+    },
+    listenerCount() {
+      return [...listeners.values()].reduce((total, list) => total + list.length, 0);
+    },
+    fire(type, x, y) {
+      const event = { type, clientX: x, clientY: y, cancelable: true, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+      (listeners.get(type) || []).forEach((entry) => entry.fn(event));
+      return event;
+    },
+    optionsFor(type) {
+      return (listeners.get(type) || []).map((entry) => entry.options);
+    },
+  };
+}
+
+test('drag: a downward drag dismisses a sheet by default', () => {
+  const api = createAdoptAPI({ store: newStore(new MemoryStorage()) });
+  const element = fakeElement();
+  const seen = [];
+  api.drag(element, { axis: 'y', threshold: 40, onDismiss: (info) => seen.push(info) });
+  element.fire('pointerdown', 0, 100);
+  element.fire('pointermove', 0, 150);
+  element.fire('pointerup', 0, 150);
+  assert.equal(seen.length, 1, 'downward travel past the threshold must dismiss');
+  assert.equal(seen[0].delta, 50);
+});
+
+test('drag: dismissDirection "negative" only accepts an upward flick', () => {
+  const api = createAdoptAPI({ store: newStore(new MemoryStorage()) });
+  const element = fakeElement();
+  let dismissed = 0;
+  const settled = [];
+  api.drag(element, {
+    axis: 'y',
+    threshold: 35,
+    dismissDirection: 'negative',
+    onDismiss: () => { dismissed += 1; },
+    onEnd: (info) => settled.push(info),
+  });
+  // Downward: the old helper would have dismissed here; the app's banner must not.
+  element.fire('pointerdown', 0, 100);
+  element.fire('pointermove', 0, 300);
+  element.fire('pointerup', 0, 300);
+  assert.equal(dismissed, 0, 'a downward drag must not dismiss an upward-only banner');
+  assert.equal(settled.length, 1, 'a non-dismiss must settle instead of vanishing');
+  // Upward past the threshold: dismiss.
+  element.fire('pointerdown', 0, 300);
+  element.fire('pointermove', 0, 200);
+  element.fire('pointerup', 0, 200);
+  assert.equal(dismissed, 1, 'an upward flick must dismiss');
+});
+
+test('drag: dismissDirection "either" accepts both directions', () => {
+  const api = createAdoptAPI({ store: newStore(new MemoryStorage()) });
+  const element = fakeElement();
+  let dismissed = 0;
+  api.drag(element, { axis: 'y', threshold: 30, dismissDirection: 'either', onDismiss: () => { dismissed += 1; } });
+  element.fire('pointerdown', 0, 100);
+  element.fire('pointermove', 0, 60);
+  element.fire('pointerup', 0, 60);
+  element.fire('pointerdown', 0, 100);
+  element.fire('pointermove', 0, 150);
+  element.fire('pointerup', 0, 150);
+  assert.equal(dismissed, 2, 'either direction must dismiss');
+});
+
+test('drag: a short fast flick in the allowed direction still dismisses', () => {
+  const api = createAdoptAPI({ store: newStore(new MemoryStorage()) });
+  const element = fakeElement();
+  let dismissed = 0;
+  api.drag(element, {
+    axis: 'y',
+    threshold: 999,
+    dismissVelocity: 200,
+    dismissDirection: 'negative',
+    onDismiss: () => { dismissed += 1; },
+  });
+  element.fire('pointerdown', 0, 200);
+  element.fire('pointermove', 0, 190);
+  element.fire('pointerup', 0, 185);
+  assert.equal(dismissed, 1, 'velocity alone must be able to dismiss');
+});
+
+test('drag: detaching removes every listener, and moves are non-passive', () => {
+  const api = createAdoptAPI({ store: newStore(new MemoryStorage()) });
+  const element = fakeElement();
+  const detach = api.drag(element, {});
+  assert.equal(typeof detach, 'function');
+  assert.ok(element.listenerCount() >= 4);
+  // pointermove must be non-passive so the helper can preventDefault the scroll.
+  assert.equal(element.optionsFor('pointermove')[0]?.passive, false);
+  detach();
+  assert.equal(element.listenerCount(), 0, 'detach must leave nothing behind');
+});

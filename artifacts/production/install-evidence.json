@@ -1,138 +1,96 @@
 {
-  "generatedAt": "2026-12-20T13:21:13.957Z",
-  "target": "/tmp/prodF",
-  "stages": [
-    {
-      "name": "source-integrity",
-      "passed": true,
-      "detail": {
-        "indexBytes": 88628,
-        "indexSha256": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
-        "appFiles": 66,
-        "scriptTags": 47,
-        "alreadyInstalled": false
-      }
-    },
-    {
-      "name": "dry-run-writes-nothing",
-      "passed": true,
-      "detail": {
-        "ok": true,
-        "indexUnchanged": true,
-        "appSourcesUnchanged": true,
-        "output": [
-          "{",
-          "  \"target\": \"/tmp/prodF\",",
-          "  \"mode\": \"install (dry run)\",",
-          "  \"actions\": [",
-          "    \"copy web/runtime/* -> crushx-runtime/runtime/ (all modules)\",",
-          "    \"copy web/tokens.css -> crushx-runtime/tokens.css\",",
-          "    \"copy integration/crushx-runtime.iife.js -> crushx-runtime/\",",
-          "    \"inject <link> before </head> and <script> before the first app module\",",
-          "    \"no files written\"",
-          "  ],",
-          "  \"warnings\": [],",
-          "  \"ok\": true,"
-        ]
-      }
-    },
-    {
-      "name": "install",
-      "passed": true,
-      "detail": {
-        "ok": true,
-        "bytesBefore": 88628,
-        "bytesAfter": 88878,
-        "indexSha256After": "35b805b2ef38ecb49f93512c92a187527fa3d9c69816a66a9a5439864234a64d",
-        "output": [
-          "    \"after\": 88878",
-          "  },",
-          "  \"installed\": {",
-          "    \"runtimeDir\": \"/tmp/prodF/crushx-runtime\",",
-          "    \"modules\": 12,",
-          "    \"bundleBytes\": 162103",
-          "  }",
-          "}"
-        ]
-      }
-    },
-    {
-      "name": "verify",
-      "passed": true,
-      "detail": {
-        "report": {
-          "target": "/tmp/prodF",
-          "mode": "verify",
-          "actions": [],
-          "warnings": [],
-          "ok": true,
-          "checks": {
-            "installed_marker": true,
-            "script_tag": true,
-            "stylesheet_tag": true,
-            "bundle_present": true,
-            "tokens_present": true,
-            "bundle_bytes": 162103,
-            "script_precedes_app_modules": true,
-            "app_module_count": 44,
-            "backups": 1
-          }
-        }
-      }
-    },
-    {
-      "name": "runtime-precedes-app-modules",
-      "passed": true,
-      "detail": {
-        "runtimeAt": 86431,
-        "firstModuleAt": 86562,
-        "appModules": 44
-      }
-    },
-    {
-      "name": "idempotent",
-      "passed": true,
-      "detail": {
-        "indexUnchanged": true,
-        "output": [
-          "  \"ok\": true,",
-          "  \"runtimeVersion\": \"cc62543c\"",
-          "}"
-        ]
-      }
-    },
-    {
-      "name": "app-sources-untouched",
-      "passed": true,
-      "detail": {
-        "before": "f579aed01cdb44aba9a86f33e15e38f804f131c46d5a4a7a595d643437e438bc",
-        "after": "f579aed01cdb44aba9a86f33e15e38f804f131c46d5a4a7a595d643437e438bc",
-        "modulesHashed": 66,
-        "note": "app .js/.css modules must be byte-identical after installation"
-      }
-    },
-    {
-      "name": "rollback",
-      "passed": true,
-      "detail": {
-        "ok": true,
-        "restored": true,
-        "output": [
-          "  ],",
-          "  \"warnings\": [],",
-          "  \"ok\": true",
-          "}"
-        ]
-      }
-    }
-  ],
-  "ok": true,
-  "summary": {
-    "stages": 8,
-    "passed": 8,
-    "indexBytesBefore": 88628,
-    "indexSha256Before": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
-    "indexSha256Installed": "35b805b2ef38ecb49f93512c92a187527fa3d9c69816a66a9a5439864234a64d",
-    "indexSha256Restored": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843"
+ "generatedAt": "2026-12-20T14:48:12.716Z",
+ "target": "/tmp/prod4",
+ "ok": true,
+ "stages": [
+  {
+   "name": "bootstrap-uninstalled",
+   "passed": true,
+   "detail": {
+    "rollbacks": 1,
+    "note": "started from an uninstalled index.html"
+   }
+  },
+  {
+   "name": "source-integrity",
+   "passed": true,
+   "detail": {
+    "indexBytes": 88628,
+    "indexSha256": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
+    "appFiles": 39,
+    "scriptTags": 49,
+    "alreadyInstalled": false
+   }
+  },
+  {
+   "name": "dry-run-writes-nothing",
+   "passed": true,
+   "detail": {
+    "ok": true,
+    "output": "    \"after\": 88878 |   } | }",
+    "indexUnchanged": true
+   }
+  },
+  {
+   "name": "install",
+   "passed": true,
+   "detail": {
+    "ok": true,
+    "output": "    \"bundleBytes\": 181033 |   } | }",
+    "bytesBefore": 88628,
+    "bytesAfter": 88878,
+    "indexSha256After": "672824a83ce08dbb65e01647fa2e21a3f2bb4776ffd905dc203a2afb0fc205eb"
+   }
+  },
+  {
+   "name": "verify",
+   "passed": true,
+   "detail": {
+    "report": "    \"backups\": 2 |   } | }"
+   }
+  },
+  {
+   "name": "runtime-precedes-app-modules",
+   "passed": true,
+   "detail": {
+    "runtimeAt": 86446,
+    "firstModuleAt": 86562,
+    "appModules": 44
+   }
+  },
+  {
+   "name": "idempotent",
+   "passed": true,
+   "detail": {
+    "ok": true,
+    "output": "  \"ok\": true, |   \"runtimeVersion\": \"bb91905a\" | }",
+    "indexUnchanged": true
+   }
+  },
+  {
+   "name": "app-sources-untouched",
+   "passed": true,
+   "detail": {
+    "modulesHashed": 39,
+    "note": "The installer patches index.html and adds the bundle; it must not rewrite the app."
+   }
+  },
+  {
+   "name": "rollback",
+   "passed": true,
+   "detail": {
+    "ok": true,
+    "output": "  \"warnings\": [], |   \"ok\": true | }",
+    "restored": true
+   }
   }
+ ],
+ "summary": {
+  "stages": 9,
+  "passed": 9,
+  "indexBytesBefore": 88628,
+  "indexSha256Before": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
+  "indexSha256Installed": "672824a83ce08dbb65e01647fa2e21a3f2bb4776ffd905dc203a2afb0fc205eb",
+  "indexSha256Restored": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843"
+ }
 }

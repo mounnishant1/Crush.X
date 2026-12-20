@@ -152,7 +152,7 @@ const RULES = [
     file: 'heads-up-notifications.js',
     primitive: 'ad-hoc touchstart/touchend drag dismissal',
     rationale:
-      'A fixed 35 px threshold with no velocity and no axis arbitration: a horizontal scroll inside the banner also counts as a flick, and a fast short flick is ignored.',
+      'A fixed 35 px upward threshold with no velocity and no axis arbitration: a horizontal scroll inside the banner also counts as a flick, a fast short flick is ignored, and a downward drag does nothing. The replacement keeps the original upward direction (dismissDirection: "negative") and adds velocity plus axis lock.',
     edits: [
       {
         find: `    let touchStart = 0;
@@ -161,12 +161,13 @@ const RULES = [
       if (touchStart - (e.changedTouches[0]?.clientY ?? touchStart) > 35) dismiss();
     }, { passive: true });`,
         replace: `    // Flick-to-dismiss through the shared gesture layer: axis lock + velocity.
+    // Upward is the app's own direction (the original compared start minus end).
     if (window.CrushXRuntime && window.CrushXRuntime.drag) {
-      window.CrushXRuntime.drag(panel, { axis: 'y', threshold: 35, onDismiss: dismiss });
+      window.CrushXRuntime.drag(panel, { axis: 'y', threshold: 35, dismissDirection: 'negative', onDismiss: dismiss });
     }`,
       },
     ],
-    mustContain: ["CrushXRuntime.drag"],
+    mustContain: ["CrushXRuntime.drag", "dismissDirection: 'negative'"],
     mustNotContain: ['touchStart'],
   },
   {

@@ -2441,6 +2441,11 @@
           axis = 'y',
           threshold = 72,
           dismissVelocity = 520,
+          // Which way the finger must travel to dismiss. 'positive' (the default)
+          // is a sheet dragged down/right; 'negative' is a banner flicked up/left;
+          // 'either' accepts both. Without this the helper could only ever dismiss
+          // in one direction, which silently inverted the gesture it replaced.
+          dismissDirection = 'positive',
           onStart,
           onMove,
           onEnd,
@@ -2491,9 +2496,16 @@
           const dy = lastY - startY;
           const delta = axis === 'x' ? dx : dy;
           const velocity = tracker.velocity(now());
+          const travel = dismissDirection === 'negative' ? -delta : delta;
+          const speed = dismissVelocity < 0 ? -dismissVelocity : dismissVelocity;
+          // Velocity is signed the same way as travel, so negate it for an
+          // upward/leftward flick instead of comparing a negative to a positive.
+          const velocityForDirection = dismissDirection === 'negative' ? -velocity : velocity;
           const dismiss =
             typeof onDismiss === 'function' &&
-            (delta > threshold || velocity > dismissVelocity);
+            (dismissDirection === 'either'
+              ? Math.abs(delta) > threshold || Math.abs(velocity) > speed
+              : travel > threshold || velocityForDirection > speed);
           if (dismiss) onDismiss({ dx, dy, delta, velocity });
           else onEnd?.({ dx, dy, delta, velocity, settled: true });
         };
