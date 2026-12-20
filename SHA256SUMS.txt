@@ -750,7 +750,7 @@ fe8d261ef2f5f019497c9197789eef3b9df9470b1229f2a3b55f04885b410fd0  ./editor/text.
 2f95f6f9e187370366643f88fb2ae62f425787f991d902e9bea97e6a8a361323  ./editor/ui.cjs
 6f6ee9b95c067f03065880241250381e7c6edf30ed08eccb70b989496da80224  ./editor/ui.css
 21defba929756e2f8eba455e9b5198f15ac36f4794d9a2dd1ddd3195a5666242  ./evidence/final-master/DELIVERABLES-SHA256.txt
-800b730aae2036d3faa1f3d8c793f44233ccc88684511fde775985d6c18594c5  ./evidence/final-master/SHA256SUMS-EVIDENCE.txt
+51b4ae459d10234ed656b746b205a3bf25bccc0c3fc26582f96dfc8c1fe8347d  ./evidence/final-master/SHA256SUMS-EVIDENCE.txt
 7f5ab9468e20617c5e5d707b95f3c79488328857e351b5a6d2b0df4532231746  ./evidence/final-master/browser-regression.json
 9e2d8506acaccf7a21b4447ca2ea8178cc46ca6f1cc7b72f6a271774b6deda40  ./evidence/final-master/export/export-summary.json
 819d0fb4d395c7698b69b07eaa0947e706bfc330711f2eb5594a622a36a2c927  ./evidence/final-master/export/ffprobe.json
