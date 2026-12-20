@@ -3,7 +3,7 @@
   "latest_mode": "approved",
   "modes": {
     "provisional": {
-      "generated_at": "2026-12-20T12:43:06Z",
+      "generated_at": "2026-12-20T13:21:40Z",
       "dataset_version": "v2",
       "total_examples": 3372,
       "trainable_stages": [
@@ -86,7 +86,7 @@
       }
     },
     "approved": {
-      "generated_at": "2026-12-20T12:43:06Z",
+      "generated_at": "2026-12-20T13:21:40Z",
       "dataset_version": "v2",
       "total_examples": 0,
       "trainable_stages": [],

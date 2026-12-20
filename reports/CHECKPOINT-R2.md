@@ -18,7 +18,7 @@ requires hardware**. It does not claim browser, GPU, Unity, APK or device eviden
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 1. Runtime integration | **done + verified** | `tools/verify-install.mjs`: 8/8 stages (integrity, dry-run writes nothing, install, verify, runtime-before-modules, idempotency, app sources untouched, rollback) |
+| 1. Runtime integration | **done + verified, with upgrades** | `tools/verify-install.mjs`: 8/8 stages (integrity, dry-run writes nothing, install, verify, runtime-before-modules, idempotency, app sources untouched, rollback); the tag carries a content-derived `?v=` so an installed tree upgrades in place instead of being frozen |
 | 2. Per-module migration | **9 rules / 8 files migrated, 6 deferred with reasons, 117 scanned** | `reports/PHASE_2_MIGRATION.md`, `artifacts/migration/*.json` |
 | 3. Avatar X | **implemented + unit-verified (27 tests); GPU/neural items deferred** | `docs/AVATAR-X.md`, `web/runtime/avatarx.js` |
 | 4. Premium UI migration | **partial** — shared overlay/motion/scroll primitives adopted by the migrated modules; per-screen restyle not done | Phase 2 report §3 |
@@ -71,7 +71,11 @@ GPU/graphics pipeline, frame-timing or thermal measurement.
    bone lengths.
 7. **Installer self-match** — `firstAppScript` matched the runtime's own tag, so the
    ordering check compared the script to itself and passed vacuously.
-8. **Production project snapshots are time-stamped** — the same edit sequence produces
+8. **Installed trees could not be upgraded** — the installer treated "installed" as
+   immutable, so a stale 12-module bundle in a production checkout stayed stale. The
+   script tag now embeds a content-derived version; a re-run refreshes assets and retags
+   in place (verified: `upgrade runtime deadbeef -> cc62543c`, then `--verify` passes).
+9. **Production project snapshots are time-stamped** — the same edit sequence produces
    byte-different projects across a millisecond boundary (`createdAt`/`updatedAt`). A
    test that compared raw fingerprints was flaky until `stripVolatile` existed; the
    export *plan* is genuinely deterministic (it stamps `createdAt: 0` and asserts

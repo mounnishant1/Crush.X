@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T13:17:39.230Z",
+  "generatedAt": "2026-12-20T13:21:13.957Z",
   "target": "/tmp/prodF",
   "stages": [
     {
@@ -25,7 +25,7 @@
           "  \"target\": \"/tmp/prodF\",",
           "  \"mode\": \"install (dry run)\",",
           "  \"actions\": [",
-          "    \"copy web/runtime/* -> crushx-runtime/runtime/ (9 modules)\",",
+          "    \"copy web/runtime/* -> crushx-runtime/runtime/ (all modules)\",",
           "    \"copy web/tokens.css -> crushx-runtime/tokens.css\",",
           "    \"copy integration/crushx-runtime.iife.js -> crushx-runtime/\",",
           "    \"inject <link> before </head> and <script> before the first app module\",",
@@ -42,15 +42,15 @@
       "detail": {
         "ok": true,
         "bytesBefore": 88628,
-        "bytesAfter": 88835,
-        "indexSha256After": "536e2674375ffa9bccdeb66425b98a054ab033a37aff257aa3af47717de69120",
+        "bytesAfter": 88878,
+        "indexSha256After": "35b805b2ef38ecb49f93512c92a187527fa3d9c69816a66a9a5439864234a64d",
         "output": [
-          "    \"after\": 88835",
+          "    \"after\": 88878",
           "  },",
           "  \"installed\": {",
           "    \"runtimeDir\": \"/tmp/prodF/crushx-runtime\",",
-          "    \"modules\": 11,",
-          "    \"bundleBytes\": 152927",
+          "    \"modules\": 12,",
+          "    \"bundleBytes\": 162103",
           "  }",
           "}"
         ]
@@ -72,7 +72,7 @@
             "stylesheet_tag": true,
             "bundle_present": true,
             "tokens_present": true,
-            "bundle_bytes": 152927,
+            "bundle_bytes": 162103,
             "script_precedes_app_modules": true,
             "app_module_count": 44,
             "backups": 1
@@ -85,7 +85,7 @@
       "passed": true,
       "detail": {
         "runtimeAt": 86431,
-        "firstModuleAt": 86519,
+        "firstModuleAt": 86562,
         "appModules": 44
       }
     },
@@ -95,8 +95,8 @@
       "detail": {
         "indexUnchanged": true,
         "output": [
-          "  \"warnings\": [],",
-          "  \"ok\": true",
+          "  \"ok\": true,",
+          "  \"runtimeVersion\": \"cc62543c\"",
           "}"
         ]
       }
@@ -132,7 +132,7 @@
     "passed": 8,
     "indexBytesBefore": 88628,
     "indexSha256Before": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843",
-    "indexSha256Installed": "536e2674375ffa9bccdeb66425b98a054ab033a37aff257aa3af47717de69120",
+    "indexSha256Installed": "35b805b2ef38ecb49f93512c92a187527fa3d9c69816a66a9a5439864234a64d",
     "indexSha256Restored": "febc6f861c32ef0f4369033ffe990688ec631b615e8bca87f9828b14ae797843"
   }
 }

@@ -27,8 +27,28 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MARKER = 'crushx-runtime/1';
+
+/**
+ * Content-derived runtime version. Baking it into the script URL means a stale
+ * browser cache cannot serve an old bundle after an upgrade, and an installed
+ * tree can tell whether its copy is current.
+ */
+function runtimeVersion(bundlePath) {
+  const bytes = readFileSync(bundlePath);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i += 1) {
+    hash ^= bytes[i];
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+const SOURCE_BUNDLE = join(dirname(fileURLToPath(import.meta.url)), '..', 'integration', 'crushx-runtime.iife.js');
+const SOURCE_VERSION = existsSync(SOURCE_BUNDLE) ? runtimeVersion(SOURCE_BUNDLE) : 'missing';
 const LINK_TAG = `<link rel="stylesheet" href="./crushx-runtime/tokens.css" data-crushx-runtime="${MARKER}" />`;
-const SCRIPT_TAG = `<script src="./crushx-runtime/crushx-runtime.iife.js" data-crushx-runtime="${MARKER}"></script>`;
+const scriptTag = (version) =>
+  `<script src="./crushx-runtime/crushx-runtime.iife.js?v=${version}" data-crushx-runtime="${MARKER}" data-runtime-version="${version}"></script>`;
+const SCRIPT_TAG = scriptTag(SOURCE_VERSION);
 
 const args = process.argv.slice(2);
 const flag = (name, fallback = null) => {
@@ -68,6 +88,8 @@ if (!looksLikeCrushX) fail('target index.html does not look like the Crush.X app
 
 const alreadyInstalled = html.includes(MARKER);
 const assetsPresent = existsSync(join(runtimeDir, 'crushx-runtime.iife.js'));
+const installedVersion = (html.match(/data-runtime-version="([^"]+)"/) || [])[1] || null;
+const needsUpgrade = alreadyInstalled && installedVersion !== SOURCE_VERSION;
 const backups = existsSync(join(runtimeDir, 'backups'))
   ? readdirSync(join(runtimeDir, 'backups')).filter((f) => f.endsWith('.html')).sort()
   : [];
@@ -115,14 +137,23 @@ if (has('--rollback')) {
 }
 
 // ---- install mode --------------------------------------------------------
-if (alreadyInstalled && assetsPresent) {
+report.runtimeVersion = { installed: installedVersion, source: SOURCE_VERSION, upgrade: needsUpgrade };
+if (alreadyInstalled && assetsPresent && !needsUpgrade) {
   report.mode = 'install';
   report.actions.push('already installed - no changes made');
+  report.runtimeVersion = installedVersion;
   console.log(JSON.stringify(report, null, 2));
   process.exit(0);
 }
 
 let patched = html;
+if (needsUpgrade) {
+  // Replace only our own tag; the app's markup and script order stay as they are.
+  const previousTag = new RegExp(`<script src="\\./crushx-runtime/crushx-runtime\\.iife\\.js[^"]*"[^>]*><\\/script>`);
+  if (!previousTag.test(patched)) fail('installed marker present but the runtime tag is unrecognised');
+  patched = patched.replace(previousTag, SCRIPT_TAG);
+  report.actions.push(`upgrade runtime ${installedVersion || 'unknown'} -> ${SOURCE_VERSION}`);
+}
 if (!alreadyInstalled) {
   // stylesheet just before </head>; script immediately before the first local
   // module so the runtime is defined when the modules execute. Both additive.
@@ -137,6 +168,9 @@ if (!alreadyInstalled) {
   }
   if (!patched.includes(SCRIPT_TAG) || !patched.includes(LINK_TAG)) fail('failed to inject tags');
 }
+if (needsUpgrade && !patched.includes(`data-runtime-version="${SOURCE_VERSION}"`)) {
+  fail('upgrade did not retag the runtime script');
+}
 
 // Preserve the line endings of the target file so the diff stays reviewable.
 const usesCrlf = html.includes('\r\n');
@@ -144,7 +178,7 @@ if (usesCrlf) {
   patched = patched.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
 }
 
-report.actions.push(`copy web/runtime/* -> crushx-runtime/runtime/ (9 modules)`);
+report.actions.push('copy web/runtime/* -> crushx-runtime/runtime/ (all modules)');
 report.actions.push('copy web/tokens.css -> crushx-runtime/tokens.css');
 report.actions.push('copy integration/crushx-runtime.iife.js -> crushx-runtime/');
 report.actions.push('inject <link> before </head> and <script> before the first app module');
