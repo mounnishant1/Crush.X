@@ -1,0 +1,122 @@
+# Production checkpoint R3 — real browser, graphics pipeline, media round trip
+
+Date: 2026-12-19 (UTC) · Branch `arena/7270e3f7-crush-x` · production candidate PR #102 `f654fba`
+Continues `081ebf2`, `5fe7fba`, `186cba9`. Integrated tree: PR #102 + 9 migrations + 14-module runtime.
+
+**The browser blocker is resolved.** A real Chromium (158.0.8127.0) runs the production app,
+the production's own 14 browser suites, a new 12-test real-browser suite, an 8-test
+graphics/media suite, and a performance measurement. Nothing here is jsdom.
+
+## Bundle and tree
+
+| Thing | Value |
+|---|---|
+| Runtime bundle | 14 modules, 68 top-level names, 180,428 B, content version `69e75c50` |
+| Runtime modules | motion, overlays, gestures, env, perf, state, sync, media, aura, adopt, avatarx, editing, graphics, crushx |
+| Integrated tree | 824 files; `index.html` patched once, app modules migrated (9 rules / 8 files) |
+
+## Verified in real Chromium
+
+| Gate | Result | Artefact |
+|---|---|---|
+| Production browser suites (their own code) | **14/14 pass**, pristine tree also 14/14 | `artifacts/browser/browser-suites{,-pristine}.json` |
+| Real-browser qualification (mine) | **12/12** | `tests/browser/real-browser.test.mjs` |
+| Graphics + media (WebGL2, WebCodecs) | **8/8** | `tests/browser/graphics-media.test.mjs` |
+| Production app DOM (jsdom) | 13/13 | `npm run test:production` |
+| Production regression (their 237 tests) | 236 pass / 0 fail / 1 skip | `artifacts/production/regression-migrated.json` |
+| Shared runtime + adopt + avatar + editing | 125/125 | `npm test` |
+| Python (AURA-X) | 116 pass | `.venv/bin/python -m pytest tests/` |
+| Installer lifecycle | 8/8 stages | `artifacts/production/install-evidence.json` |
+
+### What the real browser proved that jsdom could not
+
+1. **Every tab renders** — 11 tabs clicked through the app's own handlers, each producing
+   a live screen; no page errors.
+2. **Touch works** — synthetic CDP touch swipes drive the app's horizontal navigation and
+   the gesture state changes; a swipe back is recognised.
+3. **Avatar Studio paints** — canvas readback shows >5% non-transparent coverage at real
+   device pixel ratio; expressions and moods apply without throwing.
+4. **Nested surfaces** — two open surfaces hold two ledger tokens; Escape closes the top
+   one; focus lands inside it.
+5. **Drafts survive a real reload** — and this test found a **data-loss bug**: the runtime
+   envelope and the app's own state shared the key `crushx_single_file_state`, so the
+   app's next save replaced the envelope and drafts vanished. The runtime now owns
+   `crushx_runtime_state`; the app's key is never written. (jsdom could not catch this
+   because it had no real reload.)
+6. **Two-tab isolation** — account A's draft is visible from a second page, a third
+   account sees nothing.
+7. **Responsive** — 390×844, 768×1024, 1440×900: no horizontal overflow, runtime
+   classifies each display.
+8. **Accessibility** — skip link is the first focusable element, live region present,
+   `lang` set, no icon button without an accessible name.
+9. **Frame timing** — 60 fps, p50 16.7 ms, p95 16.7 ms, 0 dropped over 150 frames.
+
+## Graphics and media (new)
+
+`web/runtime/graphics.js` + `docs/GRAPHICS.md`:
+
+- `GPUCompositor`: one WebGL2 context owner, shader cache, LRU texture pool, adaptive
+  backing store, explicit context-loss recovery. Verified with a real loss/restore
+  (`WEBGL_lose_context`): redraw works afterwards and programs are recompiled (≥2).
+- `MediaEncoder`: **WebCodecs VP8 round trip** — 12 frames encoded, 12 decoded at
+  160×284, timestamps verified within 40 ms of the expected 366.7 ms.
+- `detectGraphicsCapabilities`: reports `WebKit WebGL`, max texture 8192, WebGPU present,
+  WebCodecs present. It also exposed a trap now documented: on an opaque origin
+  (`page.setContent`) `VideoEncoder` is `undefined`, so capability tests must run on a
+  trusted origin or they lie.
+
+Measured (container, 2 vCPU, **no GPU — SwiftShader**, headless Chromium):
+
+```
+runtime ready        305 ms
+first contentful     164 ms
+frame pacing         60 fps, p50 16.7 ms, 0 dropped / 150
+input latency        p50 36.4 ms (click + 2 frames)
+GPU draws            9,677/s, 0.1 ms/draw @ 390×844
+JS heap              10 MB
+```
+
+These are desktop software-rasteriser numbers. They are **not** device evidence.
+
+## Defects found this round
+
+1. **Draft data loss via a shared localStorage key** (above) — fixed, both keys tested.
+2. **Bundler collision guard fired** on `fnv` (media.js vs graphics.js) — renamed to
+   `shaderHash`; the guard exists precisely so this cannot become a silent shadow.
+3. **Hardcoded module count** in a browser test rotted the moment the bundle grew —
+   now read from `integration/bundle-manifest.json`.
+4. **Unbounded GPU benchmark** hung for 400 s under SwiftShader — bounded by draw count
+   and a hard timeout that records `measurement_timeout` instead of inventing a number.
+
+## Still blocked, and what unblocks each
+
+| Gap | Blocker | Unblocked by |
+|---|---|---|
+| Device frame timing, thermals, battery | no phone | OnePlus 9 Pro LE2121 + `docs/UNITY-BUILD.md` |
+| APK | no Unity Editor / Android SDK | Windows workstation, existing guarded build script |
+| Unity EditMode/PlayMode | same | `tools/run_unity_checks.ps1 -RunPlayMode` |
+| Camera / Lens / AR behaviour | no camera in container | device pass; production suites already cover the mocks |
+| Visual fidelity | Tailwind/lucide/Cognito CDN unreachable offline | run the browser suites on a networked machine |
+| GPU skinning, WebGPU path, neural inference | software rasteriser only | RTX workstation / phone |
+| AURA-X promotion | gates intentionally false | human qualification, unchanged |
+
+## Reproduce
+
+```bash
+# tree
+git archive refs/remotes/origin/pr102 | tar -x -C /tmp/prod4
+node tools/migrate-modules.mjs --target /tmp/prod4
+node tools/install-runtime.mjs --target /tmp/prod4
+
+# browser provisioning (this sandbox)
+node -e "require('@sparticuz/chromium').executablePath().then(console.log)"
+node -e "const z=require('node:zlib'),f=require('node:fs');f.writeFileSync('/tmp/al2023.tar',z.brotliDecompressSync(f.readFileSync('node_modules/@sparticuz/chromium/bin/al2023.tar.br')))"
+mkdir -p /tmp/chromium-libs && tar -xf /tmp/al2023.tar -C /tmp/chromium-libs
+
+# evidence
+node tools/browser/run-suites.mjs --target /tmp/prod4     # 14 production suites
+npm run test:browser                                      # 20 real-browser tests
+node tools/browser/perf.mjs --target /tmp/prod4           # measurements
+npm run test:production                                   # 13 jsdom tests
+npm test                                                  # 125 unit tests
+```

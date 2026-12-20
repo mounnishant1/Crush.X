@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-20T14:37:31.992Z",
+  "target": "/tmp/prod4",
+  "environment": {
+    "browser": "158.0.8127.0",
+    "hardware": "container: 2 vCPU, no GPU (SwiftShader), 3 GB RAM budget",
+    "caveat": "Desktop headless Chromium under software rasterisation. Not device evidence."
+  },
+  "startup": {
+    "wallClockToRuntimeReadyMs": 305,
+    "domContentLoadedMs": 251,
+    "loadEventMs": 269,
+    "firstPaintMs": 164,
+    "firstContentfulPaintMs": 164,
+    "domNodes": 278,
+    "scripts": 49,
+    "bundleBytes": 180428
+  },
+  "frames": {
+    "frames": 150,
+    "meanMs": 16.67,
+    "p50Ms": 16.7,
+    "p95Ms": 16.7,
+    "maxMs": 16.8,
+    "droppedFrames": 0,
+    "impliedFps": 60,
+    "settledWithinFrames": 150
+  },
+  "input": {
+    "samples": 5,
+    "p50Ms": 36.4,
+    "maxMs": 40.9,
+    "note": "click handler + 2 frames; excludes compositor commit"
+  },
+  "gpu": {
+    "available": true,
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "maxTextureSize": 8192,
+    "draws": 60,
+    "elapsedMs": 6,
+    "msPerDraw": 0.1,
+    "drawsPerSecond": 9677,
+    "backingStore": {
+      "width": 390,
+      "height": 844
+    },
+    "readbackAlpha": 255
+  },
+  "memory": {
+    "usedHeapMB": 10,
+    "totalHeapMB": 10,
+    "limitMB": 2089
+  }
+}

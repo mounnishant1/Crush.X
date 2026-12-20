@@ -34,6 +34,7 @@ const ORDER = [
   'web/runtime/adopt.js',
   'web/runtime/avatarx.js',
   'web/runtime/editing.js',
+  'web/runtime/graphics.js',
   'web/crushx.js',
 ];
 
@@ -130,6 +131,7 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
       placementMatrix, facingQuaternion, transformPoint, smoothPose, groundShadow,
       exportAvatarX, validateExport, skeletonRestPose, SKELETON, hexToLinear,
       auditProject, comparePlans, verifyDeterminism, fingerprint, canonical, stripVolatile,
+      detectGraphicsCapabilities, GPUCompositor, MediaEncoder, FrameMeter,
     },
     coordinator,
     governor,
@@ -144,6 +146,13 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
     drag: (...a) => adopt.drag(...a),
     overlay: (...a) => adopt.overlay(...a),
     moduleStorage: (...a) => adopt.storage(...a),
+    // Graphics: one compositor owner, one encoder, one capability probe.
+    graphics: {
+      detectGraphicsCapabilities,
+      GPUCompositor,
+      MediaEncoder,
+      FrameMeter,
+    },
     // Avatar X is exposed as a namespace so modules can opt in function by function.
     avatarX: adopt ? {
       upgradeAvatar, AVATARX_SCHEMA, BlendshapeSet, ARKIT_BLENDSHAPES, EMOTIONS,

@@ -157,8 +157,10 @@ test('captions are drafted to localStorage and survive a reload', async () => {
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
   await new Promise((r) => setTimeout(r, 0));
 
-  const raw = window.localStorage.getItem('crushx_single_file_state');
+  const raw = window.localStorage.getItem('crushx_runtime_state');
   assert.ok(raw, 'nothing persisted');
+  // The app's own key must stay untouched: it is not ours to rewrite.
+  assert.equal(window.localStorage.getItem('crushx_single_file_state'), null);
   const saved = JSON.parse(raw);
   const drafts = Object.values(saved.drafts || {});
   assert.equal(drafts.length, 1, `drafts: ${JSON.stringify(saved.drafts)}`);

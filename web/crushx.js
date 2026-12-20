@@ -31,7 +31,12 @@ import { Scope, StateStore } from './runtime/state.js';
 import { Outbox, TabChannel } from './runtime/sync.js';
 import { AuraClient, LocalHelp } from './runtime/aura.js';
 
+// The app owns `crushx_single_file_state` (its own flat JSON). The runtime keeps
+// its versioned envelope in a separate key: sharing one key meant the app's next
+// save replaced the envelope, and drafts silently vanished on reload - caught by
+// a real-browser test, not by jsdom.
 const APP_STATE_KEY = 'crushx_single_file_state';
+const RUNTIME_STATE_KEY = 'crushx_runtime_state';
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 const SCREEN_ROUTES = {
@@ -384,7 +389,7 @@ function installGestures(doc, controller) {
 function installState(doc, announce) {
   store = new StateStore({
     storage: globalThis.localStorage,
-    key: APP_STATE_KEY,
+    key: RUNTIME_STATE_KEY,
     onQuarantine: (entries) => {
       errors.push({ at: Date.now(), kind: 'state_quarantine', count: entries.length });
       announce('Local data needed repair; the original was kept.');

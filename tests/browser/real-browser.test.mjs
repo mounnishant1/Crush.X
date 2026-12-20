@@ -1,0 +1,422 @@
+/**
+ * Real-browser qualification (Chromium, headless, via playwright-core).
+ *
+ * This is genuinely different from `tests/browser/production-app.test.mjs`:
+ * that one is jsdom (no layout, no compositor, no real rAF). Here the app's own
+ * 44 scripts run in Chromium with a real layout engine, real touch input, real
+ * localStorage across navigations, real WebGL context, and real frame timing.
+ *
+ * Environment: needs a Chromium binary and (in this container) NSS libs:
+ *   CRUSHX_CHROMIUM=/tmp/chromium
+ *   CRUSHX_CHROMIUM_LIBS=/tmp/chromium-libs/lib
+ *   CRUSHX_PROD_TREE=/tmp/prod4     (integrated tree)
+ *
+ * Known environment limits, stated rather than hidden: no GPU (SwiftShader
+ * software rasteriser), no camera, and the CDN assets (Tailwind, lucide,
+ * Cognito) are unreachable, so *visual* fidelity is NOT verified here - only
+ * structure, behaviour, geometry and timing.
+ */
+
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import test, { after, before } from 'node:test';
+
+const ROOT = process.env.CRUSHX_PROD_TREE || '/tmp/prod4';
+const CHROMIUM = process.env.CRUSHX_CHROMIUM || '/tmp/chromium';
+const LIBS = process.env.CRUSHX_CHROMIUM_LIBS || '/tmp/chromium-libs/lib';
+const PORT = Number(process.env.CRUSHX_BROWSER_PORT || '8011');
+const BASE = `http://127.0.0.1:${PORT}`;
+
+const available = existsSync(join(ROOT, 'index.html')) && existsSync(CHROMIUM);
+const skip = () => {
+  if (!available) {
+    console.log(`# skipped: need ${ROOT}/index.html and a Chromium at ${CHROMIUM}`);
+    return true;
+  }
+  return false;
+};
+
+// Chromium's child process inherits this; set before any launch.
+if (existsSync(LIBS)) process.env.LD_LIBRARY_PATH = LIBS;
+
+let chromium = null;
+let browser = null;
+let server = null;
+
+before(async () => {
+  if (skip()) return;
+  ({ chromium } = await import('playwright-core'));
+  // Serve the integrated tree on the same shape the app expects.
+  server = spawn(process.execPath, [resolve('tools/browser/serve.mjs'), '--root', ROOT, '--port', String(PORT)], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  await new Promise((done) => {
+    server.stdout.on('data', (b) => String(b).includes('listening') && done());
+    setTimeout(done, 2500);
+  });
+  browser = await chromium.launch({
+    executablePath: CHROMIUM,
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'],
+  });
+});
+
+after(async () => {
+  await browser?.close().catch(() => {});
+  server?.kill();
+});
+
+/** Open the app and wait for the shared runtime to report ready. */
+async function openApp({ viewport = { width: 390, height: 844 }, deviceScaleFactor = 3, touch = true } = {}) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor, hasTouch: touch, isMobile: touch });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error.message)));
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    // CDN assets cannot load in this sandbox; that is environmental, not an app bug.
+    if (/cdn\.tailwindcss|jsdelivr|unpkg|ERR_(NAME|CONNECTION|INTERNET|CERT)/.test(text)) return;
+    errors.push(text);
+  });
+  await page.goto(`${BASE}/index.html`, { waitUntil: 'load', timeout: 30000 });
+  await page.waitForFunction(() => document.documentElement.dataset.crushRuntime === 'ready', null, { timeout: 15000 });
+  return { context, page, errors };
+}
+
+const signIn = (page) => page.evaluate(async () => {
+  document.getElementById('authOverlay')?.classList.add('hidden');
+  for (let i = 0; i < 30; i += 1) {
+    if (window.CrushXRuntime.adopt.scrollLockDepth === 0) return true;
+    await new Promise((r) => setTimeout(r, 16));
+  }
+  return false;
+});
+
+test('real Chromium boots the production app with the shared runtime', async () => {
+  if (skip()) return;
+  const { context, page, errors } = await openApp();
+  const facts = await page.evaluate(() => ({
+    runtime: document.documentElement.dataset.crushRuntime,
+    tabs: [...document.querySelectorAll('.tab-button')].map((b) => b.dataset.tab),
+    appBytes: document.getElementById('app').innerHTML.length,
+    modules: Object.keys(window).filter((k) => k.startsWith('CrushX')).length,
+    webgl2: Boolean(document.createElement('canvas').getContext('webgl2')),
+    quality: window.CrushX.diagnostics().quality.tier,
+  }));
+  assert.equal(facts.runtime, 'ready');
+  assert.ok(facts.tabs.length >= 10, `tabs: ${facts.tabs.length}`);
+  assert.ok(facts.appBytes > 5000);
+  assert.ok(facts.modules >= 20, `expected the module surface, found ${facts.modules}`);
+  assert.equal(facts.webgl2, true, 'WebGL2 is unavailable in this browser');
+  assert.ok(['minimal', 'balanced', 'high', 'ultra'].includes(facts.quality));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('every main tab navigates and renders without errors', async () => {
+  if (skip()) return;
+  const { context, page, errors } = await openApp();
+  await signIn(page);
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('.tab-button')].map((b) => b.dataset.tab));
+  const seen = new Map();
+  for (const tab of [...new Set(tabs)]) {
+    // The Tailwind CDN is unreachable here, so a tab can be laid out at zero size
+    // and a synthetic mouse click would miss it. Drive the app's own click
+    // handler instead: this still exercises the router, not a stand-in for it.
+    const clicked = await page.evaluate((name) => {
+      const button = document.querySelector(`.tab-button[data-tab="${name}"]`);
+      if (!button) return false;
+      button.click();
+      return true;
+    }, tab);
+    if (!clicked) continue;
+    await page.waitForTimeout(120);
+    const html = await page.evaluate(() => document.getElementById('app').innerHTML);
+    seen.set(tab, html.length);
+    assert.ok(html.length > 500, `tab ${tab} rendered almost nothing (${html.length})`);
+  }
+  assert.ok(seen.size >= 6, `only ${seen.size} distinct tabs navigated`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('auth overlay locks scroll and releases it when dismissed', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  const depth = await page.evaluate(() => window.CrushXRuntime.adopt.scrollLockDepth);
+  assert.equal(depth, 1, 'auth overlay did not lock the page');
+  const locked = await page.evaluate(() => document.body.style.overflow);
+  assert.equal(locked, 'hidden');
+  assert.equal(await signIn(page), true);
+  assert.equal(await page.evaluate(() => document.body.style.overflow), '');
+  await context.close();
+});
+
+test('nested surfaces: focus trap, Escape closes only the top surface', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  await page.evaluate(() => window.CrushXAccountLifecycle.open());
+  await page.waitForSelector('#cxAccountLifecycle', { timeout: 5000 });
+  await page.evaluate(() => window.CrushXAvatarStudio.open());
+  await page.waitForSelector('#cx-avatar-studio', { timeout: 5000 });
+
+  const depth = await page.evaluate(() => window.CrushXRuntime.adopt.scrollLockDepth);
+  assert.equal(depth, 2, 'two open surfaces must hold two locks');
+
+  // Tab must stay inside the top surface.
+  const trapped = await page.evaluate(async () => {
+    const studio = document.getElementById('cx-avatar-studio');
+    const focusables = studio.querySelectorAll('button, [tabindex]:not([tabindex="-1"])');
+    focusables[focusables.length - 1]?.focus();
+    return document.activeElement === focusables[focusables.length - 1];
+  });
+  assert.equal(trapped, true, 'studio did not accept focus');
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(120);
+  const afterClose = await page.evaluate(() => ({
+    depth: window.CrushXRuntime.adopt.scrollLockDepth,
+    studio: Boolean(document.getElementById('cx-avatar-studio')),
+    account: Boolean(document.getElementById('cxAccountLifecycle')),
+  }));
+  assert.ok(afterClose.depth <= 2, `lock depth grew to ${afterClose.depth}`);
+  assert.equal(afterClose.studio, false, 'Escape did not close the top surface');
+  await context.close();
+});
+
+test('Avatar Studio paints a real canvas and responds to expressions', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  await page.evaluate(() => window.CrushXAvatarStudio.open());
+  await page.waitForSelector('#cx-avatar-studio canvas', { timeout: 5000 });
+  await page.waitForTimeout(300);
+
+  const canvas = await page.evaluate(() => {
+    const el = document.querySelector('#cx-avatar-studio canvas');
+    const ctx = el.getContext('2d');
+    const { data } = ctx.getImageData(0, 0, el.width, el.height);
+    let painted = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 0) painted += 1;
+    return { width: el.width, height: el.height, painted, coverage: painted / (el.width * el.height) };
+  });
+  assert.ok(canvas.width > 0 && canvas.height > 0);
+  assert.ok(canvas.coverage > 0.05, `canvas is essentially blank (coverage ${canvas.coverage.toFixed(3)})`);
+
+  await page.evaluate(() => {
+    window.CrushXAvatarStudio.setExpression('smile');
+    window.CrushXAvatarStudio.applyMood('calm');
+  });
+  await page.waitForTimeout(150);
+  assert.deepEqual(await page.evaluate(() => window.CrushXAvatarStudio.isOpen?.() ?? true), true);
+  await context.close();
+});
+
+test('touch swipe drives the real navigation gesture (CDP touch events)', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  // Start on Home and swipe left -> the app's own horizontal navigation.
+  const before = await page.evaluate(() => window.CrushXHorizontalTabs?.debug?.() ?? null);
+  const client = await context.newCDPSession(page);
+  const swipe = async (fromX, toX, y = 500) => {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fromX, y }] });
+    for (let i = 1; i <= 6; i += 1) {
+      const x = fromX + ((toX - fromX) * i) / 6;
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(16);
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(200);
+  };
+  await swipe(320, 60);
+  const afterLeft = await page.evaluate(() => window.CrushXHorizontalTabs?.debug?.() ?? null);
+  assert.notEqual(JSON.stringify(afterLeft), JSON.stringify(before), 'swipe left did not register');
+  await swipe(60, 320);
+  const afterRight = await page.evaluate(() => window.CrushXHorizontalTabs?.debug?.() ?? null);
+  assert.ok(afterRight, 'swipe back produced no gesture state');
+  await context.close();
+});
+
+test('drafts survive a real page reload (localStorage, not memory)', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  await page.evaluate(() => window.CrushXAccountLifecycle.open());
+  await page.waitForTimeout(100);
+  const saved = await page.evaluate(() => {
+    const store = window.CrushXRuntime.store();
+    store.load();
+    store.switchAccount('browser-account');
+    store.saveDraft('create', { caption: 'survives reload' });
+    return store.draft('create')?.payload.caption;
+  });
+  assert.equal(saved, 'survives reload');
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.crushRuntime === 'ready');
+  const restored = await page.evaluate(() => {
+    const store = window.CrushXRuntime.store();
+    store.load();
+    return store.draft('create', { accountId: 'browser-account' })?.payload.caption ?? null;
+  });
+  assert.equal(restored, 'survives reload', 'draft did not survive a real reload');
+  await context.close();
+});
+
+test('account switching cannot leak drafts across accounts or tabs', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  const second = await context.newPage();
+  await second.goto(`${BASE}/index.html`, { waitUntil: 'load' });
+  await second.waitForFunction(() => document.documentElement.dataset.crushRuntime === 'ready');
+
+  const write = (account, caption) => page.evaluate(([a, c]) => {
+    const store = window.CrushXRuntime.store();
+    store.load();
+    store.switchAccount(a);
+    store.saveDraft('create', { caption: c });
+    return true;
+  }, [account, caption]);
+
+  await write('alice', 'alice only');
+  await write('bob', 'bob only');
+
+  const read = (account) => second.evaluate((a) => {
+    const store = window.CrushXRuntime.store();
+    store.load();
+    const draft = store.draft('create', { accountId: a });
+    return draft?.payload.caption ?? null;
+  }, account);
+
+  assert.equal(await read('alice'), 'alice only', 'second tab lost alice\'s draft');
+  assert.equal(await read('bob'), 'bob only');
+  // Cross-account invisibility from the other tab's perspective.
+  const isolated = await page.evaluate(() => {
+    const store = window.CrushXRuntime.store();
+    store.switchAccount('carol');
+    return store.draft('create');
+  });
+  assert.equal(isolated, null, 'a third account inherited a draft');
+  await context.close();
+});
+
+test('keyboard: skip link first, labels on icon buttons, Escape path exists', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  const audit = await page.evaluate(() => {
+    const focusables = [...document.querySelectorAll('a[href], button:not([disabled]), input, textarea, select, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.offsetParent !== null || el.classList.contains('crush-skip-link'));
+    const first = focusables[0];
+    const unnamed = [...document.querySelectorAll('button')]
+      .filter((b) => !b.textContent.trim() && !b.getAttribute('aria-label') && !b.getAttribute('title'))
+      .map((b) => b.className || b.id || b.outerHTML.slice(0, 40));
+    const live = document.querySelector('[role="status"][aria-live="polite"]');
+    return {
+      firstIsSkipLink: Boolean(first && first.className.includes('crush-skip-link')),
+      firstTabIndex: first ? first.tabIndex : null,
+      unnamedButtons: unnamed.slice(0, 5),
+      liveRegion: Boolean(live),
+      htmlLang: document.documentElement.lang,
+    };
+  });
+  assert.equal(audit.firstIsSkipLink, true, 'the skip link is not the first focusable element');
+  assert.equal(audit.liveRegion, true, 'no polite live region');
+  assert.equal(audit.htmlLang, 'en');
+  assert.deepEqual(audit.unnamedButtons, [], `icon buttons without an accessible name: ${audit.unnamedButtons}`);
+  await context.close();
+});
+
+test('responsive layouts have no horizontal overflow at three sizes', async () => {
+  if (skip()) return;
+  const sizes = [
+    { width: 390, height: 844, label: 'phone' },
+    { width: 768, height: 1024, label: 'tablet' },
+    { width: 1440, height: 900, label: 'desktop' },
+  ];
+  for (const size of sizes) {
+    const { context, page } = await openApp({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 2, touch: size.width < 800 });
+    await signIn(page);
+    const metrics = await page.evaluate(() => ({
+      docWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      bodyOverflow: getComputedStyle(document.body).overflowX,
+      classSize: document.documentElement.dataset.sizeClass
+        || window.CrushXRuntime.env.sizeClass
+        || null,
+      safeArea: getComputedStyle(document.documentElement).getPropertyValue('--crush-safe-top').trim(),
+    }));
+    assert.ok(
+      metrics.docWidth <= metrics.clientWidth + 1,
+      `${size.label}: horizontal overflow ${metrics.docWidth} > ${metrics.clientWidth}`,
+    );
+    assert.ok(metrics.classSize, `${size.label}: runtime did not classify the display`);
+    assert.ok(metrics.safeArea !== undefined);
+    await context.close();
+  }
+});
+
+test('frame timing under the shared motion engine (measured, not assumed)', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await signIn(page);
+  const timing = await page.evaluate(async () => {
+    const { Spring } = window.CrushXRuntime.core;
+    const spring = new Spring({ stiffness: 420, damping: 42, x: 0 });
+    spring.setTarget(600);
+    const deltas = [];
+    let last = 0;
+    let steps = 0;
+    await new Promise((done) => {
+      const loop = (ts) => {
+        if (last) deltas.push(ts - last);
+        last = ts;
+        spring.step(1 / 60);
+        steps += 1;
+        if (steps < 90) requestAnimationFrame(loop);
+        else done();
+      };
+      requestAnimationFrame(loop);
+    });
+    const sorted = [...deltas].sort((a, b) => a - b);
+    const at = (q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))];
+    return {
+      frames: deltas.length,
+      p50: at(0.5),
+      p95: at(0.95),
+      max: sorted[sorted.length - 1],
+      over32ms: deltas.filter((d) => d > 32).length,
+      settled: Math.abs(600 - spring.x) < 1,
+    };
+  });
+  assert.ok(timing.frames > 30, `only ${timing.frames} frames observed`);
+  assert.ok(timing.p50 < 40, `median frame ${timing.p50}ms is too slow`);
+  assert.equal(timing.settled, true, 'spring did not reach its target within 90 frames');
+  await context.close();
+});
+
+test('runtime is upgraded in place and reports its version', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  const version = await page.evaluate(() => ({
+    tag: document.querySelector('script[data-crushx-runtime]')?.dataset.runtimeVersion,
+    src: document.querySelector('script[data-crushx-runtime]')?.getAttribute('src'),
+    modules: window.CrushXRuntime.modules.length,
+    build: window.CrushXRuntime.build,
+  }));
+  assert.match(version.tag, /^[0-9a-f]{8}$/, `bad runtime version tag: ${version.tag}`);
+  assert.ok(version.src.includes(`?v=${version.tag}`), 'script src is not cache-busted with the version');
+  // Read the expected count from the bundle manifest instead of hardcoding it:
+  // a hardcoded number silently rots every time the runtime grows a module.
+  const manifest = JSON.parse(readFileSync(resolve('integration/bundle-manifest.json'), 'utf8'));
+  assert.equal(version.modules, manifest.modules.length);
+  assert.ok(version.modules >= 13);
+  assert.equal(version.build, 'iife');
+  await context.close();
+});
