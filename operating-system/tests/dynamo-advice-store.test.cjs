@@ -5,9 +5,10 @@ const commands={};
 for(const n of ['Get','Put','Update','Delete','Query'])
  commands[n+'Command']=class{constructor(input){this.input=input;}};
 function fakeStore(){
- const rows=new Map();
+ const rows=new Map(),sent=[];
  const failure=()=>{const e=Error('conflict');e.name='ConditionalCheckFailedException';throw e;};
  const client={send:async c=>{
+  sent.push(c);
   const a=c.input,kind=c.constructor.name;
   // The local constructors are anonymous; match the normalized inputs instead.
   if(Object.hasOwn(a,'ConditionExpression')&&a.Item){
@@ -48,7 +49,7 @@ function fakeStore(){
   }
   throw Error('Unexpected Dynamo command: '+JSON.stringify(a));
  }};
- return {store:createDynamoAdviceStore({client,tableName:'CrushX-Jobs',commands}),rows};
+ return {store:createDynamoAdviceStore({client,tableName:'CrushX-Jobs',commands}),rows,sent};
 }
 const id='00000000-0000-4000-8000-000000000001';
 const job=(x=id)=>({id:x,subject:'alice',workflow:'reels',inputHash:'a'.repeat(64),
@@ -83,4 +84,31 @@ test('queued cancellation is atomic and prevents dispatch',async()=>{
  assert.equal(await f.store.cancel({id,subject:'bob',now:1001}),false);
  assert.equal(await f.store.cancel({id,subject:'alice',now:1001}),true);
  assert.equal(await f.store.claim({now:1002,leaseMs:30000}),null);
+});
+
+test('Dynamo advice store rejects malformed job IDs before access',async()=>{
+ const f=fakeStore(),malformed='-'.repeat(36);
+ assert.equal(await f.store.get(malformed),null);
+ assert.equal(f.sent.length,0,'malformed get reached Dynamo');
+ await assert.rejects(f.store.insert(job(malformed)),/DYNAMO_ADVICE_JOB_INVALID/);
+ assert.equal(f.sent.length,0,'malformed insert reached Dynamo');
+ const attempts=await Promise.allSettled([
+  f.store.settle({id:malformed,leaseToken:'lease',status:'failed',now:1}),
+  f.store.cancel({id:malformed,subject:'alice',now:1}),
+  f.store.purge({id:malformed,subject:'alice'})
+ ]);
+ const errors=['DYNAMO_SETTLE_INVALID','DYNAMO_CANCEL_INVALID','DYNAMO_PURGE_INVALID'];
+ for(let i=0;i<attempts.length;i++){
+  assert.equal(attempts[i].status,'rejected','malformed mutation reached Dynamo');
+  assert.match(attempts[i].reason?.message||'',new RegExp(errors[i]));
+ }
+ assert.equal(f.sent.length,0,'malformed mutations reached Dynamo');
+});
+test('Dynamo claim skips malformed stored IDs without taking a lease',async()=>{
+ const f=fakeStore(),malformed='00000000-'+'-'.repeat(27),item=job(malformed);
+ f.rows.set('AURA_JOB#'+malformed,{...item,PK:'AURA_JOB#'+malformed,
+  GSI1PK:'AURA_READY_V1',GSI1SK:'0000000000001000#'+malformed,dueAt:1000});
+ assert.equal(await f.store.claim({now:1000,leaseMs:30000}),null);
+ assert.equal(f.sent.filter(command=>command.input.UpdateExpression).length,0,
+  'malformed stored ID reached a conditional lease update');
 });

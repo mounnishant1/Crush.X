@@ -17,6 +17,7 @@ namespace CrushX.LensEngine.Editor
         private const string DepthShaderPath = "Assets/Shaders/CrushXFaceDepth.shader";
         private const string DepthMaterialPath = "Assets/Materials/CrushXFaceDepth.mat";
         private const string FacePrefabPath = "Assets/Prefabs/CrushXARFace.prefab";
+        private const string FoxPrefabPath = "Assets/CrushX/ImportedLenses/FoxMask/FoxMask_AR.prefab";
 
         private static readonly string[] RequiredAssemblies =
         {
@@ -116,15 +117,16 @@ namespace CrushX.LensEngine.Editor
             var ui = new GameObject("CrushX Native Lens UI");
             SceneManager.MoveGameObjectToScene(ui, scene);
             ui.AddComponent<NativeLensUI>();
-            GameObject foxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CrushX/ImportedLenses/FoxMask/FoxMask_AR.prefab");
+
+            GameObject foxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FoxPrefabPath);
             if (foxPrefab != null)
             {
-                var bridge = new GameObject("CrushX_LensBridge");
-                SceneManager.MoveGameObjectToScene(bridge, scene);
-                var foxLens = bridge.AddComponent<CrushX.ImportedLenses.FoxMaskARLens>();
-                foxLens.faceManager = faceManager;
-                foxLens.foxMaskPrefab = foxPrefab;
-                foxLens.enabledOnStart = false;
+                var bridgeObject = new GameObject("CrushX_LensBridge");
+                SceneManager.MoveGameObjectToScene(bridgeObject, scene);
+                var bridge = bridgeObject.AddComponent<CrushX.ImportedLenses.FoxMaskARLens>();
+                bridge.faceManager = faceManager;
+                bridge.foxMaskPrefab = foxPrefab;
+                bridge.enabledOnStart = false;
             }
             return IsValidNativeScene(scene);
         }
@@ -207,7 +209,16 @@ namespace CrushX.LensEngine.Editor
             if (managers.Length != 1 || managers[0].gameObject != camera.gameObject) return false;
             if (backgrounds.Length != 1 || backgrounds[0].gameObject != camera.gameObject) return false;
             if (faces.Length != 1 || faces[0].facePrefab == null) return false;
-            return FindSingle<LensEngineBootstrap>(scene) != null && FindSingle<NativeLensUI>(scene) != null;
+            if (FindSingle<LensEngineBootstrap>(scene) == null || FindSingle<NativeLensUI>(scene) == null) return false;
+            GameObject foxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FoxPrefabPath);
+            if (foxPrefab != null)
+            {
+                CrushX.ImportedLenses.FoxMaskARLens[] bridges =
+                    CrushXSceneGenerationSupport.FindComponentsInScene<CrushX.ImportedLenses.FoxMaskARLens>(scene);
+                if (bridges.Length != 1 || bridges[0].faceManager != faces[0] ||
+                    bridges[0].foxMaskPrefab != foxPrefab || bridges[0].enabledOnStart) return false;
+            }
+            return true;
         }
 
         private static T FindSingle<T>(Scene scene) where T : Component

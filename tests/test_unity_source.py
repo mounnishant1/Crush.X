@@ -159,17 +159,39 @@ class UnitySourceTests(unittest.TestCase):
         self.assertIn('public bool PreferResourcePrefabs;',engine)
         self.assertIn('GameObject prefab = PreferResourcePrefabs ?',engine)
 
-    def test_scene_tools_preserve_paths_and_build_scenes(self):
+    def test_scene_tools_preserve_paths_build_scenes_and_fox_bridge(self):
         for name in ('CrushXSceneTools','CrushXNativeARSceneTools'):
             code=source(f'Editor/{name}.cs')
             self.assertIn('Assets/SCENES',code)
             self.assertNotIn('Assets/Scenes',code)
-            # Transactional generation: tools delegate saving and build-scene merging.
             self.assertIn('CrushXSceneGenerationSupport.GenerateScene(',code)
         support=source('Editor/CrushXSceneGenerationSupport.cs')
-        self.assertIn('EditorBuildSettings.scenes = MergeBuildScenes(EditorBuildSettings.scenes, scenePath);',support)
+        self.assertIn('MergeBuildScenes(EditorBuildSettings.scenes, scenePath)',support)
+        self.assertIn('result.Add(new EditorBuildSettingsScene(path, item.enabled))',support)
         self.assertIn('if (seen.Add(normalizedGeneratedPath))',support)
-        self.assertIn('result.Add(new EditorBuildSettingsScene(path, item.enabled));',support)
+        self.assertIn('EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive)',support)
+        native=source('Editor/CrushXNativeARSceneTools.cs')
+        self.assertIn('Assets/CrushX/ImportedLenses/FoxMask/FoxMask_AR.prefab',native)
+        self.assertIn('AddComponent<CrushX.ImportedLenses.FoxMaskARLens>()',native)
+        self.assertIn('SceneManager.MoveGameObjectToScene(bridgeObject, scene)',native)
+        self.assertIn('bridge.faceManager = faceManager',native)
+        self.assertIn('bridge.foxMaskPrefab = foxPrefab',native)
+        self.assertIn('bridge.enabledOnStart = false',native)
+        self.assertIn('bridges[0].faceManager != faces[0]',native)
+
+    def test_scene_generation_assembly_boundaries_preserve_fox(self):
+        editor=json.loads(source('Editor/CrushXLensEngine.Editor.asmdef'))
+        fox=json.loads(source('CrushX/ImportedLenses/FoxMask/Scripts/CrushXImportedLenses.FoxMask.Runtime.asmdef'))
+        fox_editor=json.loads(source('CrushX/ImportedLenses/FoxMask/Scripts/Editor/CrushXImportedLenses.FoxMask.Editor.asmdef'))
+        tests=json.loads(source('Tests/EditMode/CrushXLensEngine.EditMode.asmdef'))
+        self.assertIn('CrushXLensEngine.Runtime',editor['references'])
+        self.assertIn(fox['name'],editor['references'])
+        self.assertIn('CrushXLensEngine.Runtime',fox['references'])
+        self.assertIn('Unity.XR.ARFoundation',fox['references'])
+        self.assertIn(fox['name'],fox_editor['references'])
+        self.assertEqual(['Editor'],fox_editor['includePlatforms'])
+        self.assertIn(editor['name'],tests['references'])
+        self.assertIn('Unity.XR.CoreUtils',tests['references'])
 
     def test_android_and_direct_dependency_configuration(self):
         manifest=json.loads((PROJECT/'Packages/manifest.json').read_text())['dependencies']
