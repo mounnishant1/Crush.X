@@ -63,13 +63,16 @@ const FIXTURE = `<!doctype html><html lang="en"><head><meta charset="utf-8"></he
 </body></html>`;
 
 const openWindows = [];
-function boot(html, { url = 'https://crushx.test/', reducedMotion = false, runAppScripts = false } = {}) {
+function boot(html, { url = 'https://crushx.test/', reducedMotion = false, runAppScripts = false, seed = null } = {}) {
   const dom = new JSDOM(html, {
     url,
     runScripts: runAppScripts ? 'dangerously' : 'outside-only',
     pretendToBeVisual: true,
   });
   const { window } = dom;
+  // Seed storage *before* the runtime boots: the runtime reads localStorage while
+  // initialising, so copying bytes in afterwards tests nothing.
+  if (seed) Object.entries(seed).forEach(([key, value]) => window.localStorage.setItem(key, value));
   // jsdom has no rAF-driven paint loop and no matchMedia: provide the minimum the
   // runtime expects, and record what it asked for.
   window.matchMedia = (query) => ({
@@ -177,6 +180,41 @@ test('captions are drafted to localStorage and survive a reload', async () => {
   const draft = store.draft('create');
   assert.ok(draft, 'draft lost across reload');
   assert.equal(draft.payload.caption, 'golden hour');
+});
+
+test('draft edits are journaled with checksums, and a torn tail is dropped on reboot', async () => {
+  if (!requireEnv()) return;
+  const { window } = boot(FIXTURE);
+  const input = window.document.getElementById('captionInput');
+  input.value = 'first pass';
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  input.value = 'second pass';
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 0));
+
+  const raw = window.localStorage.getItem('crushx_draft_journal');
+  assert.ok(raw, 'nothing journaled');
+  const parsed = JSON.parse(raw);
+  assert.equal(parsed.schema, 'crushx-journal');
+  assert.equal(parsed.entries.length, 2, `journal entries: ${parsed.entries.length}`);
+  assert.deepEqual(parsed.entries.map((entry) => entry.seq), [1, 2]);
+  assert.ok(parsed.entries.every((entry) => typeof entry.checksum === 'string' && entry.checksum.length === 8));
+  assert.equal(parsed.entries[1].payload.source, 'caption');
+  assert.equal(window.CrushX.diagnostics().journal.entries, 2);
+
+  // Corrupt the tail the way a killed tab would, then reboot with that storage
+  // seeded: the runtime must keep the valid head and report the drop.
+  parsed.entries[1].payload.source = 'tampered';
+  const restarted = boot(FIXTURE, {
+    seed: { crushx_draft_journal: JSON.stringify(parsed) },
+  });
+  const diagnostics = restarted.window.CrushX.diagnostics();
+  assert.equal(diagnostics.journal.entries, 1, 'the tampered entry and its tail must be dropped');
+  assert.ok(diagnostics.journal.dropped >= 1, 'the drop must be reported, not hidden');
+  assert.ok(
+    diagnostics.errors.some((error) => error.kind === 'journal_tail_dropped'),
+    'the boot diagnostics must record the dropped tail',
+  );
 });
 
 test('reduced motion is honoured at boot', () => {

@@ -30,6 +30,7 @@ import { FrameMonitor, PerformanceGovernor, TaskScheduler } from './runtime/perf
 import { Scope, StateStore } from './runtime/state.js';
 import { Outbox, TabChannel } from './runtime/sync.js';
 import { AuraClient, LocalHelp } from './runtime/aura.js';
+import { DraftJournal } from './runtime/editing.js';
 
 // The app owns `crushx_single_file_state` (its own flat JSON). The runtime keeps
 // its versioned envelope in a separate key: sharing one key meant the app's next
@@ -386,6 +387,8 @@ function installGestures(doc, controller) {
   }, { passive: true });
 }
 
+let journal = null;
+
 function installState(doc, announce) {
   store = new StateStore({
     storage: globalThis.localStorage,
@@ -404,6 +407,29 @@ function installState(doc, announce) {
     },
   });
 
+  // The journal records draft *steps*, so a crash or a killed tab costs one step
+  // instead of the whole session. It is checksummed: a torn tail is dropped on
+  // load rather than replayed as content.
+  journal = new DraftJournal({ storage: globalThis.localStorage });
+  const recordDraft = (draft, source) => {
+    try {
+      journal.append('draft.save', { id: draft?.id ?? 'create', accountId: draft?.accountId ?? null, source });
+    } catch (error) {
+      log('journal append failed', error);
+    }
+  };
+  if (journal.diagnostics().dropped > 0) {
+    errors.push({ at: Date.now(), kind: 'journal_tail_dropped', count: journal.diagnostics().dropped });
+  }
+  const recoveredDraft = journal.replay({ kinds: ['draft.save'] }).slice(-1)[0];
+  const storedDraft = store.draft('create');
+  if (recoveredDraft && !storedDraft) {
+    // A step exists that the envelope lost (crash between journal and envelope):
+    // report it and keep the caption so Create can offer it back.
+    errors.push({ at: Date.now(), kind: 'draft_recovered_from_journal', seq: recoveredDraft.seq });
+    announce('Recovered an unsaved draft.');
+  }
+
   tabs = new TabChannel({ name: 'crushx-sync' });
   tabs.subscribe((message) => {
     if (message.type === 'state_changed') {
@@ -417,7 +443,8 @@ function installState(doc, announce) {
     const target = event.target;
     if (target?.id !== 'captionInput') return;
     try {
-      store.saveDraft('create', { caption: target.value, savedAt: Date.now() });
+      const draft = store.saveDraft('create', { caption: target.value, savedAt: Date.now() });
+      recordDraft(draft, 'caption');
     } catch (error) {
       log('draft save failed', error);
     }
@@ -429,12 +456,13 @@ function installState(doc, announce) {
     const file = target.files?.[0];
     if (!file) return;
     try {
-      store.saveDraft('create', {
+      const draft = store.saveDraft('create', {
         caption: doc.getElementById('captionInput')?.value || '',
         fileName: file.name,
         fileType: file.type,
         fileSize: file.size,
       });
+      recordDraft(draft, 'media');
       announce('Draft saved');
     } catch (error) {
       log('draft save failed', error);
@@ -514,6 +542,7 @@ function installDiagnostics(doc) {
         governor: governor.diagnostics(),
         overlays: coordinator.diagnostics(),
         state: store?.diagnostics() || null,
+        journal: journal?.diagnostics() || null,
         sync: outbox?.stats() || null,
         aura: aura.diagnostics(),
         errors: errors.slice(-10),

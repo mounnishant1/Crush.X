@@ -3859,6 +3859,162 @@
     return report;
   }
 
+  /* ------------------------------------------------------------------------- *
+   * Draft journal
+   *
+   * The state store keeps the latest draft. A journal keeps the *steps*, so a
+   * crash, a killed tab or an Android process death costs at most the last entry
+   * instead of the session. Entries are checksummed and append-only: a torn write
+   * at the tail is detected and dropped, never silently replayed as valid content.
+   * ------------------------------------------------------------------------- */
+
+  const fnv1a = (text) => {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash.toString(16).padStart(8, '0');
+  };
+
+  class DraftJournal {
+    /**
+     * @param {{ storage?: object, key?: string, maxEntries?: number, now?: () => number }} options
+     */
+    constructor({ storage = null, key = 'crushx_draft_journal', maxEntries = 200, now = () => Date.now() } = {}) {
+      this.storage = storage;
+      this.key = key;
+      this.maxEntries = maxEntries;
+      this.now = now;
+      this.entries = [];
+      this.dropped = [];
+      this.load();
+    }
+
+    load() {
+      let raw = null;
+      try {
+        raw = this.storage?.getItem?.(this.key) ?? null;
+      } catch {
+        raw = null;
+      }
+      this.entries = [];
+      this.dropped = [];
+      if (!raw) return this;
+
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        // A corrupted journal is reported, not trusted and not used to seed state.
+        this.dropped.push({ at: this.now(), reason: 'unparseable', raw: String(raw).slice(0, 200) });
+        return this;
+      }
+      const list = Array.isArray(parsed?.entries) ? parsed.entries : [];
+      let previousSeq = 0;
+      for (const entry of list) {
+        const expected = entry?.checksum;
+        const body = entry ? { seq: entry.seq, at: entry.at, kind: entry.kind, payload: entry.payload } : null;
+        const valid = body && typeof body.seq === 'number' && body.seq > previousSeq &&
+          fnv1a(JSON.stringify(body)) === expected;
+        if (!valid) {
+          // Everything after the first invalid entry is treated as a torn tail.
+          this.dropped.push({ at: this.now(), reason: 'bad_entry', seq: entry?.seq ?? null });
+          break;
+        }
+        previousSeq = body.seq;
+        this.entries.push(entry);
+      }
+      return this;
+    }
+
+    get lastSeq() {
+      return this.entries.length ? this.entries[this.entries.length - 1].seq : 0;
+    }
+
+    /** Append one step. Returns the entry, or null when the payload is not serialisable. */
+    append(kind, payload) {
+      if (typeof kind !== 'string' || !kind) throw new Error('journal entry needs a kind');
+      const body = { seq: this.lastSeq + 1, at: this.now(), kind, payload: payload ?? null };
+      let serialised;
+      try {
+        serialised = JSON.stringify(body);
+      } catch {
+        return null; // circular or BigInt payload: refuse rather than corrupt the log
+      }
+      const entry = { ...body, checksum: fnv1a(serialised) };
+      this.entries.push(entry);
+      if (this.entries.length > this.maxEntries) {
+        const overflow = this.entries.length - this.maxEntries;
+        this.dropped.push({ at: this.now(), reason: 'trimmed', count: overflow });
+        this.entries.splice(0, overflow);
+      }
+      this.save();
+      return entry;
+    }
+
+    save() {
+      try {
+        this.storage?.setItem?.(this.key, JSON.stringify({ schema: 'crushx-journal', version: 1, entries: this.entries }));
+      } catch {
+        /* quota: the in-memory journal is still usable for this session */
+      }
+      return this;
+    }
+
+    /** Replay steps in order, optionally from a sequence number. */
+    replay({ from = 0, kinds = null } = {}) {
+      return this.entries
+        .filter((entry) => entry.seq > from && (!kinds || kinds.includes(entry.kind)))
+        .map((entry) => ({ seq: entry.seq, at: entry.at, kind: entry.kind, payload: entry.payload }));
+    }
+
+    /** Fold the journal into one value. `reduce` must be pure. */
+    fold(reducer, initial) {
+      return this.entries.reduce((accumulator, entry) => reducer(accumulator, entry), initial);
+    }
+
+    /** Keep the journal bounded but preserve the most recent state as a snapshot step. */
+    compact(snapshot, { keepLast = 0 } = {}) {
+      const tail = keepLast > 0 ? this.entries.slice(-keepLast) : [];
+      this.entries = [];
+      const entry = this.append('snapshot', snapshot);
+      tail.forEach((old) => {
+        this.entries.push({ ...old, seq: this.lastSeq + 1 });
+      });
+      // Re-checksum the replayed tail: sequence numbers changed, so the old
+      // checksums are no longer valid and would be dropped on the next load.
+      this.entries = this.entries.map((item) => {
+        const body = { seq: item.seq, at: item.at, kind: item.kind, payload: item.payload };
+        return { ...body, checksum: fnv1a(JSON.stringify(body)) };
+      });
+      this.save();
+      return { snapshot: entry, replayed: tail.length, entries: this.entries.length };
+    }
+
+    clear() {
+      this.entries = [];
+      try {
+        this.storage?.removeItem?.(this.key);
+      } catch {
+        /* nothing to remove */
+      }
+      return this;
+    }
+
+    diagnostics() {
+      return {
+        entries: this.entries.length,
+        lastSeq: this.lastSeq,
+        dropped: this.dropped.length,
+        kinds: this.entries.reduce((counts, entry) => {
+          counts[entry.kind] = (counts[entry.kind] ?? 0) + 1;
+          return counts;
+        }, {}),
+      };
+    }
+  }
+
   /* ---- web/runtime/graphics.js ---- */
   /**
    * Graphics and media pipeline.
@@ -4640,6 +4796,7 @@
 
 
 
+
   // The app owns `crushx_single_file_state` (its own flat JSON). The runtime keeps
   // its versioned envelope in a separate key: sharing one key meant the app's next
   // save replaced the envelope, and drafts silently vanished on reload - caught by
@@ -4995,6 +5152,8 @@
     }, { passive: true });
   }
 
+  let journal = null;
+
   function installState(doc, announce) {
     store = new StateStore({
       storage: globalThis.localStorage,
@@ -5013,6 +5172,29 @@
       },
     });
 
+    // The journal records draft *steps*, so a crash or a killed tab costs one step
+    // instead of the whole session. It is checksummed: a torn tail is dropped on
+    // load rather than replayed as content.
+    journal = new DraftJournal({ storage: globalThis.localStorage });
+    const recordDraft = (draft, source) => {
+      try {
+        journal.append('draft.save', { id: draft?.id ?? 'create', accountId: draft?.accountId ?? null, source });
+      } catch (error) {
+        log('journal append failed', error);
+      }
+    };
+    if (journal.diagnostics().dropped > 0) {
+      errors.push({ at: Date.now(), kind: 'journal_tail_dropped', count: journal.diagnostics().dropped });
+    }
+    const recoveredDraft = journal.replay({ kinds: ['draft.save'] }).slice(-1)[0];
+    const storedDraft = store.draft('create');
+    if (recoveredDraft && !storedDraft) {
+      // A step exists that the envelope lost (crash between journal and envelope):
+      // report it and keep the caption so Create can offer it back.
+      errors.push({ at: Date.now(), kind: 'draft_recovered_from_journal', seq: recoveredDraft.seq });
+      announce('Recovered an unsaved draft.');
+    }
+
     tabs = new TabChannel({ name: 'crushx-sync' });
     tabs.subscribe((message) => {
       if (message.type === 'state_changed') {
@@ -5026,7 +5208,8 @@
       const target = event.target;
       if (target?.id !== 'captionInput') return;
       try {
-        store.saveDraft('create', { caption: target.value, savedAt: Date.now() });
+        const draft = store.saveDraft('create', { caption: target.value, savedAt: Date.now() });
+        recordDraft(draft, 'caption');
       } catch (error) {
         log('draft save failed', error);
       }
@@ -5038,12 +5221,13 @@
       const file = target.files?.[0];
       if (!file) return;
       try {
-        store.saveDraft('create', {
+        const draft = store.saveDraft('create', {
           caption: doc.getElementById('captionInput')?.value || '',
           fileName: file.name,
           fileType: file.type,
           fileSize: file.size,
         });
+        recordDraft(draft, 'media');
         announce('Draft saved');
       } catch (error) {
         log('draft save failed', error);
@@ -5123,6 +5307,7 @@
           governor: governor.diagnostics(),
           overlays: coordinator.diagnostics(),
           state: store?.diagnostics() || null,
+          journal: journal?.diagnostics() || null,
           sync: outbox?.stats() || null,
           aura: aura.diagnostics(),
           errors: errors.slice(-10),

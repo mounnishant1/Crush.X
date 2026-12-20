@@ -24,7 +24,7 @@ graphics/media suite, and a performance measurement. Nothing here is jsdom.
 | Graphics + media (WebGL2, WebCodecs, OffscreenCanvas worker, colour) | **12/12** | `tests/browser/graphics-media.test.mjs` |
 | Production app DOM (jsdom) | 13/13 | `npm run test:production` |
 | Production regression (their 237 tests) | 236 pass / 0 fail / 1 skip | `artifacts/production/regression-migrated.json` |
-| Unit + DOM tests (runtime, adopt, avatar, editing, graphics, concurrency) | **145/145** | `npm test` |
+| Unit + DOM tests (runtime, adopt, avatar, editing, graphics, concurrency, journal) | **156/156** | `npm test` |
 | Python (AURA-X) | 116 pass | `.venv/bin/python -m pytest tests/` |
 | Installer lifecycle | **9/9 stages**, reproducible | `npm run test:installer` → `artifacts/production/install-evidence.json` |
 
@@ -141,6 +141,31 @@ an init script across both pages showed why the *test* was wrong and why the
 Covered by `tests/web/state-concurrency.test.mjs` (8 tests: stale write, equal
 revision foreign write, tombstone, account union, corrupt remote, no-contention
 path).
+
+## Draft journaling (Phase 3, first real piece)
+
+`DraftJournal` in `web/runtime/editing.js` records draft *steps*, not just the
+latest value, so a killed tab or an Android process death costs one step instead
+of the session:
+
+- every entry carries an FNV-1a checksum over `{seq, at, kind, payload}`;
+- on load, the first entry whose checksum does not verify ends the replay - the
+  torn tail is dropped and **reported**, never replayed as content;
+- sequences do not reset when the head is trimmed, and the journal is bounded
+  (default 200, `maxEntries`);
+- `compact()` writes a snapshot and re-sequences a tail, re-checksumming it so
+  the compacted file still loads;
+- a payload that cannot be serialised (circular, BigInt) is refused instead of
+  corrupting the log; a quota failure keeps the in-memory journal usable.
+
+Wired into the app, not just tested: `web/crushx.js` journals every Create draft
+save (caption and media), reports a dropped tail at boot as
+`journal_tail_dropped`, and reports `draft_recovered_from_journal` when a step
+survives but the envelope lost the draft. `CrushX.diagnostics().journal` exposes
+entries, last sequence, dropped count and kinds.
+
+Covered by `tests/web/journal.test.mjs` (10) and a jsdom test that tampers with
+the tail and reboots on seeded storage (dom 9/9).
 
 ## Cross-branch reconciliation (Phase 9, read-only)
 
