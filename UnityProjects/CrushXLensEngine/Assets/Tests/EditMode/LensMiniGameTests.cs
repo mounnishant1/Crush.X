@@ -7,12 +7,12 @@ namespace CrushX.LensEngine.Tests
     public sealed class LensMiniGameTests
     {
         [Test]
-        public void Catalog_HasSevenLensGamesAndSevenPuzzlesWithUniqueIds()
+        public void Catalog_HasFourteenLensGamesAndSevenPuzzlesWithUniqueIds()
         {
-            Assert.AreEqual(14, LensMiniGameCore.Catalog.Count);
-            Assert.AreEqual(7, LensMiniGameCore.Catalog.Count(x => x.Family == MiniGameFamily.Lens));
+            Assert.AreEqual(21, LensMiniGameCore.Catalog.Count);
+            Assert.AreEqual(14, LensMiniGameCore.Catalog.Count(x => x.Family == MiniGameFamily.Lens));
             Assert.AreEqual(7, LensMiniGameCore.Catalog.Count(x => x.Family == MiniGameFamily.Puzzle));
-            Assert.AreEqual(14, LensMiniGameCore.Catalog.Select(x => x.Id).Distinct().Count());
+            Assert.AreEqual(21, LensMiniGameCore.Catalog.Select(x => x.Id).Distinct().Count());
             foreach (MiniGameDefinition entry in LensMiniGameCore.Catalog)
                 Assert.Greater(entry.Seconds, 0);
         }
@@ -32,6 +32,7 @@ namespace CrushX.LensEngine.Tests
             }
         }
 
+#if UNITY_2019_4_OR_NEWER
         [Test]
         public void GamesOverlay_BackFirstReturnsToCatalogThenCamera()
         {
@@ -47,6 +48,7 @@ namespace CrushX.LensEngine.Tests
             Assert.IsFalse(panel.Back());
         }
 
+#endif
         [Test]
         public void MemoryMismatch_IsTemporarilyVisibleThenFlipsBack()
         {
@@ -178,7 +180,8 @@ namespace CrushX.LensEngine.Tests
             for (int round = 0; round < 5; round++)
             {
                 double time = 6 + 5 * round;
-                for (int step = 0; step < game.SequenceLength; step++)
+                int requiredLength = game.SequenceLength;
+                for (int step = 0; step < requiredLength; step++)
                     Assert.IsTrue(game.TapCell(game.Sequence[step], time));
             }
             Assert.AreEqual(MiniGamePhase.Won, game.Phase);

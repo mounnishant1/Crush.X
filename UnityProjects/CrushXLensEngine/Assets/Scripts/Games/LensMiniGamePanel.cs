@@ -11,10 +11,12 @@ namespace CrushX.LensEngine
         private Vector2 catalogScroll;
         private double now;
         private Texture2D sliceDisc;
+        private readonly Texture2D[] sliceShapes = new Texture2D[3];
         private Vector2 previousSlicePoint, lastTrailFrom, lastTrailTo;
         private double trailUntil;
         private bool slicingGesture;
         private bool highScoreSaved;
+        private bool manuallyPaused;
         public bool IsOpen { get; private set; }
         public LensMiniGameCore Game { get { return core; } }
         public bool IsCuttingGame { get { return IsOpen && core.IsPlaying && core.IsSlicingGame; } }
@@ -26,6 +28,7 @@ namespace CrushX.LensEngine
             Rect area = CuttingArea(layout.Width, layout.Height);
             Vector2 point = layout.ToGui(screen, Screen.height);
             if (!area.Contains(point)) return false;
+            core.Cutting.SetViewportAspect(area.width / area.height);
             if (!core.Cutting.BeginStroke((point.x - area.x) / area.width, (point.y - area.y) / area.height))
                 return false;
             previousSlicePoint = point;
@@ -55,8 +58,9 @@ namespace CrushX.LensEngine
         public void EndCut(Vector2 screen, bool canceled)
         {
             if (!slicingGesture) return;
-            if (!canceled) MoveCut(screen);
-            if (canceled) core.Cutting.CancelStroke();
+            if (!canceled && core.IsPlaying) MoveCut(screen);
+            if (canceled || core.Phase == MiniGamePhase.TimeUp || core.Phase == MiniGamePhase.Failed)
+                core.Cutting.CancelStroke();
             else core.Cutting.EndStroke();
             slicingGesture = false;
             core.SyncCutting();
@@ -78,6 +82,8 @@ namespace CrushX.LensEngine
         {
             CancelCut();
             if (sliceDisc != null) { UnityEngine.Object.Destroy(sliceDisc); sliceDisc = null; }
+            for (int i = 0; i < sliceShapes.Length; i++)
+                if (sliceShapes[i] != null) { UnityEngine.Object.Destroy(sliceShapes[i]); sliceShapes[i] = null; }
         }
 
         public void OpenPanel()
@@ -89,27 +95,29 @@ namespace CrushX.LensEngine
             CancelCut();
             catalogScroll = Vector2.zero;
             highScoreSaved = false;
+            manuallyPaused = false;
         }
 
         public void ClosePanel()
         {
             IsOpen = false;
             CancelCut();
+            manuallyPaused = false;
             core.ReturnToCatalog();
         }
 
         public bool Back()
         {
             if (!IsOpen) return false;
-            if (core.Phase != MiniGamePhase.Catalog) { CancelCut(); core.ReturnToCatalog(); }
-            else { CancelCut(); IsOpen = false; }
+            if (core.Phase != MiniGamePhase.Catalog) { CancelCut(); manuallyPaused = false; core.ReturnToCatalog(); }
+            else { CancelCut(); manuallyPaused = false; IsOpen = false; }
             return true;
         }
 
         public void FocusChanged(bool focused, double time)
         {
             if (!IsOpen) return;
-            if (focused) core.Resume(time);
+            if (focused) { if (!manuallyPaused) core.Resume(time); }
             else { CancelCut(); core.Pause(time); }
         }
 
@@ -118,6 +126,8 @@ namespace CrushX.LensEngine
             if (!IsOpen) return;
             now = time;
             core.Tick(now);
+            if (slicingGesture && (core.Phase == MiniGamePhase.TimeUp || core.Phase == MiniGamePhase.Failed))
+                CancelCut();
             if (core.Phase != MiniGamePhase.Playing && core.Phase != MiniGamePhase.Catalog && !highScoreSaved)
             {
                 string key = "crushx.game.localhigh.v1." + core.Game;
@@ -141,7 +151,16 @@ namespace CrushX.LensEngine
             GUI.color = old;
 
             if (GUI.Button(new Rect(12, 12, 82, 46), "Back", button)) Back();
-            GUI.Label(new Rect(100, 12, Mathf.Max(100, w - 112), 44), "Crush.X Games", title);
+            GUI.Label(new Rect(100, 12, Mathf.Max(90, w - 204), 44), "Crush.X Games", title);
+            if (core.IsPlaying)
+            {
+                if (GUI.Button(new Rect(w - 96, 12, 84, 46),
+                    core.Paused ? "Resume" : "Pause", button))
+                {
+                    if (core.Paused) { manuallyPaused = false; core.Resume(now); }
+                    else { manuallyPaused = true; CancelCut(); core.Pause(now); }
+                }
+            }
 
             if (core.Phase == MiniGamePhase.Catalog) DrawCatalog(w, h, title, status, button, small);
             else DrawGame(w, h, title, status, button, small, faceTracking);
@@ -185,6 +204,7 @@ namespace CrushX.LensEngine
                     core.Start(def.Id, now);
                     CancelCut();
                     highScoreSaved = false;
+                    manuallyPaused = false;
                     GUI.FocusControl(null);
                 }
                 index++;
@@ -210,7 +230,7 @@ namespace CrushX.LensEngine
                 "Score " + core.Score + "    Moves " + core.Moves +
                 "    Time " + core.SecondsLeft(now) + "s", status);
             int best = PlayerPrefs.GetInt("crushx.game.localhigh.v1." + core.Game, 0);
-            GUI.Label(new Rect(16, 203, w - 32, 26), "Personal best: " + best, small);
+            GUI.Label(new Rect(16, h - 38, w - 32, 26), "Local high score: " + best, small);
 
             if (core.Phase != MiniGamePhase.Playing)
             {
@@ -220,9 +240,9 @@ namespace CrushX.LensEngine
                 GUI.Label(new Rect(20, h * .48f, w - 40, 55),
                     "Final score: " + core.Score + "    Misses: " + core.Mistakes, status);
                 if (GUI.Button(new Rect(22, h * .65f, w - 44, 56), "Play again", button))
-                { CancelCut(); core.Start(def.Id, now); highScoreSaved = false; }
+                { CancelCut(); core.Start(def.Id, now); highScoreSaved = false; manuallyPaused = false; }
                 if (GUI.Button(new Rect(22, h * .65f + 70, w - 44, 56), "All games", button))
-                { CancelCut(); core.ReturnToCatalog(); }
+                { CancelCut(); manuallyPaused = false; core.ReturnToCatalog(); }
                 return;
             }
 
@@ -234,9 +254,9 @@ namespace CrushX.LensEngine
                 DrawBoardGame(w, h, title, status, button, small);
 
             if (GUI.Button(new Rect(20, h - 98, (w - 52) * .5f, 50), "Restart", button))
-            { CancelCut(); core.Start(def.Id, now); highScoreSaved = false; }
+            { CancelCut(); core.Start(def.Id, now); highScoreSaved = false; manuallyPaused = false; }
             if (GUI.Button(new Rect(32 + (w - 52) * .5f, h - 98, (w - 52) * .5f, 50), "All games", button))
-            { CancelCut(); core.ReturnToCatalog(); }
+            { CancelCut(); manuallyPaused = false; core.ReturnToCatalog(); }
         }
 
         private void EnsureSliceDisc()
@@ -256,6 +276,25 @@ namespace CrushX.LensEngine
                 }
             sliceDisc.SetPixels(pixels);
             sliceDisc.Apply(false, true);
+            for (int shape = 0; shape < 3; shape++)
+            {
+                Texture2D mask = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                mask.name = "CrushX_SliceShape_" + shape;
+                var colored = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float dx = (x + .5f - n * .5f) / (n * .5f);
+                        float dy = (y + .5f - n * .5f) / (n * .5f);
+                        float distance = shape == 0 ? Mathf.Sqrt(dx * dx + dy * dy) :
+                            shape == 1 ? Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) * 1.14f :
+                            Mathf.Max(-.82f - dy, dy - .86f, Mathf.Abs(dx) * 1.18f + dy * .61f - .41f) + 1;
+                        colored[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01((1 - distance) * 9));
+                    }
+                mask.SetPixels(colored);
+                mask.Apply(false, true);
+                sliceShapes[shape] = mask;
+            }
         }
 
         private void DrawCuttingGame(float w, float h, GUIStyle title, GUIStyle status, GUIStyle small)
@@ -263,7 +302,11 @@ namespace CrushX.LensEngine
             EnsureSliceDisc();
             SliceChallengeCore slicing = core.Cutting;
             Rect bounds = CuttingArea(w, h);
-            GUI.Box(bounds, GUIContent.none);
+            slicing.SetViewportAspect(bounds.width / bounds.height);
+            Color background = GUI.color;
+            GUI.color = new Color(.045f, .06f, .10f, .18f);
+            GUI.DrawTexture(bounds, Texture2D.whiteTexture);
+            GUI.color = background;
             string rule = core.Game == MiniGameId.ColorCut
                 ? "CUT ONLY COLOR " + (slicing.RequiredColor + 1)
                 : core.Game == MiniGameId.ShapeCut
@@ -279,12 +322,32 @@ namespace CrushX.LensEngine
                 float cy = bounds.y + (float)target.Y * bounds.height;
                 Rect disk = new Rect(cx - diameter * .5f, cy - diameter * .5f, diameter, diameter);
                 GUI.color = target.Bomb ? new Color(.18f, .2f, .25f) : SliceColor(target.ColorIndex);
-                GUI.DrawTexture(disk, sliceDisc, ScaleMode.StretchToFill, true);
+                Texture2D sprite = core.Game == MiniGameId.ShapeCut && !target.Bomb
+                    ? sliceShapes[target.ShapeIndex] : sliceDisc;
+                GUI.DrawTexture(disk, sprite, ScaleMode.StretchToFill, true);
                 GUI.color = Color.white;
-                GUI.Label(disk, target.Bomb ? "!" : core.Game == MiniGameId.ShapeCut ?
-                    (target.ShapeIndex + 1).ToString() : "●", status);
+                GUI.Label(disk, target.Bomb ? "!" :
+                    core.Game == MiniGameId.ShapeCut ? (target.ShapeIndex + 1).ToString() :
+                    core.Game == MiniGameId.ColorCut ? (target.ColorIndex + 1).ToString() : "●", status);
             }
             GUI.color = old;
+            foreach (SliceImpact impact in slicing.Impacts)
+            {
+                float elapsed = (float)(now - impact.When);
+                if (elapsed < 0 || elapsed > .5f) continue;
+                float size = 32 * (1 - elapsed * .6f);
+                float cx = bounds.x + (float)impact.X * bounds.width;
+                float cy = bounds.y + (float)impact.Y * bounds.height;
+                Color previous = GUI.color;
+                Color tint = impact.Bad ? new Color(1, .22f, .22f) : SliceColor(impact.ColorIndex);
+                tint.a = Mathf.Clamp01(1 - elapsed * 2);
+                GUI.color = tint;
+                GUI.DrawTexture(new Rect(cx - size - elapsed * 35, cy - size * .5f + elapsed * 40,
+                    size, size), sliceDisc);
+                GUI.DrawTexture(new Rect(cx + elapsed * 35, cy - size * .5f + elapsed * 40,
+                    size, size), sliceDisc);
+                GUI.color = previous;
+            }
             if (now < trailUntil)
             {
                 float dx = lastTrailTo.x - lastTrailFrom.x;
