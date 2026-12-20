@@ -2493,6 +2493,37 @@
         return frames.size;
       },
 
+      /** Whether the document is currently visible (true when unknown). */
+      isVisible() {
+        const state = doc?.visibilityState;
+        if (typeof state === 'string') return state !== 'hidden';
+        return doc?.hidden !== true;
+      },
+
+      /**
+       * Wrap a timer/interval callback so it does nothing while the tab is hidden.
+       * Hidden tabs still fire `setInterval`, which is how a background Reels
+       * viewer keeps waking the CPU 12 times a second on a phone. The wrapper keeps
+       * the timer id and the callback signature, so `clearInterval` still works.
+       */
+      guardVisible(fn, options = {}) {
+        if (typeof fn !== 'function') return fn;
+        const api = this;
+        const shouldRun = typeof options.when === 'function' ? options.when : null;
+        let skipped = 0;
+        const wrapped = function guardedVisible(...args) {
+          const visible = shouldRun ? Boolean(shouldRun()) : api.isVisible();
+          if (!visible) {
+            skipped += 1;
+            return undefined;
+          }
+          return fn.apply(this, args);
+        };
+        wrapped.skipped = () => skipped;
+        wrapped.unwrap = fn;
+        return wrapped;
+      },
+
       /**
        * Register an app-owned overlay element with the shared coordinator.
        * The app keeps showing/hiding it; this only makes stacking, Back, focus and
@@ -6474,6 +6505,8 @@
     drag: (...a) => adopt.drag(...a),
     overlay: (...a) => adopt.overlay(...a),
     moduleStorage: (...a) => adopt.storage(...a),
+    isVisible: (...a) => adopt.isVisible(...a),
+    guardVisible: (...a) => adopt.guardVisible(...a),
     // Graphics: one compositor owner, one encoder, one capability probe.
     graphics: {
       detectGraphicsCapabilities,

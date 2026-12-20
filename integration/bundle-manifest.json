@@ -1,6 +1,6 @@
 {
   "out": "integration/crushx-runtime.iife.js",
-  "bytes": 248686,
+  "bytes": 249999,
   "modules": [
     {
       "file": "web/runtime/motion.js",
@@ -49,7 +49,7 @@
     },
     {
       "file": "web/runtime/adopt.js",
-      "bytes": 13030,
+      "bytes": 14183,
       "stripped": 123
     },
     {

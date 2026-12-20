@@ -229,6 +229,53 @@ const RULES = [
     ],
     mustContain: ['CrushXRuntime.frame'],
   },
+  {
+    id: 'visibility::story-viewer-ticker',
+    file: 'app-improvements.js',
+    primitive: 'background setInterval ticker',
+    rationale:
+      'The story viewer ticks at 80 ms; a hidden tab keeps firing it, so a phone in a pocket wakes the CPU 12 times a second for a story nobody is watching. Guarded through the shared runtime so the timer id and clearInterval semantics do not change.',
+    edits: [
+      {
+        find: '  storyViewerTimer=setInterval(storyViewerTick,80);',
+        replace:
+          '  storyViewerTimer=setInterval((window.CrushXRuntime && window.CrushXRuntime.guardVisible ? window.CrushXRuntime.guardVisible : function(f){return f;})(storyViewerTick),80);',
+      },
+    ],
+    mustContain: ['CrushXRuntime.guardVisible', 'storyViewerTick),80)'],
+    mustNotContain: ['setInterval(storyViewerTick,80)'],
+  },
+  {
+    id: 'visibility::presence-prune',
+    file: 'message-presence-indicators.js',
+    primitive: 'background setInterval polling',
+    rationale:
+      'Presence pruning every 20 s does nothing useful while the tab is hidden; guarded so the work happens on the first visible tick instead of a queue of hidden ones.',
+    edits: [
+      {
+        find: "  if (typeof setInterval === 'function') setInterval(prune, 20000);",
+        replace:
+          "  if (typeof setInterval === 'function') setInterval((window.CrushXRuntime && window.CrushXRuntime.guardVisible ? window.CrushXRuntime.guardVisible : function(f){return f;})(prune), 20000);",
+      },
+    ],
+    mustContain: ['CrushXRuntime.guardVisible'],
+    mustNotContain: ['setInterval(prune, 20000)'],
+  },
+  {
+    id: 'visibility::story-editor-countdown',
+    file: 'story-editor.js',
+    primitive: 'background countdown ticker',
+    rationale:
+      'The countdown sticker re-rendered every second even with the tab hidden; the guard makes it resume correctly on the next visible second.',
+    edits: [
+      {
+        find: "  ssTicker = setInterval(() => { if (ssSession?.stickerKind==='Countdown')",
+        replace:
+          "  ssTicker = setInterval(() => { if(!(window.CrushXRuntime?window.CrushXRuntime.isVisible():!document.hidden))return; if (ssSession?.stickerKind==='Countdown')",
+      },
+    ],
+    mustContain: ['CrushXRuntime.isVisible', "ssTimeLeft(ssSession.stickerDeadline); } },1000);"],
+  },
 ];
 
 const sha = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);

@@ -1,6 +1,22 @@
 # Cross-branch reconciliation matrix
 
-Generated 2026-12-20T14:48:50.367Z from cache metadata. **0 merges performed.**
+Generated 2026-12-20T15:29:58.217Z from cache metadata. **0 merges performed.**
+
+## Named-branch verdicts (measured, see `reports/INTEGRATION_CANDIDATE.md`)
+
+| Task name | Ref | Verdict |
+|---|---|---|
+| Editor X + Avatar (PR #102) | `arena/2ae4757b` | Our integration base — already the source of every production tree here |
+| Camera / Lens X | `arena/1c02b365` | 603 files vs `main`, of which **one** is a web file; the rest is Unity lenses + `operating-system/` backend. Orthogonal subset runs 14/14 (candidate B); the web navigation module conflicts with PR #102's Reels rail |
+| Avatar X | `arena/c3f3d5fa` | **No such branch on the remote.** The Avatar ecosystem lives in PR #102 |
+| AURA-X R169 | `arena/6aa2b27f` | 0 commits ahead of `main` (already merged as #100) — nothing to integrate |
+
+## Integration candidates actually built and run
+
+| Candidate | Contents | Browser suites | Real-browser + visual |
+|---|---|---|---|
+| A | PR #102 + all 45 files of PR #99 | 13/14 (`horizontal-nav-browser.cjs` stale assertion) | not run |
+| B | PR #102 + 42 orthogonal PR #99 files | **14/14** | **20/20** |
 
 ## Where the open work is
 

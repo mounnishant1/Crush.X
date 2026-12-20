@@ -724,3 +724,48 @@ test('a draft with attached media stores the file out of localStorage', async ()
   assert.ok(result.assetsDiagnostics?.writes >= 1, 'the asset store should record a write');
   await context.close();
 });
+
+test('shared guardVisible suppresses real hidden-tab ticks and resumes on show', async () => {
+  if (skip()) return;
+  const { context, page } = await openApp();
+  await page.waitForFunction(() => Boolean(globalThis.CrushXRuntime?.guardVisible), null, { timeout: 15000 });
+
+  const result = await page.evaluate(async () => {
+    // Hide the document for real, through CDP-equivalent page state.
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => state === 'hidden' });
+    let state = 'visible';
+
+    let raw = 0;
+    let guarded = 0;
+    const rawId = setInterval(() => { raw += 1; }, 20);
+    const guardedId = setInterval(globalThis.CrushXRuntime.guardVisible(() => { guarded += 1; }), 20);
+
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await wait(180);
+    const visibleCounts = { raw, guarded };
+
+    state = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    const beforeHidden = { raw, guarded };
+    await wait(220);
+    const duringHidden = { raw: raw - beforeHidden.raw, guarded: guarded - beforeHidden.guarded };
+
+    state = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    const beforeVisible = { guarded };
+    await wait(180);
+    const afterVisible = guarded - beforeVisible.guarded;
+
+    clearInterval(rawId);
+    clearInterval(guardedId);
+    return { visibleCounts, duringHidden, afterVisible, isVisible: globalThis.CrushXRuntime.isVisible() };
+  });
+
+  assert.ok(result.visibleCounts.guarded >= 3, `guarded timer must tick while visible: ${JSON.stringify(result.visibleCounts)}`);
+  assert.ok(result.duringHidden.raw >= 4, `the control timer keeps firing while hidden: ${JSON.stringify(result.duringHidden)}`);
+  assert.equal(result.duringHidden.guarded, 0, `guarded timer must not fire while hidden: ${JSON.stringify(result.duringHidden)}`);
+  assert.ok(result.afterVisible >= 3, `guarded timer must resume after visibility returns: ${result.afterVisible}`);
+  assert.equal(result.isVisible, true);
+  await context.close();
+});

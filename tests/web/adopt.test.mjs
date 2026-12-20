@@ -371,3 +371,56 @@ test('drag: detaching removes every listener, and moves are non-passive', () => 
   detach();
   assert.equal(element.listenerCount(), 0, 'detach must leave nothing behind');
 });
+
+test('guardVisible: a hidden tab stops the ticker without changing the timer contract', () => {
+  const doc = { visibilityState: 'visible', hidden: false };
+  const api = createAdoptAPI({ doc, store: newStore(new MemoryStorage()) });
+  let ticks = 0;
+  const original = () => { ticks += 1; };
+  const guarded = api.guardVisible(original);
+  assert.equal(typeof guarded, 'function', 'must stay a plain function for setInterval');
+  assert.equal(guarded.unwrap, original, 'the wrapper exposes the callback it wraps');
+  assert.equal(ticks, 0, 'wrapping must not invoke the callback');
+
+  guarded();
+  assert.equal(ticks, 1, 'visible ticks must run');
+
+  doc.visibilityState = 'hidden';
+  doc.hidden = true;
+  guarded();
+  guarded();
+  assert.equal(ticks, 1, 'hidden ticks must be skipped, not queued');
+  assert.equal(guarded.skipped(), 2, 'the wrapper reports what it suppressed');
+
+  doc.visibilityState = 'visible';
+  doc.hidden = false;
+  guarded();
+  assert.equal(ticks, 2, 'the ticker resumes on the next visible tick');
+  assert.equal(api.isVisible(), true);
+});
+
+test('guardVisible: arguments, this-binding and non-function input survive the wrapper', () => {
+  const doc = { visibilityState: 'visible' };
+  const api = createAdoptAPI({ doc, store: newStore(new MemoryStorage()) });
+  const target = {
+    hits: [],
+    tick(a, b) { this.hits.push([a, b]); return a + b; },
+  };
+  const guarded = api.guardVisible(target.tick);
+  const result = guarded.call(target, 2, 3);
+  assert.deepEqual(target.hits, [[2, 3]], 'this must reach the callback');
+  assert.equal(result, 5, 'return value must pass through');
+
+  assert.equal(api.guardVisible(null), null, 'non-functions pass through untouched');
+
+  const custom = api.guardVisible(() => 'x', { when: () => false });
+  assert.equal(custom(), undefined, 'a custom predicate can gate the callback');
+});
+
+test('guardVisible: an unknown visibility state is treated as visible', () => {
+  const api = createAdoptAPI({ doc: {}, store: newStore(new MemoryStorage()) });
+  let ticks = 0;
+  api.guardVisible(() => { ticks += 1; })();
+  assert.equal(ticks, 1, 'no visibilityState means do not silently disable the timer');
+  assert.equal(api.isVisible(), true);
+});

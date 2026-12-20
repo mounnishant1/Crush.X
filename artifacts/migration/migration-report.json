@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T15:20:58.708Z",
+  "generatedAt": "2026-12-20T15:28:26.060Z",
   "target": "/tmp/candidate2",
   "dryRun": false,
   "rules": [
@@ -8,131 +8,75 @@
       "file": "account-lifecycle-panel.js",
       "primitive": "scroll lock (manual body.style.overflow save/restore)",
       "rationale": "Saving body.style.overflow into module state loses the restore when two overlays nest: the inner panel saves \"hidden\" and restores it after the outer panel closed, leaving the page unscrollable.",
-      "status": "migrated",
-      "sha256": {
-        "before": "31d44499d5b66a99",
-        "after": "6831c4ed3c0137e5"
-      },
-      "diffBytes": 55,
-      "verified": {
-        "syntax": true,
-        "mustContain": true,
-        "mustNotContain": true
-      }
+      "status": "already-migrated"
     },
     {
       "id": "scroll-ledger::app-os-integration",
       "file": "app-os-integration.js",
       "primitive": "scroll lock (manual body.style.overflow save/restore)",
       "rationale": "Same nested-overlay restore bug as the account panel; the OS feature panel can be opened on top of another sheet.",
-      "status": "migrated",
-      "sha256": {
-        "before": "d52b9298c0dd79b6",
-        "after": "235459c8f818020c"
-      },
-      "diffBytes": -26,
-      "verified": {
-        "syntax": true,
-        "mustContain": true,
-        "mustNotContain": true
-      }
+      "status": "already-migrated"
     },
     {
       "id": "scroll-ledger::avatar-studio",
       "file": "avatar-studio.js",
       "primitive": "scroll lock (manual body.style.overflow save/restore)",
       "rationale": "Avatar Studio hosts nested pickers (expressions, colours). Its own save/restore fights both the pickers and the runtime coordinator.",
-      "status": "migrated",
-      "sha256": {
-        "before": "2dd34e276772b6ef",
-        "after": "cb8aa4fc83c83ea2"
-      },
-      "diffBytes": 84,
-      "verified": {
-        "syntax": true,
-        "mustContain": true,
-        "mustNotContain": true
-      }
+      "status": "already-migrated"
     },
     {
       "id": "scroll-ledger::dp-photo-viewer",
       "file": "dp-photo-viewer.js",
       "primitive": "scroll lock (manual body.style.overflow save/restore)",
       "rationale": "The DP viewer opens from Profile and can be opened over an avatar sheet; its own save/restore leaves the feed locked or unlocked depending on close order.",
-      "status": "migrated",
-      "sha256": {
-        "before": "83cc5480fa8a45c8",
-        "after": "24558d7e87a46fbd"
-      },
-      "diffBytes": 77,
-      "verified": {
-        "syntax": true,
-        "mustContain": true,
-        "mustNotContain": true
-      }
+      "status": "already-migrated"
     },
     {
       "id": "gestures::heads-up-notifications",
       "file": "heads-up-notifications.js",
       "primitive": "ad-hoc touchstart/touchend drag dismissal",
       "rationale": "A fixed 35 px upward threshold with no velocity and no axis arbitration: a horizontal scroll inside the banner also counts as a flick, a fast short flick is ignored, and a downward drag does nothing. The replacement keeps the original upward direction (dismissDirection: \"negative\") and adds velocity plus axis lock.",
-      "status": "migrated",
-      "sha256": {
-        "before": "e46b4b6d2f5c513e",
-        "after": "68f31c468892c91c"
-      },
-      "diffBytes": 55,
-      "verified": {
-        "syntax": true,
-        "mustContain": true,
-        "mustNotContain": true
-      }
+      "status": "already-migrated"
     },
     {
       "id": "frames::avatar-studio-turntable",
       "file": "avatar-studio.js",
       "primitive": "unthrottled requestAnimationFrame video-turntable loop",
       "rationale": "The 4 s turntable keeps scheduling frames while the tab is hidden, and races the shared frame budget during recording.",
-      "status": "migrated",
-      "sha256": {
-        "before": "cb8aa4fc83c83ea2",
-        "after": "3596555e1bd0ea7e"
-      },
-      "diffBytes": 108,
-      "verified": {
-        "syntax": true,
-        "mustContain": true,
-        "mustNotContain": true
-      }
+      "status": "already-migrated"
     },
     {
       "id": "frames::expression-picker-scan",
       "file": "expression-picker.js",
       "primitive": "requestAnimationFrame scan scheduling",
       "rationale": "Each rAF here starts a separate chain that keeps running off-screen; the shared pump pauses with the document and cancels on error.",
-      "status": "migrated",
-      "sha256": {
-        "before": "59bd7209a22fb8f5",
-        "after": "b40500eb40a521a8"
-      },
-      "diffBytes": 54,
-      "verified": {
-        "syntax": true,
-        "mustContain": true,
-        "mustNotContain": true
-      }
+      "status": "already-migrated"
     },
     {
       "id": "frames::reel-options-auto-hide",
       "file": "reel-options-auto-hide.js",
       "primitive": "per-module rAF de-duplication frame",
       "rationale": "Routed through the shared pump so reel option updates stop with the page.",
+      "status": "already-migrated"
+    },
+    {
+      "id": "frames::reels-friend-activity",
+      "file": "reels-friend-activity.js",
+      "primitive": "requestAnimationFrame restore-after-popstate",
+      "rationale": "Scroll restoration now runs on the shared pump and is cancelled if the page hides.",
+      "status": "already-migrated"
+    },
+    {
+      "id": "visibility::story-viewer-ticker",
+      "file": "app-improvements.js",
+      "primitive": "background setInterval ticker",
+      "rationale": "The story viewer ticks at 80 ms; a hidden tab keeps firing it, so a phone in a pocket wakes the CPU 12 times a second for a story nobody is watching. Guarded through the shared runtime so the timer id and clearInterval semantics do not change.",
       "status": "migrated",
       "sha256": {
-        "before": "06dea764ce7a86ce",
-        "after": "e6608a83b2c46224"
+        "before": "b373aae7d50864c8",
+        "after": "92a590537f91b105"
       },
-      "diffBytes": 46,
+      "diffBytes": 122,
       "verified": {
         "syntax": true,
         "mustContain": true,
@@ -140,16 +84,33 @@
       }
     },
     {
-      "id": "frames::reels-friend-activity",
-      "file": "reels-friend-activity.js",
-      "primitive": "requestAnimationFrame restore-after-popstate",
-      "rationale": "Scroll restoration now runs on the shared pump and is cancelled if the page hides.",
+      "id": "visibility::presence-prune",
+      "file": "message-presence-indicators.js",
+      "primitive": "background setInterval polling",
+      "rationale": "Presence pruning every 20 s does nothing useful while the tab is hidden; guarded so the work happens on the first visible tick instead of a queue of hidden ones.",
       "status": "migrated",
       "sha256": {
-        "before": "35e31bc30c070681",
-        "after": "ae26631fd992457d"
+        "before": "6efd7983f3a4091b",
+        "after": "95ec2aaec2527b75"
       },
-      "diffBytes": 54,
+      "diffBytes": 122,
+      "verified": {
+        "syntax": true,
+        "mustContain": true,
+        "mustNotContain": true
+      }
+    },
+    {
+      "id": "visibility::story-editor-countdown",
+      "file": "story-editor.js",
+      "primitive": "background countdown ticker",
+      "rationale": "The countdown sticker re-rendered every second even with the tab hidden; the guard makes it resume correctly on the next visible second.",
+      "status": "migrated",
+      "sha256": {
+        "before": "68b3ef72b84dec8e",
+        "after": "f935a1b60bc2baaa"
+      },
+      "diffBytes": 85,
       "verified": {
         "syntax": true,
         "mustContain": true,
@@ -158,12 +119,13 @@
     }
   ],
   "summary": {
-    "applied": 9,
-    "skippedAlreadyMigrated": 0,
+    "applied": 3,
+    "skippedAlreadyMigrated": 9,
     "failed": 0,
-    "filesTouched": 8,
+    "filesTouched": 3,
     "byStatus": {
-      "migrated": 9
+      "already-migrated": 9,
+      "migrated": 3
     }
   }
 }

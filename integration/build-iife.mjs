@@ -152,6 +152,8 @@ ${chunks.map((c) => c.split('\n').map((line) => (line ? `  ${line}` : line)).joi
     drag: (...a) => adopt.drag(...a),
     overlay: (...a) => adopt.overlay(...a),
     moduleStorage: (...a) => adopt.storage(...a),
+    isVisible: (...a) => adopt.isVisible(...a),
+    guardVisible: (...a) => adopt.guardVisible(...a),
     // Graphics: one compositor owner, one encoder, one capability probe.
     graphics: {
       detectGraphicsCapabilities,
