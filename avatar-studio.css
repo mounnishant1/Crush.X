@@ -284,3 +284,126 @@
     animation: none !important;
   }
 }
+
+/* R51 responsive hardening: use the visible mobile viewport and preserve
+   safe-area space instead of letting the fixed studio overflow the screen. */
+.cx-avatar-studio {
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.cx-avatar-header,
+.cx-avatar-stage,
+.cx-avatar-toolbar,
+.cx-avatar-panel {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.cx-avatar-stage {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.cx-avatar-toolbar {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.cx-avatar-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(44vh, 22rem);
+  max-height: min(44dvh, 22rem);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cx-avatar-groups {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding: 0.12rem 0.1rem 0.35rem;
+}
+
+.cx-avatar-group {
+  flex: 0 0 auto;
+  min-height: 44px;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  touch-action: pan-x;
+}
+
+@media (max-width: 480px) {
+  .cx-avatar-header {
+    gap: 0.5rem;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .cx-avatar-status {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cx-avatar-toolbar {
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .cx-avatar-toolbar button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.4rem 0.35rem;
+  }
+
+  .cx-avatar-panel {
+    max-height: min(42dvh, 20rem);
+    padding: 0.65rem 0.75rem 0.85rem;
+  }
+
+  .cx-avatar-groups {
+    gap: 0.35rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .cx-avatar-control {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.5rem;
+  }
+
+  .cx-avatar-control-label {
+    grid-column: 1 / -1;
+  }
+
+  .cx-avatar-control input[type='range'] {
+    grid-column: 1 / 2;
+  }
+
+  .cx-avatar-control-value {
+    grid-column: 2 / 3;
+  }
+
+  .cx-avatar-control select,
+  .cx-avatar-control input[type='checkbox'],
+  .cx-avatar-swatches {
+    grid-column: 1 / -1;
+  }
+
+  .cx-avatar-swatch {
+    width: 36px;
+    height: 36px;
+  }
+}
+
