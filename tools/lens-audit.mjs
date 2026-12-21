@@ -225,6 +225,24 @@ const counts = inventory.reduce((acc, lens) => {
   };
 }
 
+/**
+ * Write a generated file only when its *content* changed.
+ *
+ * These artifacts carry a generation timestamp, so a plain write makes every run
+ * dirty the worktree and stale the checksum manifest even when nothing about the
+ * lenses moved. The timestamp is therefore ignored when deciding whether to write:
+ * the file keeps the time it was actually generated, and reviewing a diff shows
+ * only real changes.
+ */
+function writeStable(path, content, { ignore = /"generatedAt": "[^"]*"/g } = {}) {
+  if (existsSync(path)) {
+    const previous = readFileSync(path, 'utf8');
+    if (previous.replace(ignore, '') === content.replace(ignore, '')) return false;
+  }
+  writeFileSync(path, content);
+  return true;
+}
+
 function main() {
   const catalogSource = read(catalogPath);
   const effectsSource = read(effectsPath);
@@ -262,7 +280,8 @@ const report = {
 };
 
 mkdirSync(join(root, 'artifacts/lens'), { recursive: true });
-writeFileSync(join(root, 'artifacts/lens/inventory.json'), JSON.stringify(report, null, 1) + '\n');
+const inventoryWritten = writeStable(join(root, 'artifacts/lens/inventory.json'),
+  JSON.stringify(report, null, 1) + '\n');
 
 // The web manifest only carries what discovery needs, and only what the audit
 // proved. A weak lens is still listed, but marked, so the web layer can gate it.
@@ -290,7 +309,8 @@ const webManifest = {
   })),
 };
 mkdirSync(join(root, 'web/lenses'), { recursive: true });
-writeFileSync(join(root, 'web/lenses/manifest.json'), JSON.stringify(webManifest, null, 1) + '\n');
+const manifestWritten = writeStable(join(root, 'web/lenses/manifest.json'),
+  JSON.stringify(webManifest, null, 1) + '\n');
 
 const rows = inventory.map((lens) => [
   `\`${lens.id}\``, lens.name, lens.category, lens.status,
@@ -349,7 +369,8 @@ findings, so the product can label them rather than pretending they are finished
   no C# compiler). Passing it does **not** mean the code compiles; the Unity
   editor run on Windows is still the only authority.
 `;
-writeFileSync(join(root, 'reports/LENS_INVENTORY.md'), md);
+const reportWritten = writeStable(join(root, 'reports/LENS_INVENTORY.md'), md,
+  { ignore: /^Generated .*$/gm });
 
 console.log(JSON.stringify({
   total: inventory.length,
@@ -358,6 +379,9 @@ console.log(JSON.stringify({
   broken: counts.broken || 0,
   missingScenes,
   written: ['artifacts/lens/inventory.json', 'web/lenses/manifest.json', 'reports/LENS_INVENTORY.md'],
+  changed: [inventoryWritten && 'artifacts/lens/inventory.json',
+            manifestWritten && 'web/lenses/manifest.json',
+            reportWritten && 'reports/LENS_INVENTORY.md'].filter(Boolean),
 }, null, 1));
 
 process.exit(counts.broken ? 1 : 0);
