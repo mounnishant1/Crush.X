@@ -4,10 +4,24 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const core = require('../avatar-core.js');
 
-test('default avatar is valid and schema-versioned', () => {
+test('default avatar is valid, schema-versioned, and starts with visible hair', () => {
   const avatar = core.defaultAvatar();
   assert.equal(avatar.version, core.SCHEMA_VERSION);
+  assert.equal(avatar.hair.style, 'short');
+  assert.ok(core.createRenderableAvatar(avatar).parts.some(part => part.name === 'hair'),
+    'default avatar must include a real hair mesh part');
   assert.deepEqual(core.validateAvatar(avatar), []);
+});
+
+test('legacy appearance without hair data receives the non-bald default', () => {
+  const restored = core.sanitizeAvatar({ version: 1, name: 'Legacy Avatar' });
+  assert.equal(restored.hair.style, 'short');
+  assert.ok(core.createRenderableAvatar(restored).parts.some(part => part.name === 'hair'));
+  const intentionallyBald = core.sanitizeAvatar({
+    ...core.defaultAvatar(),
+    hair: { style: 'none', color: '#2b1d12' }
+  });
+  assert.equal(intentionallyBald.hair.style, 'none', 'explicit user bald choice remains intact');
 });
 
 test('validation rejects malformed avatars with actionable errors', () => {
