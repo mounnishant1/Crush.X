@@ -12,6 +12,7 @@ namespace CrushX.LensEngine
     {
         private FaceTrackingManager tracking;
         private LensQualityGovernor quality;
+        private LensEffectPool pool;
         private LensEffect effect;
         private Transform effectRoot;
         private LensPersonalization personalization;
@@ -74,6 +75,9 @@ namespace CrushX.LensEngine
             lamp.transform.rotation = Quaternion.Euler(35, -20, 0);
             effectRoot = new GameObject("LensRoot").transform;
             effectRoot.SetParent(transform, false);
+            // Built lenses are cached: stepping through the carousel should not
+            // rebuild geometry every time.
+            pool = new LensEffectPool(effectRoot, BuildLens, maxPooled: 4);
             if (usingMock) CreateDemoFace();
             ranking = personalization.Ranked();
             SelectLens(ranking[0].Id);
@@ -94,14 +98,22 @@ namespace CrushX.LensEngine
             }
         }
 
+        private LensEffect BuildLens(string id, Transform parent)
+        {
+            var go = new GameObject("Lens-" + id);
+            go.transform.SetParent(parent, false);
+            var built = (LensEffect)go.AddComponent(LensCatalog.ResolveType(id));
+            built.Build();
+            go.SetActive(false); // the pool activates what it shows
+            return built;
+        }
+
         public bool SelectLens(string id)
         {
             if (!LensCatalog.Find(id).HasValue) { Say("Lens not found"); return false; }
-            if (effect != null) Destroy(effect.gameObject);
-            var go = new GameObject("Lens-" + id);
-            go.transform.SetParent(effectRoot, false);
-            effect = (LensEffect)go.AddComponent(LensCatalog.ResolveType(id));
-            effect.Build();
+            if (pool == null) { Say("Lens pool not ready"); return false; }
+            effect = pool.Show(id);
+            if (effect == null) { Say("Lens build failed"); return false; }
             activeId = id;
             startAt = Time.unscaledTime;
             personalization.RecordUsage(id);
@@ -179,6 +191,13 @@ namespace CrushX.LensEngine
             Capturing = false;
             captureRoutine = null;
             Say("PNG saved: " + Path.GetFileName(path));
+        }
+
+        private void OnDestroy()
+        {
+            // Pooled lenses own meshes; releasing them here keeps a scene reload from
+            // leaving geometry behind.
+            if (pool != null) pool.Clear();
         }
 
         private void OnGUI()

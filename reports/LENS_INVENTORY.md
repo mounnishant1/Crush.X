@@ -1,6 +1,6 @@
 # Lens X inventory (audited from source)
 
-Generated 2026-12-21T11:44:43.688Z by `tools/lens-audit.mjs` from
+Generated 2026-12-21T11:45:17.460Z by `tools/lens-audit.mjs` from
 `LensCatalog.cs`, `LensEffects.cs` and the EditMode tests. **No Unity compiler is
 present in this environment**, so this is a source audit, not a build.
 

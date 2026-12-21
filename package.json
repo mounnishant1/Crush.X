@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Crush.X unified runtime: motion, overlays, gestures, adaptation, state/SYNC, creative engine, AURA-X client",
   "scripts": {
-    "test": "node --test --test-force-exit tests/web/runtime.test.mjs tests/web/dom.integration.test.mjs tests/web/adopt.test.mjs tests/web/avatarx.test.mjs tests/web/editing.test.mjs tests/web/graphics.test.mjs tests/web/state-concurrency.test.mjs tests/web/journal.test.mjs tests/web/assets.test.mjs tests/web/export-runner.test.mjs tests/web/lens.test.mjs tests/lens-audit.test.mjs tests/csharp-sanity.test.mjs tests/web/lens-quality-parity.test.mjs",
+    "test": "node --test --test-force-exit tests/web/runtime.test.mjs tests/web/dom.integration.test.mjs tests/web/adopt.test.mjs tests/web/avatarx.test.mjs tests/web/editing.test.mjs tests/web/graphics.test.mjs tests/web/state-concurrency.test.mjs tests/web/journal.test.mjs tests/web/assets.test.mjs tests/web/export-runner.test.mjs tests/web/lens.test.mjs tests/lens-audit.test.mjs tests/csharp-sanity.test.mjs tests/web/lens-quality-parity.test.mjs tests/checksums.test.mjs",
     "inventory": "node tools/inventory.mjs",
     "bench": "node tools/bench.mjs",
     "check": "node tools/check.mjs",

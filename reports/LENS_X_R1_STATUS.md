@@ -105,7 +105,25 @@ Not enforced: `MaxLayers`. No lens classifies its parts as optional, so there is
 nothing honest to switch off yet; the value is reported and the gap is listed in
 §4 instead of being faked.
 
-### 2.7 Guards added
+### 2.7 Switching cost — lenses are pooled, not rebuilt
+
+`SelectLens` used to `Destroy` the old effect and construct the new one, so every
+carousel step allocated primitives, meshes and materials, and the outgoing lens
+kept rendering until the end of the frame. New `LensEffectPool`:
+
+- builds a lens once and keeps it deactivated; showing a pooled lens is
+  `SetActive`, so stepping back and forth costs no construction;
+- keeps the last 4 lenses and releases the least recently used beyond that, so
+  memory stays bounded instead of growing with the catalog;
+- deactivates the previous lens before activating the next, so two lenses never
+  render in the same frame;
+- `Clear()` on bootstrap teardown releases pooled geometry (idempotent).
+
+The pool takes an injected factory and destroy hook, so it is tested without AR:
+reuse, deactivation of the outgoing lens, LRU eviction, idempotent clear, and a
+pass over the real catalog proving every lens builds exactly once.
+
+### 2.8 Guards added
 
 | Guard | What it prevents |
 |---|---|
@@ -113,19 +131,20 @@ nothing honest to switch off yet; the value is reported and the gap is listed in
 | `tests/web/lens.test.mjs` (32) | catalog/loader/session regressions; web manifest drifting from the Unity catalog and from the effect code |
 | `tests/csharp-sanity.test.mjs` (9) + `npm run check:csharp` | structurally malformed C# (unbalanced braces, unterminated strings, unpaired `#if`) reaching the Windows build |
 | `tests/web/lens-quality-parity.test.mjs` (4) | the C# tier table, enum and thermal words drifting from `env.js` |
+| `tests/checksums.test.mjs` (4) | a stale `artifacts/SHA256SUMS.txt` (regenerated before the last artifact change), a runtime module shipping unlisted, the lens artifacts going uncovered |
 | `npm run audit:lens` | the report being written by hand |
 
 ## 3. Evidence
 
-- `npm test`: **231/231** (was 176 before this cycle; +32 lens runtime, +10 audit
-  tool, +9 C# sanity, +4 quality parity).
+- `npm test`: **235/235** (was 176 before this cycle; +32 lens runtime, +10 audit
+  tool, +9 C# sanity, +4 quality parity, +4 checksum integrity).
 - Production suite against `/tmp/prod4`: **236/237 passed, 1 skipped** — unchanged.
 - Browser suites against `/tmp/prod4`: **14/14** — unchanged.
 - `npm run check`: 16 runtime modules, no failures. Bundle: 17 modules,
   284,606 bytes.
-- `npm run check:csharp`: 23 C# files, 0 structural problems.
-- Unity EditMode tests written (not run): 35 total — 14 scene generation, 5
-  catalog, 5 face-mesh expression, 11 quality policy.
+- `npm run check:csharp`: 25 C# files, 0 structural problems.
+- Unity EditMode tests written (not run): 42 total — 14 scene generation, 5
+  catalog, 5 face-mesh expression, 11 quality policy, 7 effect pool.
 - `npm run audit:lens`: 10 lenses, 10 qualified.
 
 Measured in Node (`artifacts/lens/perf.json`, `npm run bench:lens`) — discovery
