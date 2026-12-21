@@ -646,10 +646,11 @@
     const hairStyle = avatar.hair.style;
     if (hairStyle !== 'none') {
       builder.beginPart('hair');
-      const volume = hairStyle === 'buzz' ? 1.045 : hairStyle === 'long' ? 1.10 : 1.09;
+      const volume = hairStyle === 'buzz' ? 1.045 : hairStyle === 'long' ? 1.10 : hairStyle === 'short' ? 1.13 : 1.09;
+      const frontHairline = hairStyle === 'buzz' ? -0.15 : hairStyle === 'short' ? -0.16 : -0.05;
       const keepCap = (p) => {
         const ny = (p.y - headY) / headR;
-        return ny > (hairStyle === 'buzz' ? -0.15 : -0.05) || (p.z < -0.12 && ny > -0.75);
+        return ny > frontHairline || (p.z < -0.12 && ny > -0.75);
       };
       addSphere(builder, {
         center: [0, headY, -0.01], radius: headR, scale: [volume, volume, volume],
