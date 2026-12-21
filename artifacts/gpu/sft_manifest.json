@@ -3,7 +3,7 @@
   "latest_mode": "approved",
   "modes": {
     "provisional": {
-      "generated_at": "2026-12-20T13:21:40Z",
+      "generated_at": "2026-12-21T11:22:18Z",
       "dataset_version": "v2",
       "total_examples": 3372,
       "trainable_stages": [
@@ -20,6 +20,7 @@
         "H",
         "I",
         "J",
+        "S",
         "L"
       ],
       "stages": {
@@ -78,6 +79,11 @@
           "path": "datasets/v2/sft/stage_K_provisional.jsonl",
           "sha256": "5db336b12638c267fb10cd7930f6b843feea9fb8c1566d6979915635059a84ad"
         },
+        "S": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
         "L": {
           "examples": 0,
           "path": null,
@@ -86,7 +92,7 @@
       }
     },
     "approved": {
-      "generated_at": "2026-12-20T13:21:40Z",
+      "generated_at": "2026-12-21T11:22:18Z",
       "dataset_version": "v2",
       "total_examples": 0,
       "trainable_stages": [],
@@ -102,6 +108,7 @@
         "I",
         "J",
         "K",
+        "S",
         "L"
       ],
       "stages": {
@@ -156,6 +163,11 @@
           "sha256": null
         },
         "K": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "S": {
           "examples": 0,
           "path": null,
           "sha256": null

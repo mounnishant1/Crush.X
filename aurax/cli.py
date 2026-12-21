@@ -249,6 +249,17 @@ def cmd_specialists(args: argparse.Namespace) -> int:
         if args.out_dir:
             argv += ["--out-dir", args.out_dir]
         return eval_main(argv)
+    if args.action == "report":
+        from .eval.reports import main as report_main
+
+        argv = []
+        if args.report:
+            argv += ["--eval", args.report]
+        if args.decision:
+            argv += ["--decision", args.decision]
+        if args.out_dir:
+            argv += ["--out-dir", args.out_dir]
+        return report_main(argv)
     if args.action == "decide":
         from .eval.promotion import main as decide_main
 
@@ -330,12 +341,13 @@ def build_parser() -> argparse.ArgumentParser:
     gpu.set_defaults(func=cmd_gpu)
 
     spec = sub.add_parser("specialists", help="Story Motion X specialist datasets and gates")
-    spec.add_argument("action", choices=["manifest", "eval", "decide"])
+    spec.add_argument("action", choices=["manifest", "eval", "decide", "report"])
     spec.add_argument("--dataset-version", default="v3")
     spec.add_argument("--candidate-adapter", default=None)
     spec.add_argument("--base-model-dir", default=None)
     spec.add_argument("--out-dir", default=None)
     spec.add_argument("--report", default=None)
+    spec.add_argument("--decision", default=None)
     spec.add_argument("--out", default=None)
     spec.set_defaults(func=cmd_specialists)
     return ap

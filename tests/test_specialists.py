@@ -345,3 +345,84 @@ def test_promotion_artifact_on_disk_matches_the_gate():
     if payload["decision"] == "REJECT":
         assert payload["reasons"], "a rejection must carry its reasons"
         assert payload["accepted_model_preserved"] is True
+
+
+# ------------------------------------------------------------------ secrets
+def test_secret_scan_catches_credentials_and_keeps_prose():
+    from aurax.data.schema import scan_secrets
+
+    assert "github_token" in scan_secrets("token=ghp_" + "a" * 24)
+    assert "aws_access_key" in scan_secrets("AKIA" + "B" * 16)
+    assert "private_key" in scan_secrets("-----BEGIN RSA PRIVATE KEY-----")
+    assert "secret_assignment" in scan_secrets("api_key: 9f8e7d6c5b")
+    # A sentence about tokens is not a token.
+    assert scan_secrets("the token bucket refills twice a second") == []
+    assert scan_secrets("story expiry is measured in hours") == []
+
+
+def test_v3_manifest_records_the_secret_scan(dataset_v3):
+    provenance = dataset_v3.manifest["provenance"]
+    assert "secret_scan" in provenance
+    assert provenance["secret_scan"]["rows_flagged"] == 0
+    assert "github_token" in provenance["secret_scan"]["patterns"]
+
+
+# ------------------------------------------------------------------ coverage
+def test_split_gives_every_class_a_test_share(tmp_path):
+    """A class with many groups must not get a single group in test."""
+    from aurax.data.schema import build_row
+    from aurax.data.split import group_split
+
+    rows = []
+    for index in range(20):
+        rows.append(build_row(
+            f"question number {index} about the cube transition",
+            agent="agent.story_motion_architect",
+            capability="motion.transition_design",
+            domain="story_motion",
+            intent="request_code_help",
+            group_id=f"motion.transition_design::lineage::g{index}",
+        ))
+    split = group_split(rows, require_test_coverage=True)
+    assert len({r.group_id for r in split.test}) >= 3, "test share must scale with group count"
+    assert not ({r.group_id for r in split.test} & {r.group_id for r in split.train})
+
+
+def test_promotion_gate_flags_thin_heldout_depth():
+    per_specialist = {s["id"]: {"heldout_rows": 5} for s in SPECIALISTS}
+    per_specialist["spec.release"] = {"heldout_rows": 1}
+    decision = decide(
+        {"model": {"status": "evaluated", "evaluated": True,
+                   "base_available": True, "candidate_available": True},
+         "scores": {**{dim: 0.8 for dim in DIMENSIONS}, "heldout_delta": 0.2},
+         "regression_gates": {"general_reasoning_retention": {"value": 0.0, "passed": True},
+                              "multilingual_retention": {"value": 0.0, "passed": True}},
+         "executable": {"passed": 6, "total": 6},
+         "heldout": {"per_specialist": per_specialist}},
+        {"approved": 5, "total": 5, "chain_ok": True},
+        adapter_path=None, dataset_manifest_sha256="abc",
+        gates={"production_qualified": False, "execution_authorized": False,
+               "auto_promote": False},
+    )
+    assert "heldout_depth_sufficient" in decision["failed_gates"]
+    assert "spec.release" in decision["gates"][
+        [g["id"] for g in decision["gates"]].index("heldout_depth_sufficient")]["evidence"]["thin"]
+
+
+def test_reports_are_generated_from_the_artefact(tmp_path):
+    from aurax.eval.reports import capability_markdown, regression_markdown, write_reports
+
+    report = build_report(load_registry(strict=True), "v3")
+    decision = json.loads(Path("artifacts/aurax/promotion-decision.json").read_text()) \
+        if Path("artifacts/aurax/promotion-decision.json").exists() else None
+    cap = capability_markdown(report)
+    reg = regression_markdown(report, decision)
+    assert "NO adapter" in cap.upper() or "No adapter has been trained" in cap
+    assert "model_unavailable" in cap
+    for spec in SPECIALISTS:
+        assert spec["requested_as"] in cap
+    paths = write_reports(report, decision, tmp_path)
+    assert Path(paths["capability"]).exists() and Path(paths["regression"]).exists()
+    assert "no scores" in cap
+    if decision:
+        assert decision["decision"] in reg

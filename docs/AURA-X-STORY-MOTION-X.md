@@ -91,6 +91,7 @@ candidate, not the accepted dataset):
 | Label conflicts | **0** (see below) |
 | Semantic overlaps | 0 |
 | PII rows | 0 |
+| Credential rows (AKIA / gh*_ / sk- / JWT / PEM / `password=`) | **0** — scanned and removed like PII, patterns recorded in the manifest |
 | Leakage audit | **ok** — no group and no normalised text crosses splits |
 | Human approval | **0/1,385** |
 
@@ -130,6 +131,7 @@ Approved-only build: **0** — because the review ledger is empty.
 |---|---|
 | `dataset_leakage_clean` | **pass** (0 group leaks, 0 text leaks) |
 | `heldout_covers_every_specialist` | **pass** (10/10) |
+| `heldout_depth_sufficient` | **fail** — `spec.regression` 1, `spec.release` 1, `spec.story_integration` 2 held-out rows (threshold 3) |
 | `heldout_is_grounded` | **pass** |
 | `executable_checks_pass` | **pass (6/6)** |
 | `base_model_present` | **fail** — Qwen2.5-1.5B-Instruct is not in this repository |
@@ -164,7 +166,7 @@ failed gates:
 accepted_model_preserved: true
 ```
 
-Nine mandatory gates; no override flag exists. Three of them are deliberately
+Ten mandatory gates; no override flag exists. Three of them are deliberately
 hard to satisfy, because they are the ones the mission cares about:
 
 - `heldout_improvement` needs a measured delta ≥ **0.05** over the base model on
@@ -236,11 +238,17 @@ validation results, not by adding more.
 manifests, SFT files, both specialist report artefacts, the specialist manifest,
 the registry files and this document.
 
+Two derived reports are generated from the evaluation artefact so they cannot
+drift from it: `reports/SPECIALIST_CAPABILITY.md` (per specialist: role, agent,
+held-out rows, transitions, which of the twelve dimensions have evidence) and
+`reports/SPECIALIST_REGRESSION.md` (gate table, executable checks, the two
+retention gates that read `null`, and the promotion decision).
+
 ## 10. What is true, and what is not
 
 **True and verified here:** 43 agents / 94 capabilities with 157/157 evidence;
-v3 built with 0 label conflicts, 0 PII, clean leakage audit and 308/308 grounded
-citations; all 10 specialists represented in the held-out split and all 11
+v3 built with 0 label conflicts, 0 PII, 0 credential rows, clean leakage audit and
+308/308 grounded citations; all 10 specialists represented in the held-out split and all 11
 transitions covered; stage S derives targets only from authored answers; 6/6
 executable checks pass including the 1 px seam proof; the promotion gate rejects
 with six named reasons; 140 pytest tests pass.

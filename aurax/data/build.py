@@ -33,6 +33,7 @@ from .schema import (
     build_row,
     detect_label_conflicts,
     scan_pii,
+    scan_secrets,
     validate_rows,
 )
 from .split import class_distribution, coverage_report, group_split, leakage_audit
@@ -121,12 +122,19 @@ def build_dataset(version: str = DEFAULT_VERSION, force: bool = False) -> dict[s
     overlaps = semantic_overlaps(kept, threshold=0.9)
 
     pii_hits = []
+    secret_hits = []
     for row in kept:
         hits = scan_pii(row.text)
         if hits:
             pii_hits.append({"row_id": row.row_id, "kinds": hits})
+        secret = scan_secrets(row.text)
+        if secret:
+            secret_hits.append({"row_id": row.row_id, "kinds": secret})
     if pii_hits:
         kept = [r for r in kept if r.row_id not in {h["row_id"] for h in pii_hits}]
+    if secret_hits:
+        # A credential in a training row is a leak whether or not it is real.
+        kept = [r for r in kept if r.row_id not in {h["row_id"] for h in secret_hits}]
 
     split = group_split(kept, seed=SPLIT_SEED, label_space="capability")
     audit = leakage_audit(split)
@@ -171,6 +179,7 @@ def build_dataset(version: str = DEFAULT_VERSION, force: bool = False) -> dict[s
             "after_dedupe": len(kept),
             "removed_duplicates": len(rows) - len(kept),
             "removed_pii": len(pii_hits),
+            "removed_secrets": len(secret_hits),
         },
         "hashes": hashes,
         "probes": probe_hashes,
@@ -181,6 +190,9 @@ def build_dataset(version: str = DEFAULT_VERSION, force: bool = False) -> dict[s
             "third_party_content": False,
             "personal_data": False,
             "pii_scan": {"rows_flagged": len(pii_hits), "hits": pii_hits[:20]},
+            "secret_scan": {"rows_flagged": len(secret_hits), "hits": secret_hits[:20],
+                            "patterns": [label for _, label in __import__(
+                                "aurax.data.schema", fromlist=["SECRET_PATTERNS"]).SECRET_PATTERNS]},
             "synthetic_share": round(
                 sum(1 for r in kept if r.provenance.get("synthetic")) / max(1, len(kept)), 4
             ),

@@ -128,6 +128,26 @@ def group_split(
     # held-out data at all.  Move one group per uncovered class into test when a
     # spare group exists, and let the caller see the classes that had none.
     if require_test_coverage:
+        # One group per class is not enough to evaluate a class: a specialist with
+        # 30 rows whose only test group holds 3 of them cannot be scored. Aim for
+        # the test ratio *per class*, not just presence.
+        test_groups_by_class: dict[str, set[str]] = defaultdict(set)
+        for g in test_groups - validation_groups:
+            for row in groups[g]:
+                test_groups_by_class[row.labels.get(label_space, "")].add(g)
+        for label, gids in sorted(class_groups.items()):
+            want = max(1, int(round(len(gids) * ratios["test"])))
+            held = test_groups_by_class[label]
+            if len(held) >= want:
+                continue
+            for candidate in [g for g in ranked if g in gids and g not in train_groups
+                              and g not in held]:
+                validation_groups.discard(candidate)
+                test_groups.add(candidate)
+                held.add(candidate)
+                if len(held) >= want:
+                    break
+
         test_covered: set[str] = set()
         for g in test_groups - validation_groups:
             for row in groups[g]:

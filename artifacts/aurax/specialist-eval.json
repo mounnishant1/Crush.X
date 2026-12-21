@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-21T11:19:42Z",
+  "generated_at": "2026-12-21T11:21:09Z",
   "schema": "aurax-specialist-eval-v1",
   "dataset_version": "v3",
-  "dataset_manifest_sha256": "08814fc95bed7b30c9202b8ea6a56e7cf1fe15b81f96e6759638d608949c14b6",
+  "dataset_manifest_sha256": "53ffea0b5050618ed86c2ef0524b4a45301cb5a446a7260781f27dcd09dc455a",
   "specialists": 10,
   "transitions": 11,
   "dimensions": [
@@ -76,7 +76,7 @@
       "id": "heldout_is_grounded",
       "passed": true,
       "evidence": {
-        "checked": 40,
+        "checked": 43,
         "failed": 0
       }
     },
@@ -122,7 +122,7 @@
   "uncovered_dimensions": [],
   "heldout": {
     "dataset_version": "v3",
-    "test_rows": 213,
+    "test_rows": 228,
     "agents_in_test": 37,
     "specialists_in_test": 10,
     "per_specialist": {
@@ -253,42 +253,45 @@
         "requested_as": "Story and Highlights Integration Agent",
         "agent": "agent.story_integration",
         "capability": "story.highlight_integration",
-        "heldout_rows": 1,
+        "heldout_rows": 2,
         "families": [
-          "source_reasoning"
+          "source_reasoning",
+          "technical_qa"
         ],
         "transitions": [],
         "has_evidence_for": [
-          "source_grounded_reasoning"
+          "capability_routing",
+          "multilingual_instruction",
+          "source_grounded_reasoning",
+          "technical_correctness"
         ],
         "missing_evidence_for": [
           "bug_diagnosis",
-          "capability_routing",
           "code_correctness",
           "hallucination_resistance",
           "mathematics_and_physics",
           "multi_agent_coordination",
-          "multilingual_instruction",
           "regression_prevention",
           "role_identification",
-          "security_and_privacy",
-          "technical_correctness"
+          "security_and_privacy"
         ]
       },
       "spec.premium_interface": {
         "requested_as": "UI/UX Premium Design Agent",
         "agent": "agent.premium_interface",
         "capability": "interface.premium_surface",
-        "heldout_rows": 2,
+        "heldout_rows": 4,
         "families": [
           "collaboration",
-          "negative"
+          "negative",
+          "source_reasoning"
         ],
         "transitions": [],
         "has_evidence_for": [
           "hallucination_resistance",
           "multi_agent_coordination",
-          "role_identification"
+          "role_identification",
+          "source_grounded_reasoning"
         ],
         "missing_evidence_for": [
           "bug_diagnosis",
@@ -298,7 +301,6 @@
           "multilingual_instruction",
           "regression_prevention",
           "security_and_privacy",
-          "source_grounded_reasoning",
           "technical_correctness"
         ]
       },
@@ -306,14 +308,18 @@
         "requested_as": "Performance Optimization Agent",
         "agent": "agent.performance_optimizer",
         "capability": "performance.frame_budget",
-        "heldout_rows": 1,
+        "heldout_rows": 4,
         "families": [
+          "ambiguous",
+          "collaboration",
           "technical_qa"
         ],
         "transitions": [],
         "has_evidence_for": [
           "capability_routing",
+          "multi_agent_coordination",
           "multilingual_instruction",
+          "role_identification",
           "technical_correctness"
         ],
         "missing_evidence_for": [
@@ -321,9 +327,7 @@
           "code_correctness",
           "hallucination_resistance",
           "mathematics_and_physics",
-          "multi_agent_coordination",
           "regression_prevention",
-          "role_identification",
           "security_and_privacy",
           "source_grounded_reasoning"
         ]
@@ -423,12 +427,12 @@
       "orbit3d": 0
     },
     "grounding": {
-      "checked": 40,
-      "ok": 40,
+      "checked": 43,
+      "ok": 43,
       "failed": 0,
       "by_kind": {
         "absent_claim": 7,
-        "present": 33
+        "present": 36
       },
       "failures": [],
       "status": "grounded"
@@ -453,7 +457,7 @@
       },
       "chain_ok": true
     },
-    "manifest_sha256": "08814fc95bed7b30c9202b8ea6a56e7cf1fe15b81f96e6759638d608949c14b6"
+    "manifest_sha256": "53ffea0b5050618ed86c2ef0524b4a45301cb5a446a7260781f27dcd09dc455a"
   },
   "executable": {
     "checks": [

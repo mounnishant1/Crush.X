@@ -150,9 +150,32 @@ PII_PATTERNS = (
 )
 
 
+#: Credentials must never reach a training corpus. These patterns are
+#: deliberately broad: a false positive costs one row, a leaked token costs the
+#: account. They are scanned separately from PII so the manifest can say which
+#: class of leak was found.
+SECRET_PATTERNS = (
+    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "aws_access_key"),
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "github_token"),
+    (re.compile(r"\bsk-[A-Za-z0-9]{20,}\b"), "openai_key"),
+    (re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"), "slack_token"),
+    (re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"), "jwt"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "private_key"),
+    (re.compile(r"(?i)\b(?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{6,}"), "secret_assignment"),
+)
+
+
 def scan_pii(text: str) -> list[str]:
     hits = []
     for pattern, label in PII_PATTERNS:
+        if pattern.search(text):
+            hits.append(label)
+    return hits
+
+
+def scan_secrets(text: str) -> list[str]:
+    hits = []
+    for pattern, label in SECRET_PATTERNS:
         if pattern.search(text):
             hits.append(label)
     return hits

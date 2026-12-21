@@ -47,6 +47,8 @@ THRESHOLDS: dict[str, float] = {
     "multilingual_max_drop": 0.02,
     # formal answer-quality floor used by the specialist holdout scorer
     "specialist_grounded_rate_min": 0.85,
+    # a per-specialist claim needs more than one held-out row to mean anything
+    "min_heldout_rows_per_specialist": 3,
 }
 
 
@@ -111,6 +113,15 @@ def decide(report: dict[str, Any], review: dict[str, Any], *,
                         "every specialist has held-out rows" if per_specialist and not missing
                         else f"missing coverage: {missing[:5]}",
                         specialists=len(per_specialist), missing=missing))
+
+    # 4b - depth of that coverage: one row is a formality, not an evaluation
+    thin = {sid: info.get("heldout_rows", 0) for sid, info in per_specialist.items()
+            if info.get("heldout_rows", 0) < THRESHOLDS["min_heldout_rows_per_specialist"]}
+    checks.append(_gate("heldout_depth_sufficient", bool(per_specialist) and not thin,
+                        "every specialist has enough held-out rows" if per_specialist and not thin
+                        else f"thin coverage: {thin}",
+                        threshold=THRESHOLDS["min_heldout_rows_per_specialist"],
+                        thin=thin))
 
     # 5 / 6 - regression gates
     for gate_id, key, threshold_key in (
@@ -187,6 +198,8 @@ def _next_actions(failures: list[dict[str, Any]]) -> list[str]:
         "heldout_improvement": "Improve the data or the hyper-parameters and re-measure on "
                               "the same held-out split.",
         "per_agent_coverage": "Author held-out rows for the specialists that have none.",
+        "heldout_depth_sufficient": "Author more rows for the specialists with thin held-out "
+                                    "coverage; one row cannot support a per-specialist claim.",
         "general_reasoning_retention": "Add general-capability rows to the training mix and "
                                       "re-run the retention gate.",
         "multilingual_retention": "Add multilingual rows to the training mix and re-run the "
