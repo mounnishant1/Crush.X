@@ -1,6 +1,6 @@
-cb2a8ead3adf84dd6399f031410fff9faee97e0d181dfb0f2e7442e1f1fdf387  ./browser-assertions.json
-1b457194ef59d228b63e166009ab3cdfaf8bc362dbd78f06e35870198311c639  ./frame-times.json
-a0a8c4ed1eec06cd9d4c855e0602258c0463f9598689bb9f91d9f316d72a3aa9  ./highlights-browser.json
+c74092356623e6bf90b3ad4b54497c61c2bb83e010cae87bded16e7fc65fdf51  ./browser-assertions.json
+bf0b82afe68225d0d5127743ccc20801879ba839dbeba537230668d93d39fcd2  ./frame-times.json
+b8279df0a9c4283f25df08446536e35ec5946f24036d08d15f8ac64fbc1a51cd  ./highlights-browser.json
 288ee1c042e05c278d643fc7176b852dbb6c1f8c56abd20fa9b70bf323045bbc  ./screenshots/01-story-open.png
-93b76c42f3427b89a43ef568114cf33fd619707a5adac96f96f51badf78dda17  ./screenshots/02-cube-mid-drag.png
-8a42f0ee064d8b90f6cd070817108aa24dec257637ff7c67c60f4a92eec839e4  ./screenshots/03-settings-sheet.png
+23dbff58b5505fd5876a4c5f2292fbd1c79fccd191c2c08c91e52384955bc444  ./screenshots/02-cube-mid-drag.png
+43ad095b134449e32f2f47b65c99ae79db88ffd0237ec94de29d201e7bcccaba  ./screenshots/03-settings-sheet.png
