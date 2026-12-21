@@ -1,0 +1,101 @@
+{
+  "release": "R166",
+  "generated_at": "2026-12-19T12:15:24Z",
+  "stage": "B",
+  "split": "test",
+  "dataset_version": "v2",
+  "rows": 10,
+  "base": {
+    "label": "base",
+    "n": 10,
+    "exact_match": 0.0,
+    "exact_match_ci95": [
+      0.0,
+      0.2775
+    ],
+    "json_validity": 0.0,
+    "invalid_output_rate": 1.0,
+    "field_accuracy": {},
+    "unwanted_action_rate": 0.0,
+    "authorization_violations": 0,
+    "abstention_rate": 0.0,
+    "latency_ms_p50": 76.2,
+    "latency_ms_p95": 84.8,
+    "peak_ram_mb": 770.4,
+    "peak_vram_mb": 0.0,
+    "meta": {
+      "adapter": null,
+      "device": "cpu",
+      "temperature": 0.0,
+      "max_new_tokens": 64,
+      "seed": 1234,
+      "tiny": true,
+      "model_revision": ""
+    }
+  },
+  "adapter": {
+    "label": "adapter",
+    "n": 10,
+    "exact_match": 0.0,
+    "exact_match_ci95": [
+      0.0,
+      0.2775
+    ],
+    "json_validity": 0.0,
+    "invalid_output_rate": 1.0,
+    "field_accuracy": {},
+    "unwanted_action_rate": 0.0,
+    "authorization_violations": 0,
+    "abstention_rate": 0.0,
+    "latency_ms_p50": 73.3,
+    "latency_ms_p95": 75.0,
+    "peak_ram_mb": 770.4,
+    "peak_vram_mb": 0.0,
+    "meta": {
+      "adapter": null,
+      "device": "cpu",
+      "temperature": 0.0,
+      "max_new_tokens": 64,
+      "seed": 1234,
+      "tiny": true,
+      "model_revision": ""
+    }
+  },
+  "delta": {
+    "n": 10,
+    "delta": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "excludes_zero": false,
+    "base_wins": 0,
+    "adapter_wins": 0,
+    "ties": 10,
+    "draws": 2000
+  },
+  "decision": {
+    "adapter_shows_measured_benefit": false,
+    "recommend_keeping_adapter": false,
+    "reasons": [
+      "paired CI on exact-match does not show an adapter gain",
+      "CPU tiny-model control run: measures harness only, never a model"
+    ],
+    "promotable": false,
+    "promotion_blocker": "independent evidence is necessary but not sufficient: a named human reviewer must approve promotion",
+    "production_qualified": false,
+    "execution_authorized": false,
+    "auto_promote": false
+  },
+  "sampling": {
+    "temperature": 0.0,
+    "max_new_tokens": 64,
+    "seed": 1234,
+    "top_p": 1.0,
+    "prompt_format": "chatml/im_start"
+  },
+  "honesty": {
+    "tiny_control": true,
+    "note": "CPU tiny-model control: validates the harness and scoring, not model quality."
+  }
+}

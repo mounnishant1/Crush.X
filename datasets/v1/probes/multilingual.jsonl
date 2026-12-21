@@ -1,0 +1,17 @@
+{"expect": ["profile.read", "hi"], "probe": "multilingual", "text": "मुझे मेरा प्रोफ़ाइल दिखाओ"}
+{"expect": ["discover.search", "hi"], "probe": "multilingual", "text": "सर्च करो आन्या"}
+{"expect": ["feed.read", "hi"], "probe": "multilingual", "text": "क्या मेरा फीड नया है"}
+{"expect": ["profile.read", "hinglish"], "probe": "multilingual", "text": "mera profile dikhao"}
+{"expect": ["discover.search", "hinglish"], "probe": "multilingual", "text": "search karo aanya"}
+{"expect": ["reel.watch", "hinglish"], "probe": "multilingual", "text": "reel play karo"}
+{"expect": ["profile.read", "pa"], "probe": "multilingual", "text": "ਮੇਰਾ ਪ੍ਰੋਫਾਈਲ ਦਿਖਾਓ"}
+{"expect": ["feed.read", "pa"], "probe": "multilingual", "text": "ਫੀਡ ਦਿਖਾਓ"}
+{"expect": ["profile.read", "es"], "probe": "multilingual", "text": "muestra mi perfil"}
+{"expect": ["discover.search", "es"], "probe": "multilingual", "text": "busca a aanya"}
+{"expect": ["reel.watch", "es"], "probe": "multilingual", "text": "reproduce el reel"}
+{"expect": ["profile.read", "fr"], "probe": "multilingual", "text": "montre mon profil"}
+{"expect": ["discover.search", "fr"], "probe": "multilingual", "text": "cherche aanya"}
+{"expect": ["reel.watch", "fr"], "probe": "multilingual", "text": "joue le reel"}
+{"expect": ["profile.read", "ar"], "probe": "multilingual", "text": "اعرض ملفي الشخصي"}
+{"expect": ["discover.search", "ar"], "probe": "multilingual", "text": "ابحث عن انيا"}
+{"expect": ["reel.watch", "ar"], "probe": "multilingual", "text": "شغل الريل"}

@@ -1,0 +1,32 @@
+{
+  "checked": 141,
+  "passed": 141,
+  "failed": 0,
+  "by_kind": {
+    "engine": {
+      "total": 20,
+      "failed": 0
+    },
+    "agent": {
+      "total": 35,
+      "failed": 0
+    },
+    "capability": {
+      "total": 86,
+      "failed": 0
+    }
+  },
+  "failures": [],
+  "status_breakdown": {
+    "frontend_only": 16,
+    "stub": 3,
+    "unavailable": 5,
+    "implemented": 51,
+    "native_only": 11
+  },
+  "claimable_implementation_ratio": {
+    "available": 78,
+    "total": 86,
+    "ratio": 0.907
+  }
+}

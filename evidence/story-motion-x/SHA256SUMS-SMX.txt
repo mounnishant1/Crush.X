@@ -1,0 +1,6 @@
+c74092356623e6bf90b3ad4b54497c61c2bb83e010cae87bded16e7fc65fdf51  ./browser-assertions.json
+bf0b82afe68225d0d5127743ccc20801879ba839dbeba537230668d93d39fcd2  ./frame-times.json
+b8279df0a9c4283f25df08446536e35ec5946f24036d08d15f8ac64fbc1a51cd  ./highlights-browser.json
+288ee1c042e05c278d643fc7176b852dbb6c1f8c56abd20fa9b70bf323045bbc  ./screenshots/01-story-open.png
+23dbff58b5505fd5876a4c5f2292fbd1c79fccd191c2c08c91e52384955bc444  ./screenshots/02-cube-mid-drag.png
+43ad095b134449e32f2f47b65c99ae79db88ffd0237ec94de29d201e7bcccaba  ./screenshots/03-settings-sheet.png

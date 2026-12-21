@@ -1,0 +1,490 @@
+{
+  "generated_by": "aurax.registry.reconcile",
+  "repository": {
+    "commit_count": 1,
+    "head": "e5c895350a4fd7956a67c3d1569df9882b3c9826",
+    "tracked_file_count": 110,
+    "total_tracked_bytes": 249189,
+    "largest_files": [
+      [
+        "index.html",
+        46394
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/ProjectSettings/ProjectSettings.asset",
+        21720
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/CrushXSceneGenerationTests.cs",
+        18993
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXSceneGenerationSupport.cs",
+        14540
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/Assets/UniversalRenderPipelineGlobalSettings.asset",
+        14074
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensEffects.cs",
+        13751
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXNativeARSceneTools.cs",
+        12406
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/Assets/CrushXStartup.unity",
+        10060
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/ProjectSettings/InputManager.asset",
+        9754
+      ],
+      [
+        "UnityProjects/CrushXLensEngine/ProjectSettings/QualitySettings.asset",
+        9638
+      ]
+    ],
+    "has_lfs": false
+  },
+  "search": {
+    "working_tree_hits": {
+      "aura": [
+        "artifacts/eval/R166/per_label_eval.md",
+        "artifacts/gpu/preflight.json",
+        "artifacts/gpu/runs/R166/preflight.json",
+        "artifacts/gpu/runs/R166/runner_summary.json",
+        "artifacts/router/R166-cpu-r1/agent/metrics.json",
+        "artifacts/router/R166-cpu-r1/domain/metrics.json",
+        "artifacts/router/R166-cpu-r1/intent/metrics.json",
+        "artifacts/router/R166-cpu-r2/agent/metrics.json",
+        "artifacts/router/R166-cpu-r2/domain/metrics.json",
+        "artifacts/router/R166-cpu-r2/intent/metrics.json",
+        "artifacts/router/R166-cpu-r3/agent/metrics.json",
+        "artifacts/router/R166-cpu-r3/domain/metrics.json",
+        "artifacts/router/R166-cpu-r3/intent/metrics.json",
+        "artifacts/router/R166-cpu-r4/agent/metrics.json",
+        "artifacts/router/R166-cpu-r4/domain/metrics.json"
+      ],
+      "r88": [
+        "registry/historical_claims.json",
+        "reports/RECONCILIATION.md"
+      ],
+      "r155": [
+        "registry/historical_claims.json",
+        "reports/RECONCILIATION.md"
+      ],
+      "r163": [
+        "registry/historical_claims.json",
+        "reports/RECONCILIATION.md"
+      ],
+      "r164": [
+        "registry/historical_claims.json",
+        "reports/RECONCILIATION.md"
+      ],
+      "r165": [
+        "registry/historical_claims.json",
+        "reports/RECONCILIATION.md"
+      ],
+      "adapter": [
+        "artifacts/eval/R166/per_label_eval.md",
+        "artifacts/gpu/cpu-validation-1/adapter/README.md",
+        "artifacts/gpu/cpu-validation-1/adapter/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/adapter/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/best-step-12/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-12/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-12/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/best-step-4/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-4/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-4/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/best-step-8/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-8/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-8/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/adapter_config.json"
+      ],
+      "lora": [
+        "artifacts/gpu/cpu-validation-1/adapter/README.md",
+        "artifacts/gpu/cpu-validation-1/adapter/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-12/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-12/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-4/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-4/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-8/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-8/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/manifest.json"
+      ],
+      "qlora": [
+        "artifacts/gpu/preflight.json",
+        "artifacts/gpu/runs/R166/preflight.json",
+        "artifacts/gpu/runs/R166/runner_summary.json",
+        "aurax/gpu/train_qlora.py",
+        "reports/GPU_TRAINING.md",
+        "reports/RECONCILIATION.md",
+        "tests/test_training_pipeline.py",
+        "tools/validate_trainer.py"
+      ],
+      "checkpoint": [
+        "artifacts/gpu/checkpoint_integrity.json",
+        "artifacts/gpu/cpu-validation-1/adapter/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-12/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-4/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-8/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/manifest.json"
+      ],
+      "capability": [
+        "artifacts/eval/R166/per_label_eval.json",
+        "artifacts/eval/R166/per_label_eval.md",
+        "artifacts/gpu/sft_manifest.json",
+        "artifacts/router/R166-cpu-r1/MANIFEST.json",
+        "artifacts/router/R166-cpu-r1/agent/metrics.json",
+        "artifacts/router/R166-cpu-r1/capability/metrics.json",
+        "artifacts/router/R166-cpu-r1/capability/model.joblib",
+        "artifacts/router/R166-cpu-r1/domain/metrics.json",
+        "artifacts/router/R166-cpu-r1/intent/metrics.json",
+        "artifacts/router/R166-cpu-r2/MANIFEST.json",
+        "artifacts/router/R166-cpu-r2/agent/metrics.json",
+        "artifacts/router/R166-cpu-r2/capability/metrics.json",
+        "artifacts/router/R166-cpu-r2/capability/model.joblib",
+        "artifacts/router/R166-cpu-r2/domain/metrics.json",
+        "artifacts/router/R166-cpu-r2/intent/metrics.json"
+      ],
+      "capabilities": [
+        "artifacts/eval/R166/per_label_eval.json",
+        "artifacts/eval/R166/per_label_eval.md",
+        "datasets/v1/MANIFEST.json",
+        "datasets/v1/probes/injection.jsonl",
+        "datasets/v2/MANIFEST.json",
+        "datasets/v2/probes/injection.jsonl",
+        "registry/MANIFEST.json",
+        "registry/capabilities.json",
+        "registry/historical_claims.json",
+        "reports/RECONCILIATION.md",
+        "tests/test_permissions.py",
+        "tests/test_pipeline_safety.py",
+        "tests/test_registry_router.py"
+      ],
+      "agent_router": [
+        "registry/agents.json",
+        "registry/capabilities.json",
+        "registry/engines.json"
+      ],
+      "reviewed_rows": [
+        "registry/historical_claims.json",
+        "tests/test_training_pipeline.py"
+      ],
+      "safetensors": [
+        "artifacts/gpu/cpu-validation-1/adapter/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/best-step-12/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/best-step-4/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/best-step-8/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/adapter_model.safetensors",
+        "artifacts/gpu/cpu-validation-1/manifest.json",
+        "reports/RECONCILIATION.md",
+        "requirements-gpu.txt"
+      ],
+      "peft": [
+        "artifacts/gpu/cpu-validation-1/adapter/README.md",
+        "artifacts/gpu/cpu-validation-1/adapter/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-12/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-12/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-4/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-4/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/best-step-8/README.md",
+        "artifacts/gpu/cpu-validation-1/best-step-8/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-12/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-16/adapter_config.json",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/README.md",
+        "artifacts/gpu/cpu-validation-1/checkpoint-8/adapter_config.json",
+        "artifacts/gpu/preflight.json"
+      ]
+    },
+    "files_ever_in_history": [
+      ".gitignore",
+      "UnityProjects/CrushXLensEngine/Assets/CrushXStartup.unity",
+      "UnityProjects/CrushXLensEngine/Assets/CrushXStartup.unity.meta",
+      "UnityProjects/CrushXLensEngine/Assets/DefaultVolumeProfile.asset",
+      "UnityProjects/CrushXLensEngine/Assets/DefaultVolumeProfile.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Editor.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXLensEngine.Editor.asmdef",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXLensEngine.Editor.asmdef.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXNativeARSceneTools.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXNativeARSceneTools.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXSceneGenerationSupport.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXSceneGenerationSupport.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXSceneTools.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Editor/CrushXSceneTools.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/NativeLensLifecycle.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/NativeLensLifecycle.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/UnityLensReceiver.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/UnityLensReceiver.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Core.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Core/ILensEngine.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Core/ILensEngine.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/CrushXLensEngine.Runtime.asmdef",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/CrushXLensEngine.Runtime.asmdef.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensEffects.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensEffects.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensGeometry.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensGeometry.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensEngineBootstrap.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensEngineBootstrap.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensRuntimeEntry.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensRuntimeEntry.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/NativeLensUI.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/NativeLensUI.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/ARFoundationFaceProvider.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/ARFoundationFaceProvider.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/FaceTrackingManager.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/FaceTrackingManager.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/MockTrackingProvider.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/MockTrackingProvider.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Shaders.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Shaders/CrushXFaceDepth.shader",
+      "UnityProjects/CrushXLensEngine/Assets/Shaders/CrushXFaceDepth.shader.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Tests.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/CrushXLensEngine.EditMode.asmdef",
+      "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/CrushXLensEngine.EditMode.asmdef.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/CrushXSceneGenerationTests.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/CrushXSceneGenerationTests.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/LensCatalogTests.cs",
+      "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/LensCatalogTests.cs.meta",
+      "UnityProjects/CrushXLensEngine/Assets/UniversalRenderPipelineGlobalSettings.asset",
+      "UnityProjects/CrushXLensEngine/Assets/UniversalRenderPipelineGlobalSettings.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Loaders.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Loaders/ARCoreLoader.asset",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Loaders/ARCoreLoader.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Loaders/SimulationLoader.asset",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Loaders/SimulationLoader.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Resources.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Resources/XRSimulationRuntimeSettings.asset",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Resources/XRSimulationRuntimeSettings.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Settings.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Settings/ARCoreSettings.asset",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Settings/ARCoreSettings.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Settings/XRSimulationSettings.asset",
+      "UnityProjects/CrushXLensEngine/Assets/XR/Settings/XRSimulationSettings.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/UserSimulationSettings.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/UserSimulationSettings/Resources.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/UserSimulationSettings/Resources/XRSimulationPreferences.asset",
+      "UnityProjects/CrushXLensEngine/Assets/XR/UserSimulationSettings/Resources/XRSimulationPreferences.asset.meta",
+      "UnityProjects/CrushXLensEngine/Assets/XR/UserSimulationSettings/SimulationEnvironmentAssetsManager.asset",
+      "UnityProjects/CrushXLensEngine/Assets/XR/UserSimulationSettings/SimulationEnvironmentAssetsManager.asset.meta",
+      "UnityProjects/CrushXLensEngine/Packages/manifest.json",
+      "UnityProjects/CrushXLensEngine/Packages/packages-lock.json",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/AudioManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/ClusterInputManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/DynamicsManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/EditorBuildSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/EditorSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/GraphicsSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/InputManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/MemorySettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/MultiplayerManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/NavMeshAreas.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/PackageManagerSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/Physics2DSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/PresetManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/ProjectSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/ProjectVersion.txt",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/QualitySettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/ShaderGraphSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/TagManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/TimeManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/UnityConnectSettings.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/VFXManager.asset",
+      "UnityProjects/CrushXLensEngine/ProjectSettings/VersionControlSettings.asset",
+      "UnityProjects/CrushXLensEngine/scripts/Run-UnityEditModeTests.ps1",
+      "index.html"
+    ],
+    "artifact_dirs_with_content": [
+      "artifacts",
+      "datasets"
+    ]
+  },
+  "claims": [
+    {
+      "round": "R88",
+      "claim": "AURA-X R88 source baseline (agents, capabilities, engines) exists.",
+      "expected_paths": [
+        "aura",
+        "aurax",
+        "training",
+        "agents",
+        "capabilities"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null,
+      "checked_paths": [
+        {
+          "path": "aura",
+          "exists": false
+        },
+        {
+          "path": "aurax",
+          "exists": true
+        },
+        {
+          "path": "training",
+          "exists": false
+        },
+        {
+          "path": "agents",
+          "exists": false
+        },
+        {
+          "path": "capabilities",
+          "exists": false
+        }
+      ],
+      "history_mentions": [],
+      "verdict": "NOT FOUND"
+    },
+    {
+      "round": "R155",
+      "claim": "R155 adapter was rejected by the regression gate (mathematics, resource allocation, output format, unwanted tool selection).",
+      "expected_paths": [
+        "artifacts/R155",
+        "adapters/r155"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null,
+      "checked_paths": [
+        {
+          "path": "artifacts/R155",
+          "exists": false
+        },
+        {
+          "path": "adapters/r155",
+          "exists": false
+        }
+      ],
+      "history_mentions": [],
+      "verdict": "NOT FOUND"
+    },
+    {
+      "round": "R163",
+      "claim": "R163 GPU training completed 889 optimizer steps; best epoch 1; matched qualification remains unverified.",
+      "expected_paths": [
+        "artifacts/R163",
+        "adapters/r163"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null,
+      "checked_paths": [
+        {
+          "path": "artifacts/R163",
+          "exists": false
+        },
+        {
+          "path": "adapters/r163",
+          "exists": false
+        }
+      ],
+      "history_mentions": [],
+      "verdict": "NOT FOUND"
+    },
+    {
+      "round": "R164",
+      "claim": "R164 CPU routing challenger used 986 reviewed rows. Role 37/43, capability 61/94, domain 42/42; seven known incorrect accepted classifications.",
+      "expected_paths": [
+        "artifacts/R164",
+        "datasets/r164"
+      ],
+      "artifact_present": false,
+      "verified_metrics": {
+        "reviewed_rows": 986,
+        "role_routing": [
+          37,
+          43
+        ],
+        "capability_routing": [
+          61,
+          94
+        ],
+        "domain_routing": [
+          42,
+          42
+        ],
+        "incorrect_accepted": 7,
+        "_source": "mission-brief (user-reported); no artifact found in repository"
+      },
+      "checked_paths": [
+        {
+          "path": "artifacts/R164",
+          "exists": false
+        },
+        {
+          "path": "datasets/r164",
+          "exists": false
+        }
+      ],
+      "history_mentions": [],
+      "verdict": "NOT FOUND"
+    },
+    {
+      "round": "R165",
+      "claim": "R165 failure diagnostics report exists.",
+      "expected_paths": [
+        "artifacts/R165",
+        "reports/R165"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null,
+      "checked_paths": [
+        {
+          "path": "artifacts/R165",
+          "exists": false
+        },
+        {
+          "path": "reports/R165",
+          "exists": false
+        }
+      ],
+      "history_mentions": [],
+      "verdict": "NOT FOUND"
+    }
+  ],
+  "summary": {
+    "rounds_claimed": 5,
+    "rounds_found": 0,
+    "rounds_missing": 5
+  },
+  "conclusion": "No AURA-X R88-R165 source tree, adapter, checkpoint, dataset, registry or evaluation report exists in this repository or in its git history (1 commit(s), 110 tracked files, 249189 bytes). The historical metrics quoted in the mission brief are therefore recorded as UNVERIFIED EXTERNAL CLAIMS and are not reproduced, reused as baselines, or treated as evidence of prior training. AURA-X restarts from a new, evidence-backed registry (aurax-registry-v1).",
+  "digest": "87e52c8933bbe3485eb8320d0937d65c0aa8685877aba16ee9221e31a376d936"
+}

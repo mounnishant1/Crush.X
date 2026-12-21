@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-20",
+ "host": "sandbox container (CPU only; no GPU/thermal data available)",
+ "method": "node perf_hooks steady-state loops; single-shot per metric",
+ "metrics": {
+  "clock.tick_120Hz": {
+   "usPerOp": 0.41,
+   "iterations": 10000
+  },
+  "renderPixel_film_preset": {
+   "usPerOp": 0.9,
+   "iterations": 50000
+  },
+  "schema_serialize_parse": {
+   "usPerOp": 19.46,
+   "iterations": 2000,
+   "jsonBytes": 1127
+  },
+  "timeline_split": {
+   "usPerOp": 10.22,
+   "iterations": 2000
+  },
+  "png_encode_256x256": {
+   "ms": 2.0,
+   "bytes": 1858
+  },
+  "png_decode_256x256": {
+   "ms": 4.22
+  },
+  "aura_parse": {
+   "usPerOp": 3.52,
+   "iterations": 2000
+  },
+  "text_layout": {
+   "usPerOp": 5.61,
+   "iterations": 3000
+  }
+ },
+ "targets_vs_measured": {
+  "warm_open_lt_500ms": "not measurable without app runtime harness in sandbox \u2014 not claimed",
+  "gesture_feedback_1_2_frames": "UI logic is pointer-event driven; frame timing requires device \u2014 not claimed",
+  "preview_60fps": "requires device measurement \u2014 not claimed"
+ },
+ "note": "All numbers are local CPU measurements of engine primitives, labeled as such. No device or GPU performance is claimed."
+}

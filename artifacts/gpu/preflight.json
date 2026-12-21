@@ -1,0 +1,143 @@
+{
+  "ok": false,
+  "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+  "python": "3.11.2",
+  "checks": [
+    {
+      "name": "os",
+      "ok": true,
+      "detail": "Linux 6.1.158+",
+      "remedy": "",
+      "severity": "error"
+    },
+    {
+      "name": "ram",
+      "ok": false,
+      "detail": "4.13 GB RAM",
+      "remedy": "32 GB is the target; below 24 GB the 3B/7B runs will thrash.",
+      "severity": "warn"
+    },
+    {
+      "name": "torch",
+      "ok": true,
+      "detail": "torch 2.16.0+cu132 (cuda build 13.2)",
+      "remedy": "",
+      "severity": "error"
+    },
+    {
+      "name": "cuda",
+      "ok": false,
+      "detail": "CUDA is not available to torch",
+      "remedy": "Update the NVIDIA driver, then install the CUDA 12.1 wheel of torch. If you only want CPU validation, run with --device cpu.",
+      "severity": "error"
+    },
+    {
+      "name": "pkg:transformers",
+      "ok": true,
+      "detail": "transformers 5.27.1",
+      "remedy": "",
+      "severity": "error"
+    },
+    {
+      "name": "pkg:peft",
+      "ok": true,
+      "detail": "peft 0.22.0",
+      "remedy": "",
+      "severity": "error"
+    },
+    {
+      "name": "pkg:accelerate",
+      "ok": true,
+      "detail": "accelerate 1.16.0",
+      "remedy": "",
+      "severity": "error"
+    },
+    {
+      "name": "pkg:datasets",
+      "ok": true,
+      "detail": "datasets 5.2.0",
+      "remedy": "",
+      "severity": "error"
+    },
+    {
+      "name": "dataset_integrity",
+      "ok": true,
+      "detail": "hashes match manifest",
+      "remedy": "Rebuild the dataset version; do not edit files in place.",
+      "severity": "error"
+    },
+    {
+      "name": "dataset_approval",
+      "ok": false,
+      "detail": "0/1112 rows approved",
+      "remedy": "Run: python -m aurax.cli data review approve --reviewer <your-name> --all-pending",
+      "severity": "error"
+    },
+    {
+      "name": "disk",
+      "ok": false,
+      "detail": "10.6 GB free at /home/user/Crush.X/artifacts",
+      "remedy": "Free at least 12.0 GB: checkpoints for a 1.5B QLoRA run are ~3 GB each and the runner keeps the last three.",
+      "severity": "error"
+    },
+    {
+      "name": "base_model",
+      "ok": false,
+      "detail": "no --model-dir supplied",
+      "remedy": "Point --model-dir at your local Qwen2.5-1.5B-Instruct snapshot.",
+      "severity": "warn"
+    }
+  ],
+  "failed": [
+    "cuda",
+    "dataset_approval",
+    "disk"
+  ],
+  "warnings": [
+    "ram",
+    "base_model"
+  ],
+  "report": {
+    "python": "3.11.2",
+    "cpu_count": 2,
+    "ram_gb": 4.13,
+    "torch": {
+      "version": "2.16.0+cu132",
+      "cuda_build": "13.2",
+      "cuda_available": false
+    },
+    "dataset": {
+      "version": "v2",
+      "rows": 1112,
+      "approval": {
+        "approved": 0,
+        "total": 1112,
+        "state": "partially_reviewed",
+        "counts": {
+          "approved": 0,
+          "rejected": 0,
+          "quarantined": 0,
+          "pending": 1112
+        },
+        "chain_ok": true
+      },
+      "integrity": {
+        "ok": true,
+        "problems": [],
+        "dataset_version": "v2",
+        "manifest_sha256": "76d9b94c879cb2f1ce0fbff02c410a1e4980a8486ab716b73a70cb1ac1bda068"
+      },
+      "split_digest": "54db15461e8e6977b0666f25d19ad8a92765f8b6995d4df35d57b65981f2456d"
+    },
+    "disk": {
+      "free_gb": 10.57,
+      "required_gb": 12.0
+    },
+    "base_model": {},
+    "gates": {
+      "production_qualified": false,
+      "execution_authorized": false,
+      "auto_promote": false
+    }
+  }
+}

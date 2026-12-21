@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0.0",
+  "rows": [
+    {
+      "id": "engine.auth",
+      "name": "Authentication & Account Engine",
+      "layer": "application",
+      "summary": "Cognito sign-up, confirmation, sign-in, session restore and sign-out.",
+      "evidence": "index.html::function signIn",
+      "status": "frontend_only"
+    },
+    {
+      "id": "engine.feed",
+      "name": "Feed & Discovery Engine",
+      "layer": "application",
+      "summary": "Home feed, client-side discover search and follow/unfollow state.",
+      "evidence": "index.html::function renderHome",
+      "status": "frontend_only"
+    },
+    {
+      "id": "engine.create_upload",
+      "name": "Create & Upload Engine",
+      "layer": "application",
+      "summary": "Media selection, presigned upload URL, S3 PUT and caption publishing.",
+      "evidence": "index.html::async function uploadToS3",
+      "status": "frontend_only"
+    },
+    {
+      "id": "engine.reels",
+      "name": "Reels Engine",
+      "layer": "application",
+      "summary": "Reel playback surface and reel creation from an uploaded asset.",
+      "evidence": "index.html::function renderReels",
+      "status": "frontend_only"
+    },
+    {
+      "id": "engine.messages",
+      "name": "Messaging Engine",
+      "layer": "application",
+      "summary": "Conversation list rendering and outbound message composition.",
+      "evidence": "index.html::function renderMessages",
+      "status": "frontend_only"
+    },
+    {
+      "id": "engine.profile",
+      "name": "Profile Engine",
+      "layer": "application",
+      "summary": "Profile summary, avatar and follower counts.",
+      "evidence": "index.html::function renderProfile",
+      "status": "frontend_only"
+    },
+    {
+      "id": "engine.theme",
+      "name": "UI Preference Engine",
+      "layer": "application",
+      "summary": "Light/dark theme toggle persisted with local state.",
+      "evidence": "index.html::document.body.classList.toggle",
+      "status": "frontend_only"
+    },
+    {
+      "id": "engine.lens_camera",
+      "name": "Lens Camera Engine",
+      "layer": "native",
+      "summary": "AR lens session lifecycle: open, close and switch lens.",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensEngineBootstrap.cs::class LensEngineBootstrap",
+      "status": "native_only"
+    },
+    {
+      "id": "engine.lens_tracking",
+      "name": "Face Tracking Engine",
+      "layer": "native",
+      "summary": "AR Foundation face tracking with a mock provider for editor tests.",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Tracking/FaceTrackingManager.cs::class FaceTrackingManager",
+      "status": "native_only"
+    },
+    {
+      "id": "engine.lens_capture",
+      "name": "Lens Capture Engine",
+      "layer": "native",
+      "summary": "Saving and discarding captured lens photos.",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Capture/CaptureManager.cs::SavePhoto",
+      "status": "native_only"
+    },
+    {
+      "id": "engine.lens_personalization",
+      "name": "Lens Personalization Engine",
+      "layer": "native",
+      "summary": "Favourites, usage counts and ranked lens suggestions.",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensPersonalization.cs::Ranked",
+      "status": "native_only"
+    },
+    {
+      "id": "engine.intent",
+      "name": "Intent Analysis Engine",
+      "layer": "aurax",
+      "summary": "Language detection, intent classification, multi-intent and injection detection.",
+      "evidence": "aurax/pipeline/intent.py::class IntentAnalyzer",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.memory",
+      "name": "Memory & Context Engine",
+      "layer": "aurax",
+      "summary": "Consented long-term memory, correction, deletion and context windows.",
+      "evidence": "aurax/pipeline/memory.py::class MemoryStore",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.agent_router",
+      "name": "Agent Router Engine",
+      "layer": "aurax",
+      "summary": "Agent classification, multi-label agent candidates and routing explanations.",
+      "evidence": "aurax/router/predictor.py::class RouterPredictor",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.capability_router",
+      "name": "Capability & Domain Router Engine",
+      "layer": "aurax",
+      "summary": "Capability and domain classification with calibrated confidence.",
+      "evidence": "aurax/router/predictor.py::class RouterPredictor",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.planner",
+      "name": "Planner Engine",
+      "layer": "aurax",
+      "summary": "Task decomposition, cost estimation, parallelisation and plan revision.",
+      "evidence": "aurax/pipeline/planner.py::class Planner",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.specialist",
+      "name": "Specialist Reasoning Engine",
+      "layer": "aurax",
+      "summary": "Deterministic reasoning tools plus specialist-model inference adapters (math, logic, constraints, scheduling, code, research, language, creative, recs).",
+      "evidence": "aurax/pipeline/reasoning.py::class ReasoningEngine",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.permission",
+      "name": "Permission Engine",
+      "layer": "aurax",
+      "summary": "Deterministic, external authorisation: risk class, consent, audit trail.",
+      "evidence": "aurax/pipeline/permission.py::class PermissionLayer",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.verification",
+      "name": "Verification Engine",
+      "layer": "aurax",
+      "summary": "Answer, format, tool-choice and authorisation-scope verification.",
+      "evidence": "aurax/pipeline/verification.py::class Verifier",
+      "status": "implemented"
+    },
+    {
+      "id": "engine.execution",
+      "name": "Execution Engine",
+      "layer": "aurax",
+      "summary": "Authorised execution of read/write capability bindings with abstention.",
+      "evidence": "aurax/pipeline/execution.py::class Executor",
+      "status": "implemented"
+    }
+  ]
+}

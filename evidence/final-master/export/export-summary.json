@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-20T15:47:15.483Z",
+  "claim": "REAL encode (libx264) + REAL ffprobe inspection + REAL full decode — no simulated receipt",
+  "plan": {
+    "destination": "chat",
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "codec": "h264",
+    "durationFrames": 30,
+    "hasAudio": true,
+    "container": "mp4"
+  },
+  "verification": {
+    "verified": true,
+    "decoded": true,
+    "durationMs": 1000,
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "codec": "h264",
+    "audioCodec": "aac",
+    "pixFmt": "yuv420p",
+    "avSyncDeltaMs": 0,
+    "framesSampled": 1,
+    "errors": []
+  },
+  "bytes": 384163,
+  "sha256": "048ac6e329fdac714947fd511f5481c26284b513bcca06236257cebd220747c3",
+  "ffmpeg": "ffmpeg version N-47683-g0e8eb07980-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2000-2018 the FFmpeg developers",
+  "ffprobe": "ffprobe version N-66595-gc2b38619c0-static https://johnvansickle.com/ffmpeg/  Copyright (c) 2007-2023 the FFmpeg developers",
+  "artifacts": {
+    "mp4": "evidence/final-master/export/sample.mp4",
+    "ffprobe": "evidence/final-master/export/ffprobe.json"
+  }
+}

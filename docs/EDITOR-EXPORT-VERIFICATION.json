@@ -1,0 +1,46 @@
+{
+ "date": "2026-12-20",
+ "imagePng": {
+  "status": "verified",
+  "pipeline": "renderFrame(RGBA, color engine) -> zlib PNG encode -> decodePNG (signature/CRC/IHDR/IDAT/filter checks) -> pixel assertions",
+  "artifact": "docs/samples/editor-x-sample-export.png",
+  "bytes": 29136,
+  "sha256": "0fbd9644ade9622d0aa6f166028080ea0d8e51bc99056070468389f7ad860a94",
+  "dimensions": "96x96",
+  "tests": [
+   "tests/editor-png.test.cjs (6 tests incl. corrupt-input rejection)"
+  ]
+ },
+ "videoMp4": {
+  "status": "implemented_and_verified",
+  "date": "2026-12-20",
+  "path": "editor/export-ffmpeg.cjs — capability-gated libx264/AAC encoder + ffprobe/ffmpeg verifier (Node; spawned binaries)",
+  "contract": "createExportJob requires renderer+encoder+verifier; verifier returns verified=true only after ffprobe inspected geometry/codec/duration/A-V sync/color and ffmpeg fully decoded the file. Absent binaries => available:false, export stays disabled (no claims).",
+  "tests": [
+   "tests/editor-export-ffmpeg.test.cjs (7 tests: capability honesty, real encode->verify, corruption decode gate, geometry mismatch rejection, frame-buffer contract, frame-count contract, probe sanity)",
+   "tests/editor-export-exec.test.cjs (job state machine, no-verifier-no-job guard)",
+   "tests/editor-export-plan.test.cjs (destination presets Story/Reel/Snap/Feed/Chat/Profile/Highlight/Gallery/Archival)"
+  ],
+  "evidence": {
+   "artifact": "evidence/final-master/export/sample.mp4",
+   "sha256": "048ac6e329fdac714947fd511f5481c26284b513bcca06236257cebd220747c3",
+   "bytes": 384163,
+   "ffprobe": "evidence/final-master/export/ffprobe.json",
+   "summary": "evidence/final-master/export/export-summary.json",
+   "facts": "720x1280 @30fps, h264 + aac, yuv420p, duration 1000ms, A/V sync delta 0ms, full decode clean"
+  },
+  "webcodecs": {
+   "status": "capability_detection_preserved",
+   "detail": "editor/export-exec.cjs detectCapabilities() still probes VideoEncoder/VideoFrame and reports webcodecs detection with h264 when present. A distinct 'vp8' string was NOT located anywhere in this tree (recorded honestly); the WebCodecs path itself is unchanged and remains the browser-side encoder.",
+   "sandbox_limit": "The sandbox chromium (serverless headless build) exposes no WebCodecs API, so the browser encoder path could not be re-executed here; it remains covered by export-exec unit tests and CI."
+  },
+  "historicalDeterministicExport": {
+   "kb31": "not located in repo/branches — recorded unverified; deterministic plan + PNG + real MP4 pipelines established as the honest foundation"
+  },
+  "simulatedReceipts": "none issued"
+ },
+ "historicalDeterministicExport": {
+  "kb31": "not located in repo/branches — recorded unverified; deterministic plan + PNG pipeline established as the honest foundation"
+ },
+ "simulatedReceipts": "none issued"
+}

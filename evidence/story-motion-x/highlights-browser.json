@@ -1,0 +1,100 @@
+{
+  "assertions": [
+    {
+      "message": "Shared engine loads on the Highlights page",
+      "detail": {
+        "loaded": true,
+        "version": "1.0.0"
+      }
+    },
+    {
+      "message": "Highlight created for player verification",
+      "detail": {
+        "items": 0,
+        "labels": []
+      }
+    },
+    {
+      "message": "Highlight player opens via shared-element transition",
+      "detail": {
+        "segs": 2,
+        "media": "Golden hour"
+      }
+    },
+    {
+      "message": "Highlight swipes use the shared cube engine",
+      "detail": {
+        "mid": {
+          "stages": 1,
+          "toTransform": "matrix3d(0.721202, 0, -0.692724, 0, 0, 1, 0, 0, 0.692724, 0, 0.721202, 0, 0, 0, 0, 1)"
+        },
+        "rel": {
+          "rel": {
+            "r": {
+              "committed": true,
+              "direction": 1
+            },
+            "dbg": null,
+            "ev": {
+              "x": 123.0999984741211
+            }
+          },
+          "up": {
+            "x": 123.0999984741211,
+            "y": 424.5
+          },
+          "ev": {
+            "up": 1,
+            "cancel": 0,
+            "mouseup": 1,
+            "drag": 1,
+            "lastUpTarget": "hx-stage"
+          }
+        },
+        "relInfo": {
+          "wrapped": true,
+          "ctrl": true
+        },
+        "after": {
+          "mediaAlt": "Mountain escape"
+        }
+      }
+    },
+    {
+      "message": "Highlight Previous/Next buttons stay instant",
+      "detail": {
+        "overlay": 0
+      }
+    },
+    {
+      "message": "Long-press pauses playback and release resumes it",
+      "detail": {
+        "w1": 0,
+        "w2": 5.034,
+        "w2b": 5.034,
+        "w3": 11.034
+      }
+    },
+    {
+      "message": "Escape close leaves zero motion artifacts",
+      "detail": {
+        "stages": 0,
+        "clones": 0
+      }
+    },
+    {
+      "message": "Highlight management long-press menu preserved",
+      "detail": {
+        "edit": true,
+        "body": "CX | CrushX | + Create | Highlights | Archive | + | New | Motion X | ··· | Manage highlight | Edit highlight | Archive highlight | Send to… | Copy link | Show QR code | Share to… | Delete highlight | Close"
+      }
+    },
+    {
+      "message": "Zero uncaught page errors on the Highlights flow",
+      "detail": null
+    }
+  ],
+  "pageErrors": [],
+  "capturedAt": "2026-12-21T13:30:41.957Z",
+  "environment": "headless Chromium (software rendering), sandbox host — not a physical device"
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "aurax-model-registry-v1",
+  "versions": {
+    "R166-cpu-r5-router": {
+      "model_id": "R166-cpu-r5-router",
+      "kind": "cpu_router",
+      "artifact_path": "artifacts/router/R166-cpu-r5/capability/model.joblib",
+      "artifact_sha256": "5faded3fc0361de33d75ae83ddffa327cd53b609699ca42a1f032fb72ba18b7c",
+      "dataset_version": "v2",
+      "run_id": "R166-cpu-r5",
+      "metrics": {
+        "agent": {
+          "accuracy": 0.9156,
+          "macro_f1": 0.8875
+        },
+        "capability": {
+          "accuracy": 0.8961,
+          "macro_f1": 0.8
+        },
+        "domain": {
+          "accuracy": 0.9351,
+          "macro_f1": 0.8784
+        },
+        "intent": {
+          "accuracy": 0.9286,
+          "macro_f1": 0.8899
+        }
+      },
+      "promotable": false,
+      "registered_at": 1797682298.0551019,
+      "notes": "Provisional CPU router (R166). Non-promotable: dataset rows are not human-reviewed.",
+      "gates": {
+        "production_qualified": false,
+        "execution_authorized": false,
+        "auto_promote": false
+      }
+    }
+  },
+  "active": {},
+  "history": [
+    {
+      "action": "register",
+      "model_id": "R166-cpu-r5-router",
+      "at": 1797682298.0551019,
+      "promotable": false
+    }
+  ],
+  "gates": {
+    "production_qualified": false,
+    "execution_authorized": false,
+    "auto_promote": false
+  }
+}

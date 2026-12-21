@@ -1,0 +1,23 @@
+system,capability,status,source,app_integrated,automated_tests,production_qualified,evidence
+editor-core,canonical project schema v1 + validation + migration,implemented,yes,yes,blocked,no,schema.cjs + tests/editor-schema.test.cjs
+composition-clock,deterministic 30/60/90/120Hz frame clock + export sampling,implemented,yes,yes,blocked,no,clock.cjs + editor-clock.test
+command-system,"typed commands, atomic transactions, bounded undo/redo",implemented,yes,yes,blocked,no,commands.cjs + editor-commands.test
+multitrack-timeline,"tracks, trim/split/ripple/roll/slip/slide, snap, markers, virtualization, group move",implemented,yes,yes,blocked,no,timeline.cjs + editor-timeline.test
+timeline-advanced,"speed ramps, reverse, freeze, loop, beat-sync markers, keyframes",implemented,yes,yes,blocked,no,commands.cjs + editor-creative.test
+text-engine,fonts/styles/curves/animation schedules/karaoke,implemented,yes,partial,blocked,no,text.cjs + editor-text.test (UI sheet basic; rich panel continues)
+sticker-engine,"registry, favorites/recents, keyframes, motion track, interactive sidecar",implemented,yes,yes,blocked,no,stickers.cjs + editor-stickers.test
+effects-transitions,"14 transitions, 12 blend modes, procedural effects, effect registry",implemented,yes,yes,blocked,no,effects.cjs + editor-effects.test
+color-image-engine,"exposure..curves/HSL/vignette/grain, preview==export",implemented,yes,yes,blocked,no,adjustments.cjs + editor-adjustments.test
+audio-engine,fades/automation/ducking/meters/beat-detect/EQ/attribution,implemented,yes,yes,blocked,no,audio.cjs + editor-audio.test (PCM playback path in-app continues)
+captions,"SRT/VTT, provider qualification gate, karaoke, translation contract",implemented,yes,yes,blocked,no,captions.cjs + editor-captions.test (no qualified ASR provider connected)
+aura-x-nl-editor,"NL->validated commands, capability gates, auth, undo, cancel",implemented,yes,yes,blocked,no,aura.cjs + editor-aura.test
+export-plans,"destination presets, capability-gated codec/fps, size estimates",implemented,yes,yes,blocked,no,export-plan.cjs + editor-export-plan.test
+export-executor,"job state machine, progress/cancel/retry/recovery, verifier-required",implemented,yes,yes,blocked,no,export-exec.cjs + editor-export-exec.test
+export-png-image,real PNG encode (zlib) + decode verification + sample artifact,implemented,yes,yes,yes,partial,"png.cjs, docs/samples/editor-x-sample-export.png"
+export-video,H.264/AAC etc. encode,not_implemented,no,no,blocked,no,requires WebCodecs/native encoder runtime — blocked externally
+draft-vault,"atomic journal, quarantine, versions, quota, account isolation",implemented,yes,yes,blocked,no,drafts.cjs + editor-drafts.test
+sync-cross-device,versioned docs/idempotent ops only,not_implemented,partial,no,blocked,no,no authorized sync backend; schema/drafts ready
+editor-ui-shell,"fullscreen editor, timeline gestures, quick/advanced, a11y",implemented,yes,yes,partial,no,ui.cjs/ui.css + editor-ui.test + media-detail Edit entry
+publishing-bridge,destination-aware plan settings; upload flow not wired,partial,partial,partial,blocked,no,no authorized publish endpoint used
+gpu-render,WebGPU/WebGL paths,not_implemented,no,no,blocked,no,runtime detection exists; render graph work pending (blocker doc)
+lens-avatar-unity,pre-existing Unity/Lens systems,preserved,yes,yes,ci-only,no,not modified by Editor X; existing 26 source tests unchanged

@@ -1,0 +1,9 @@
+# Deliverable hashes for the final master package (generated 2026-12-20).
+# CrushX-ALL-SYSTEMS-FINAL-MASTER.zip == 'git archive --format=zip <final commit>'
+# of this branch (PR #102 draft). Re-running git archive reproduces identical
+# CONTENT; zip container bytes may differ by tool version. The source of truth
+# for file-level hashes is SHA256SUMS.txt (committed, self-excluding).
+cfae140cf46fac08528b796bb17d80c48f367825d963b6ab20bcfc816e875bc4  ./CrushX-ALL-SYSTEMS-FINAL-MASTER.zip
+8e8c232023f10455595b72d3340d61748e0eefef2ce8e6a6755b0fbf0e46ea43  ./CrushX-AURA-R169-WINDOWS-GPU.zip
+e5fa1a751b216ef87749aa0a183f2f90db20d50c8112886098f92870ea5ef139  ./CrushX-WINDOWS-MASTER-VERIFY.ps1
+8541019a3f60df6941fad723d404adde46c5cf045dc95151311b070bffdc345c  ./CrushX-AURA-R169-WINDOWS-GPU.ps1

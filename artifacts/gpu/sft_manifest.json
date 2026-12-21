@@ -1,0 +1,171 @@
+{
+  "schema": "aurax-sft-manifest-v2",
+  "latest_mode": "approved",
+  "modes": {
+    "provisional": {
+      "generated_at": "2026-12-21T13:23:45Z",
+      "dataset_version": "v2",
+      "total_examples": 3372,
+      "trainable_stages": [
+        "A",
+        "B",
+        "E",
+        "G",
+        "K"
+      ],
+      "skipped_stages": [
+        "C",
+        "D",
+        "F",
+        "H",
+        "I",
+        "J",
+        "L"
+      ],
+      "stages": {
+        "A": {
+          "examples": 958,
+          "path": "datasets/v2/sft/stage_A_provisional.jsonl",
+          "sha256": "c501fa357f96227d5d1e0f51048c4ed3ce0edd60177c9cea44e5c00b82605bb7"
+        },
+        "B": {
+          "examples": 958,
+          "path": "datasets/v2/sft/stage_B_provisional.jsonl",
+          "sha256": "8f2040fa6a0b3f239d7ddc858943756250ffb0f4737f5129614e8f8744e4c602"
+        },
+        "C": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "D": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "E": {
+          "examples": 39,
+          "path": "datasets/v2/sft/stage_E_provisional.jsonl",
+          "sha256": "460a9c582b3d60ed97beb0e7b334d9bcd0d832608c583645cb7c6ef44f9eaf17"
+        },
+        "F": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "G": {
+          "examples": 958,
+          "path": "datasets/v2/sft/stage_G_provisional.jsonl",
+          "sha256": "09750dba4225b66519e9d873e2ee1dc32df3a7f4bc364ced87e95e55432f28fd"
+        },
+        "H": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "I": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "J": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "K": {
+          "examples": 459,
+          "path": "datasets/v2/sft/stage_K_provisional.jsonl",
+          "sha256": "5db336b12638c267fb10cd7930f6b843feea9fb8c1566d6979915635059a84ad"
+        },
+        "L": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        }
+      }
+    },
+    "approved": {
+      "generated_at": "2026-12-21T13:23:45Z",
+      "dataset_version": "v2",
+      "total_examples": 0,
+      "trainable_stages": [],
+      "skipped_stages": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K",
+        "L"
+      ],
+      "stages": {
+        "A": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "B": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "C": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "D": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "E": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "F": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "G": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "H": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "I": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "J": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "K": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "L": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        }
+      }
+    }
+  }
+}

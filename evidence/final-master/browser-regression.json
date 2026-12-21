@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-12-21T13:31:11.949Z",
+  "tree": "combined production master (arena/2ae4757b-crush-x)",
+  "note": "Fresh runs against this checkout; previous branch-specific results are not reused.",
+  "node": "v22.22.3",
+  "playwrightModule": "/home/user/crushx-tools/node_modules/playwright",
+  "chromiumExecutable": "/tmp/chromium",
+  "baseUrl": "http://127.0.0.1:8000/",
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "suites": [
+    {
+      "suite": "tests/frontend.cjs",
+      "exitCode": 0,
+      "ms": 18559
+    },
+    {
+      "suite": "tests/monochrome-player-icons-browser.cjs",
+      "exitCode": 0,
+      "ms": 712
+    },
+    {
+      "suite": "tests/navigation-touch-step254-browser.cjs",
+      "exitCode": 0,
+      "ms": 1206
+    },
+    {
+      "suite": "tests/story-studio-navigation-step255-browser.cjs",
+      "exitCode": 0,
+      "ms": 1752
+    },
+    {
+      "suite": "tests/search-reference-step261-browser.cjs",
+      "exitCode": 0,
+      "ms": 1482
+    },
+    {
+      "suite": "tests/aura-ui-browser.cjs",
+      "exitCode": 0,
+      "ms": 1897
+    },
+    {
+      "suite": "tests/content-ui-browser.cjs",
+      "exitCode": 0,
+      "ms": 1664
+    },
+    {
+      "suite": "tests/content-connected-ui-browser.cjs",
+      "exitCode": 0,
+      "ms": 1231
+    },
+    {
+      "suite": "tests/aura-remote-browser.cjs",
+      "exitCode": 0,
+      "ms": 2410
+    },
+    {
+      "suite": "tests/os-feature-browser.cjs",
+      "exitCode": 0,
+      "ms": 1539
+    },
+    {
+      "suite": "tests/story-motion-x-browser.cjs",
+      "exitCode": 0,
+      "ms": 8992
+    },
+    {
+      "suite": "tests/story-motion-x-highlights-browser.cjs",
+      "exitCode": 0,
+      "ms": 13197
+    },
+    {
+      "suite": "tests/whole-app-mock-smoke-browser.cjs",
+      "exitCode": 0,
+      "ms": 10565
+    },
+    {
+      "suite": "tests/horizontal-nav-browser.cjs",
+      "exitCode": 0,
+      "ms": 1930
+    },
+    {
+      "suite": "tests/reel-options-auto-hide-browser.cjs",
+      "exitCode": 0,
+      "ms": 10010
+    },
+    {
+      "suite": "tests/auth-android-inputs-browser.cjs",
+      "exitCode": 0,
+      "ms": 1324
+    },
+    {
+      "suite": "tests/dp-photo-viewer-browser.cjs",
+      "exitCode": 0,
+      "ms": 1663
+    },
+    {
+      "suite": "highlights-r2/tests/browser.test.mjs",
+      "exitCode": 0,
+      "ms": 3947
+    }
+  ]
+}

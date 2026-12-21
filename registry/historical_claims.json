@@ -1,0 +1,75 @@
+{
+  "generated_by": "aurax.registry.build",
+  "note": "Claims taken verbatim from the mission brief. 'artifact_present' is set by aurax.registry.reconcile after searching this repository; values here are defaults and MUST be refreshed by running the reconciler.",
+  "claims": [
+    {
+      "round": "R88",
+      "claim": "AURA-X R88 source baseline (agents, capabilities, engines) exists.",
+      "expected_paths": [
+        "aura",
+        "aurax",
+        "training",
+        "agents",
+        "capabilities"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null
+    },
+    {
+      "round": "R155",
+      "claim": "R155 adapter was rejected by the regression gate (mathematics, resource allocation, output format, unwanted tool selection).",
+      "expected_paths": [
+        "artifacts/R155",
+        "adapters/r155"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null
+    },
+    {
+      "round": "R163",
+      "claim": "R163 GPU training completed 889 optimizer steps; best epoch 1; matched qualification remains unverified.",
+      "expected_paths": [
+        "artifacts/R163",
+        "adapters/r163"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null
+    },
+    {
+      "round": "R164",
+      "claim": "R164 CPU routing challenger used 986 reviewed rows. Role 37/43, capability 61/94, domain 42/42; seven known incorrect accepted classifications.",
+      "expected_paths": [
+        "artifacts/R164",
+        "datasets/r164"
+      ],
+      "artifact_present": false,
+      "verified_metrics": {
+        "reviewed_rows": 986,
+        "role_routing": [
+          37,
+          43
+        ],
+        "capability_routing": [
+          61,
+          94
+        ],
+        "domain_routing": [
+          42,
+          42
+        ],
+        "incorrect_accepted": 7,
+        "_source": "mission-brief (user-reported); no artifact found in repository"
+      }
+    },
+    {
+      "round": "R165",
+      "claim": "R165 failure diagnostics report exists.",
+      "expected_paths": [
+        "artifacts/R165",
+        "reports/R165"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null
+    }
+  ]
+}
