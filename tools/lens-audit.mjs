@@ -336,6 +336,18 @@ The web manifest (\`web/lenses/manifest.json\`) is generated from this audit:
 a lens that is \`broken\` is written as \`status: "draft"\` there, and
 \`LensCatalog.active()\` refuses it. Weak lenses stay discoverable but carry their
 findings, so the product can label them rather than pretending they are finished.
+
+## How these numbers are kept honest
+
+- Regenerate with \`npm run audit:lens\` after touching any Unity lens source.
+- \`tests/lens-audit.test.mjs\` re-runs the audit and compares it with the
+  committed \`artifacts/lens/inventory.json\`; a source edit without a
+  regeneration fails the suite.
+- \`tests/web/lens.test.mjs\` proves the web manifest exposes exactly the lenses
+  this audit qualified, and that the expression flags match the effect code.
+- \`npm run check:csharp\` refuses structurally malformed C# (this environment has
+  no C# compiler). Passing it does **not** mean the code compiles; the Unity
+  editor run on Windows is still the only authority.
 `;
 writeFileSync(join(root, 'reports/LENS_INVENTORY.md'), md);
 

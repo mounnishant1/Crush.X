@@ -8,20 +8,22 @@ namespace CrushX.LensEngine
     {
         // ScreenCapture is the Unity-rendered frame, including effects. Camera permissions
         // and access to the external gallery need separate Android host integration.
+        //
+        // The actual capture lives on LensEngineBootstrap because suppressing the debug
+        // overlay for the captured frames needs a coroutine, and a static helper cannot
+        // own one. This class only decides where files go.
         public static string SavePhoto(LensEngineBootstrap engine)
         {
-            if (engine == null || !engine.TrackingActive)
-            {
-                if (engine != null) engine.Say("No tracked face; photo not captured");
-                return null;
-            }
+            if (engine == null) return null;
+            return engine.CapturePhoto();
+        }
+
+        public static string NextPhotoPath()
+        {
             var folder = Path.Combine(Application.persistentDataPath, "CrushXLensCaptures");
             Directory.CreateDirectory(folder);
             string name = "lens_" + DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff") + ".png";
-            string path = Path.Combine(folder, name);
-            ScreenCapture.CaptureScreenshot(path);
-            engine.Say("PNG capture requested: " + name);
-            return path; // Asynchronous save: file may not exist until the next rendered frame.
+            return Path.Combine(folder, name);
         }
     }
 }

@@ -7,6 +7,9 @@ namespace CrushX.LensEngine
         public MonoBehaviour ProviderComponent;
         [Range(.01f, .5f)] public float PositionHalfLife = .06f;
         [Range(.01f, .5f)] public float RotationHalfLife = .045f;
+        // Expressions drive geometry scale directly, so they need their own filter:
+        // pose smoothing leaves MouthOpen/Blink untouched, and raw values jitter.
+        [Range(.01f, .5f)] public float ExpressionHalfLife = .05f;
         [Range(.05f, 1)] public float TrackingTimeout = .35f;
         [Range(0, 1)] public float MinimumConfidence = .4f;
 
@@ -46,8 +49,11 @@ namespace CrushX.LensEngine
                     float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .1f);
                     float p = 1 - Mathf.Pow(.5f, dt / PositionHalfLife);
                     float r = 1 - Mathf.Pow(.5f, dt / RotationHalfLife);
+                    float e = 1 - Mathf.Pow(.5f, dt / ExpressionHalfLife);
                     incoming.Position = Vector3.Lerp(Current.Position, incoming.Position, p);
                     incoming.Rotation = Quaternion.Slerp(Current.Rotation, incoming.Rotation, r);
+                    incoming.MouthOpen = Mathf.Lerp(Current.MouthOpen, incoming.MouthOpen, e);
+                    incoming.Blink = Mathf.Lerp(Current.Blink, incoming.Blink, e);
                     Current = incoming;
                 }
                 lastGoodAt = Time.unscaledTime;

@@ -1,0 +1,144 @@
+# Lens X R1 — cycle status
+
+Scope of this document: the Lens X work landed on branch
+`arena/7270e3f7-crush-x`. It records what changed, what is *proven* and what is
+only written, because this environment has **no Unity editor, no C# compiler, no
+GPU and no phone**. Nothing below claims a device result.
+
+## 1. What was in the repository before this cycle
+
+| Area | State found |
+|---|---|
+| Unity lenses | 10 procedural lenses, `LensCatalog.cs` with a hardcoded manifest list + `ResolveType` switch, `LensEffects.cs` / `LensGeometry.cs` |
+| Unity tracking | `ARFoundationFaceProvider` (pose only, `MouthOpen`/`Blink` hardcoded 0), `MockTrackingProvider` (editor), `FaceTrackingManager` (pose smoothing only) |
+| Unity capture | `CaptureManager.SavePhoto` → `ScreenCapture.CaptureScreenshot` |
+| Unity EditMode tests | 4 tests: catalog size/uniqueness, geometry exists, favourites ranking, unknown id rejected |
+| Web runtime | 16 modules; no lens module at all — discovery had no data source |
+| Web manifest | none |
+
+## 2. What this cycle changed
+
+### 2.1 Audit tool — `tools/lens-audit.mjs` (new)
+
+Reads the Unity sources as text and reports, per lens: missing `ResolveType`
+case, `ResolveType` → class that does not exist, catalog-id/`LensId` mismatch,
+no `Build()`, no geometry, declared-expressions-but-ignores-face,
+reads-face-but-not-declared, no `Animate()`, duplicate output, build scene
+missing from the tree. Writes three artifacts and exits non-zero when any lens is
+`broken`.
+
+The tool is a function (`auditUnitySources`) so its rules are testable, and those
+tests feed it synthetic catalogs that contain each mistake in turn.
+
+### 2.2 Real defect found and fixed
+
+`cat-ears` declared `UsesExpressions = true` while its `Animate()` never read the
+face — the flag and the animation live in different files, so nothing caught it.
+Fixed by driving the ear perk from face input, and guarded by a new EditMode test
+that compares the rendered pose with and without expression input at the *same*
+elapsed time, in both directions (declared → must react; not declared → must not).
+
+After the fix: **10 qualified, 0 weak, 0 broken** (see
+`reports/LENS_INVENTORY.md`, machine-readable in `artifacts/lens/inventory.json`).
+
+### 2.3 Expression tracking on device — the largest functional hole
+
+`ARFoundationFaceProvider` hardcoded expressions to 0, so on device every
+expression-driven lens (puppy tongue, robo-helmet optics, dragon flame, cat-ears
+perk) was **motionless**. AR Foundation's public API does not expose ARKit
+blendshapes, so:
+
+- new `FaceMeshExpressionEstimator`: mouth opening from the inner-lip landmarks,
+  normalised by inter-ocular distance (so walking closer does not open the
+  mouth), dead-zoned, clamped, refuses degenerate or short meshes;
+- **blink is deliberately not estimated** — eyelid landmarks would be a guess and
+  a guessed blink is a fake effect. Lenses keep their time-based fallback;
+- `FaceTrackingManager` now smooths mouth/blink with its own half-life (pose
+  smoothing previously left them raw);
+- the estimator is **off by default** (`MeshExpressions = false`) because it has
+  not been verified on hardware. Turning it on needs a device run, not a review.
+
+### 2.4 Capture bug: saved photos contained the debug overlay
+
+`ScreenCapture` reads the rendered game view, and `OnGUI` is part of it, so every
+saved photo included the "CrushX Lens Engine v0.2" box and buttons. Capture now
+runs as a coroutine that suppresses the overlay across the captured frames
+(`Capturing` flag), and `CaptureManager` only decides the output path.
+
+### 2.5 Web lens runtime — `web/runtime/lens.js` (new, 17th bundle module)
+
+- `LensCatalog`: validate → status → capability → asset availability → duplicate
+  resolution (score, then id, decided once per output signature so input order
+  cannot change the winner);
+- `LensLoader`: coalesced concurrent loads, real cancellation (`cancel()` aborts
+  the controllers it owns, and an aborted request never caches a partial bundle),
+  byte-budget LRU with `onEvict`, optional shader precompile, `stats()`;
+- `LensSession`: intensity clamping, expression gating
+  (`usesExpressions:false` ignores the face completely), quality from the single
+  policy in `env.chooseQuality` (measured signals only), preview/export parity
+  through `editing.comparePlans`, idempotent `dispose`;
+- `catalogFromManifest()`: discovery is built from the audited manifest, so a
+  lens the audit marks broken cannot be surfaced by a stale JS list;
+- exposed to the shell as `CrushX.lens` (create / current / diagnostics / dispose).
+
+### 2.6 Guards added
+
+| Guard | What it prevents |
+|---|---|
+| `tests/lens-audit.test.mjs` (10) | audit rules rotting; a source edit without regenerating the inventory |
+| `tests/web/lens.test.mjs` (32) | catalog/loader/session regressions; web manifest drifting from the Unity catalog and from the effect code |
+| `tests/csharp-sanity.test.mjs` (9) + `npm run check:csharp` | structurally malformed C# (unbalanced braces, unterminated strings, unpaired `#if`) reaching the Windows build |
+| `npm run audit:lens` | the report being written by hand |
+
+## 3. Evidence
+
+- `npm test`: **227/227** (was 176 before this cycle; +32 lens runtime, +10 audit
+  tool, +9 C# sanity).
+- Production suite against `/tmp/prod4`: **236/237 passed, 1 skipped** — unchanged.
+- Browser suites against `/tmp/prod4`: **14/14** — unchanged.
+- `npm run check`: 16 runtime modules, no failures. Bundle: 17 modules,
+  284,606 bytes.
+- `npm run check:csharp`: 21 C# files, 0 structural problems.
+- `npm run audit:lens`: 10 lenses, 10 qualified.
+
+Measured in Node (`artifacts/lens/perf.json`, `npm run bench:lens`) — discovery
+and loading only, **not** device frame timing:
+
+| Measurement | Result |
+|---|---|
+| Construct catalog, 10 real lenses | 0.036 ms |
+| Construct catalog, 500 lenses | 1.75 ms (one-off) |
+| `active()` read, 500 lenses | 0.0005 ms |
+| 10 lenses: 10 loads + 10 replays | 0.74 ms, 10 fetches, 10 hits |
+| 500 enter/switch/face/dispose cycles | 1.74 ms total, 0.0035 ms per switch |
+
+## 4. Explicitly not done / not claimed
+
+- **No Unity compile, no EditMode run, no APK, no device verification.** The C#
+  changes are source-level; `check:csharp` proves structure, not compilation.
+- No GPU segmentation, hair matting, depth-aware occlusion, beautification
+  pipeline, physics accessories, Lens Creator Studio, Lens Graph Studio, Auto
+  Lens Maker or Marketplace implementation.
+- No video recording / export path in Unity (preview↔export parity exists only on
+  the web planning side through `comparePlans`).
+- `Assets/CrushXNativeAR.unity` is not present in this tree; the build scene list
+  in `EditorBuildSettings.asset` contains only `Assets/CrushXStartup.unity`.
+- `MeshExpressions` is off; mouth-driven lenses stay static on device until it is
+  verified.
+
+## 5. Windows apply steps (for the Unity half)
+
+```powershell
+git -C C:\CrushX-Migration\UNIFIED-PRODUCTION-MASTER fetch origin arena/7270e3f7-crush-x
+git -C C:\CrushX-Migration\UNIFIED-PRODUCTION-MASTER checkout arena/7270e3f7-crush-x
+# then, in the Unity Editor:
+#   Window > General > Test Runner > EditMode > Run All
+#   (expect: catalog size, geometry, favourites, unknown id, expression flag,
+#    and the five FaceMeshExpression tests)
+```
+
+To verify mesh expressions on a device, set `MeshExpressions = true` on the
+`ARFoundationFaceProvider` component in the AR scene, then check that
+`puppy` (tongue), `dragon` (flame) and `cat-ears` (perk) react to an open mouth
+and stay still for a closed one, including while moving closer to the camera.
+Keep it off until that has been seen on the OnePlus 9 Pro.

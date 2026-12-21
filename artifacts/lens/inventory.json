@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-21T11:39:47.322Z",
+ "generatedAt": "2026-12-21T11:43:05.490Z",
  "source": {
   "catalog": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs",
   "effects": "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensEffects.cs",
@@ -19,7 +19,7 @@
    "className": "CatEarsLens",
    "declaredExpressions": true,
    "animateReadsFace": true,
-   "mouthDriven": false,
+   "mouthDriven": true,
    "primitiveCount": 4,
    "status": "qualified",
    "findings": [],
@@ -43,7 +43,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:12",
-    "effect": "LensEffects.cs:52"
+    "effect": "LensEffects.cs:55"
    }
   },
   {
@@ -61,7 +61,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:13",
-    "effect": "LensEffects.cs:74"
+    "effect": "LensEffects.cs:77"
    }
   },
   {
@@ -79,7 +79,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:14",
-    "effect": "LensEffects.cs:92"
+    "effect": "LensEffects.cs:95"
    }
   },
   {
@@ -97,7 +97,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:15",
-    "effect": "LensEffects.cs:113"
+    "effect": "LensEffects.cs:116"
    }
   },
   {
@@ -115,7 +115,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:16",
-    "effect": "LensEffects.cs:135"
+    "effect": "LensEffects.cs:138"
    }
   },
   {
@@ -133,7 +133,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:17",
-    "effect": "LensEffects.cs:163"
+    "effect": "LensEffects.cs:166"
    }
   },
   {
@@ -151,7 +151,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:18",
-    "effect": "LensEffects.cs:187"
+    "effect": "LensEffects.cs:190"
    }
   },
   {
@@ -169,7 +169,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:19",
-    "effect": "LensEffects.cs:212"
+    "effect": "LensEffects.cs:215"
    }
   },
   {
@@ -187,7 +187,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:20",
-    "effect": "LensEffects.cs:231"
+    "effect": "LensEffects.cs:234"
    }
   }
  ],

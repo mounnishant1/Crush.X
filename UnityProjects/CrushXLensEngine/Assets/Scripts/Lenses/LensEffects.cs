@@ -40,9 +40,12 @@ namespace CrushX.LensEngine
         }
         public override void Animate(FaceSample face, float t)
         {
-            // Idle sway plus a blink-driven ear perk: the manifest declares this lens
-            // expression-driven, so the animation has to read the face to earn that flag.
-            float perk = Mathf.Clamp01(face.Blink) * 16f;
+            // Idle sway plus an expression-driven ear perk: the manifest declares this
+            // lens expression-driven, so the animation has to read the face to earn
+            // that flag. Blink or an open mouth both perk the ears - blink is not
+            // available from the mesh provider, mouth is, and a lens that only reacts
+            // to blink would be static on device.
+            float perk = Mathf.Clamp01(Mathf.Max(face.Blink, face.MouthOpen)) * 16f;
             left.localRotation = Quaternion.Euler(0, 0, -7 - perk + Mathf.Sin(t * 3) * 5);
             right.localRotation = Quaternion.Euler(0, 0, 7 + perk - Mathf.Sin(t * 3) * 5);
         }

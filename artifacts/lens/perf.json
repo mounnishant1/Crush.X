@@ -1,0 +1,52 @@
+{
+  "realCatalog": {
+    "lenses": 10,
+    "construct": {
+      "totalMs": 8.029,
+      "perOpMs": 0.0401
+    },
+    "revalidate": {
+      "totalMs": 0.876,
+      "perOpMs": 0.0002
+    }
+  },
+  "scaling": {
+    "lenses": 500,
+    "construct500": {
+      "totalMs": 33.507,
+      "perOpMs": 1.6753
+    },
+    "active500": {
+      "totalMs": 1.434,
+      "perOpMs": 0.0014
+    }
+  },
+  "loader": {
+    "lenses": 10,
+    "burstAndReplayMs": 0.736,
+    "stats": {
+      "loads": 10,
+      "hits": 10,
+      "misses": 10,
+      "aborts": 0,
+      "evictions": 0,
+      "precompiles": 0,
+      "failures": 0,
+      "cached": 10,
+      "cacheBytes": 10,
+      "budgetBytes": 4194304,
+      "inflight": 0
+    }
+  },
+  "session": {
+    "switches": 500,
+    "totalMs": 1.74,
+    "perSwitchMs": 0.0035
+  },
+  "environment": {
+    "node": "v22.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "scope": "web runtime discovery + loading only; no GPU, no device, no frame timing"
+  }
+}

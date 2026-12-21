@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 
@@ -19,6 +21,10 @@ namespace CrushX.LensEngine
         private string notice = "";
         private float noticeUntil;
         private GameObject demoFace;
+        private Coroutine captureRoutine;
+
+        /// <summary>True on the frames a screenshot is being taken.</summary>
+        public bool Capturing { get; private set; }
 
         public string ActiveId { get { return activeId; } }
         public bool TrackingActive { get { return tracking != null && tracking.IsTracking; } }
@@ -130,8 +136,38 @@ namespace CrushX.LensEngine
             if (effect != null) effect.Animate(face, Time.unscaledTime - startAt);
         }
 
+        /// <summary>
+        /// Save the frame the user is looking at.
+        ///
+        /// <c>ScreenCapture</c> reads the rendered game view, and OnGUI is part of
+        /// that view - so without this the saved photo contains the debug overlay.
+        /// The overlay is therefore suppressed for exactly the captured frames, and
+        /// the screenshot is taken between two end-of-frame waits so the suppression
+        /// is guaranteed to cover the frame that is read.
+        /// </summary>
+        public string CapturePhoto()
+        {
+            if (!TrackingActive) { Say("No tracked face; photo not captured"); return null; }
+            if (captureRoutine != null) { Say("Capture already running"); return null; }
+            string path = CaptureManager.NextPhotoPath();
+            captureRoutine = StartCoroutine(CaptureRoutine(path));
+            return path;
+        }
+
+        private IEnumerator CaptureRoutine(string path)
+        {
+            Capturing = true;
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(path);
+            yield return new WaitForEndOfFrame();
+            Capturing = false;
+            captureRoutine = null;
+            Say("PNG saved: " + Path.GetFileName(path));
+        }
+
         private void OnGUI()
         {
+            if (Capturing) return; // the captured frame must not contain the overlay
             if (!usingMock && FindFirstObjectByType<NativeLensUI>() != null) return;
             // Basic functional debug UI, not a production Snapchat-class screen.
             float uiScale = Mathf.Max(.85f, Mathf.Min(Screen.width / 780f, Screen.height / 1280f));
