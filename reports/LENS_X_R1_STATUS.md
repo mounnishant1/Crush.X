@@ -81,24 +81,51 @@ runs as a coroutine that suppresses the overlay across the captured frames
   lens the audit marks broken cannot be surfaced by a stale JS list;
 - exposed to the shell as `CrushX.lens` (create / current / diagnostics / dispose).
 
-### 2.6 Guards added
+### 2.6 Adaptive quality — one policy, two surfaces
+
+The Unity half had no quality adaptation at all: `targetFrameRate` was never set
+and the manifest's `QualityTier` was a display string. New:
+
+- `LensQualityPolicy.Decide(signals, allowUltra)` — pure thresholds over *measured*
+  signals only (thermal word from the Android host, battery, memory ratio,
+  measured frame-drop ratio). Reasons are returned so a UI can say why the lens
+  dropped.
+- `LensQualityGovernor` — applies `Application.targetFrameRate` from the tier,
+  downgrades immediately, and requires the same higher tier for a sustained
+  healthy window before upgrading (so one fast second cannot buy a permanent tier).
+- `UnityLensReceiver` gained `SetThermal` / `SetBattery`, because Unity has no
+  thermal API: the values can only come from the host. Payloads arrive over
+  `UnitySendMessage`, so the words are whitelisted and a battery payload that does
+  not parse is ignored rather than defaulted.
+- Tier budget table (fps, layers) is asserted equal to `budgetFor()` in
+  `web/runtime/env.js` by `tests/web/lens-quality-parity.test.mjs`; the enum and
+  thermal vocabulary are asserted too. Two surfaces, one contract.
+
+Not enforced: `MaxLayers`. No lens classifies its parts as optional, so there is
+nothing honest to switch off yet; the value is reported and the gap is listed in
+§4 instead of being faked.
+
+### 2.7 Guards added
 
 | Guard | What it prevents |
 |---|---|
 | `tests/lens-audit.test.mjs` (10) | audit rules rotting; a source edit without regenerating the inventory |
 | `tests/web/lens.test.mjs` (32) | catalog/loader/session regressions; web manifest drifting from the Unity catalog and from the effect code |
 | `tests/csharp-sanity.test.mjs` (9) + `npm run check:csharp` | structurally malformed C# (unbalanced braces, unterminated strings, unpaired `#if`) reaching the Windows build |
+| `tests/web/lens-quality-parity.test.mjs` (4) | the C# tier table, enum and thermal words drifting from `env.js` |
 | `npm run audit:lens` | the report being written by hand |
 
 ## 3. Evidence
 
-- `npm test`: **227/227** (was 176 before this cycle; +32 lens runtime, +10 audit
-  tool, +9 C# sanity).
+- `npm test`: **231/231** (was 176 before this cycle; +32 lens runtime, +10 audit
+  tool, +9 C# sanity, +4 quality parity).
 - Production suite against `/tmp/prod4`: **236/237 passed, 1 skipped** — unchanged.
 - Browser suites against `/tmp/prod4`: **14/14** — unchanged.
 - `npm run check`: 16 runtime modules, no failures. Bundle: 17 modules,
   284,606 bytes.
-- `npm run check:csharp`: 21 C# files, 0 structural problems.
+- `npm run check:csharp`: 23 C# files, 0 structural problems.
+- Unity EditMode tests written (not run): 35 total — 14 scene generation, 5
+  catalog, 5 face-mesh expression, 11 quality policy.
 - `npm run audit:lens`: 10 lenses, 10 qualified.
 
 Measured in Node (`artifacts/lens/perf.json`, `npm run bench:lens`) — discovery
@@ -119,6 +146,9 @@ and loading only, **not** device frame timing:
 - No GPU segmentation, hair matting, depth-aware occlusion, beautification
   pipeline, physics accessories, Lens Creator Studio, Lens Graph Studio, Auto
   Lens Maker or Marketplace implementation.
+- `MaxLayers` is decided but not enforced (no per-part classification yet).
+- The governor's upgrade hysteresis is written but unexercised on a device; the
+  power/thermal plumbing from the Android Activity is not in this tree.
 - No video recording / export path in Unity (preview↔export parity exists only on
   the web planning side through `comparePlans`).
 - `Assets/CrushXNativeAR.unity` is not present in this tree; the build scene list

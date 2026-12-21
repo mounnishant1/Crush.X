@@ -1,7 +1,7 @@
 {
  "schema": "crushx-lens-manifest-v1",
  "generatedBy": "tools/lens-audit.mjs",
- "generatedAt": "2026-12-21T11:43:05.490Z",
+ "generatedAt": "2026-12-21T11:44:43.688Z",
  "sourceSha": null,
  "lenses": [
   {

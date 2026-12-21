@@ -11,6 +11,7 @@ namespace CrushX.LensEngine
     public sealed class LensEngineBootstrap : MonoBehaviour
     {
         private FaceTrackingManager tracking;
+        private LensQualityGovernor quality;
         private LensEffect effect;
         private Transform effectRoot;
         private LensPersonalization personalization;
@@ -32,6 +33,8 @@ namespace CrushX.LensEngine
         private void Awake()
         {
             personalization = new LensPersonalization();
+            // Quality is decided once, here, and applied to the whole lens surface.
+            quality = gameObject.AddComponent<LensQualityGovernor>();
             tracking = gameObject.AddComponent<FaceTrackingManager>();
             ARFoundationFaceProvider deviceProvider = null;
             ARFaceManager faceManager = FindFirstObjectByType<ARFaceManager>();
@@ -124,6 +127,19 @@ namespace CrushX.LensEngine
             personalization.Reset(); ranking = personalization.Ranked(); Say("Local ranking reset");
         }
         public void Say(string message) { notice = message; noticeUntil = Time.unscaledTime + 3; }
+
+        /// <summary>Thermal/battery status pushed by the Android host; never invented here.</summary>
+        public void SetThermalStatus(string status)
+        {
+            if (quality != null) quality.SetThermal(status);
+        }
+
+        public void SetBatteryStatus(float level01, bool charging)
+        {
+            if (quality != null) quality.SetBattery(level01, charging);
+        }
+
+        public LensQualityGovernor Quality { get { return quality; } }
 
         private void Update()
         {

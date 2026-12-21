@@ -28,6 +28,26 @@ namespace CrushX.LensEngine
             if (e != null) CaptureManager.SavePhoto(e);
         }
         public void ExitCamera(string ignored) { NativeLensLifecycle.ExitToCrushX(); }
+
+        /// <summary>Thermal status from the Android host, e.g. "serious". Validated downstream.</summary>
+        public void SetThermal(string status)
+        {
+            LensEngineBootstrap e = GetEngine();
+            if (e != null) e.SetThermalStatus(status);
+        }
+
+        /// <summary>Battery from the Android host as "level,charging", e.g. "0.42,1".</summary>
+        public void SetBattery(string payload)
+        {
+            LensEngineBootstrap e = GetEngine();
+            if (e == null || string.IsNullOrEmpty(payload)) return;
+            string[] parts = payload.Split(',');
+            float level;
+            if (parts.Length != 2 || !float.TryParse(parts[0], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out level)) return;
+            string charging = parts[1].Trim();
+            e.SetBatteryStatus(level, charging == "1" || charging.Equals("true", System.StringComparison.OrdinalIgnoreCase));
+        }
         public void ToggleFavorite(string ignored)
         {
             LensEngineBootstrap e = GetEngine();
