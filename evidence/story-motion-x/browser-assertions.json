@@ -1,0 +1,233 @@
+{
+  "engine": {
+    "version": "1.0.0",
+    "styles": 13,
+    "defaultStyle": "cube"
+  },
+  "frameTimes": {
+    "p50": 16.699999999999818,
+    "p95": 16.800000000000182,
+    "max": 16.800000000000182,
+    "frames": 54
+  },
+  "assertions": [
+    {
+      "message": "Story Motion X engine loaded in the production page",
+      "detail": {
+        "version": "1.0.0",
+        "styles": 13,
+        "defaultStyle": "cube"
+      }
+    },
+    {
+      "message": "Opening animates avatar → fullscreen via shared-element clone",
+      "detail": null
+    },
+    {
+      "message": "Finger-following cube keeps outgoing + incoming surfaces live",
+      "detail": {
+        "finalTo": "matrix3d(0.568065, 0, -0.822984, 0, 0, 1, 0, 0, 0.822984, 0, 0.568065, 0, 0, 0, 0, 1)",
+        "finalFrom": "matrix3d(0.822984, 0, 0.568065, 0, 0, 1, 0, 0, -0.568065, 0, 0.822984, 0, 0, 0, 0, 1)"
+      }
+    },
+    {
+      "message": "Partial drag keeps state unchanged until release",
+      "detail": {
+        "index": 0,
+        "hadStage": true,
+        "hadPreview": true,
+        "diag": {
+          "owner": 92,
+          "multi": false,
+          "ctrl": true,
+          "axis": "x",
+          "preview": true,
+          "settling": false,
+          "reduced": false,
+          "style": "cube",
+          "stageConnected": true,
+          "axes": {
+            "axisAfterDown": null,
+            "axisAfterFirst": "x"
+          }
+        }
+      }
+    },
+    {
+      "message": "Partial swipe cancels with spring-back and zero state change",
+      "detail": {
+        "index": 0,
+        "stage": false
+      }
+    },
+    {
+      "message": "Committed swipe = one transition, sync state, full cleanup",
+      "detail": {
+        "indexSync": 1,
+        "hadStage": true,
+        "stageGone": true,
+        "frames": 54,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "max": 16.800000000000182
+      }
+    },
+    {
+      "message": "Frame times measured and recorded (evidence/story-motion-x/frame-times.json)",
+      "detail": {
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "max": 16.800000000000182
+      }
+    },
+    {
+      "message": "Rapid consecutive swipes: one transition each, single overlay",
+      "detail": {
+        "before": 0,
+        "mid": 1,
+        "after": 2,
+        "stagesDuringSecond": 0,
+        "leftover": 0,
+        "releaseCalls": [
+          {
+            "id": 102,
+            "blocked": false,
+            "dx": -200
+          }
+        ],
+        "ownerAfter": null,
+        "axis": null,
+        "preview": false
+      }
+    },
+    {
+      "message": "Mid-gesture reversal retargets the incoming surface",
+      "detail": {
+        "before": 2,
+        "stages": 1,
+        "after": 1
+      }
+    },
+    {
+      "message": "Tap navigation remains instant with zero overlay churn",
+      "detail": {
+        "before": 1,
+        "afterRight": 2,
+        "overlayAfterRight": 0,
+        "afterLeft": 1
+      }
+    },
+    {
+      "message": "Multi-touch cancels the owned gesture without navigation",
+      "detail": {
+        "before": 1,
+        "after": 1,
+        "multi": false
+      }
+    },
+    {
+      "message": "Boundary resistance blocks out-of-range navigation",
+      "detail": {
+        "index": 0,
+        "hadOverlay": true
+      }
+    },
+    {
+      "message": "Vertical gestures preserve existing suppression semantics",
+      "detail": {
+        "open": true,
+        "index": 0
+      }
+    },
+    {
+      "message": "Swipe-down dismissal closes and every overlay node is cleaned up",
+      "detail": {
+        "stages": 0,
+        "clones": 0,
+        "dims": 0,
+        "sheets": 0
+      }
+    },
+    {
+      "message": "Settings sheet: 13 styles, persistence, live preview, Escape close",
+      "detail": {
+        "optionCount": 13,
+        "saved": {
+          "style": "orbit",
+          "reducedMotion": "system",
+          "haptics": true
+        }
+      }
+    },
+    {
+      "message": "Selected transition style is applied to production swipes",
+      "detail": {
+        "transform": "matrix3d(0.808491, 0, -0.588509, 0, 0, 1, 0, 0, 0.588509, 0, 0.808491, 0, -38.498, 0, -104.544, 1)",
+        "indexSync": 1
+      }
+    },
+    {
+      "message": "Subtle haptic pulse fires on committed transitions",
+      "detail": {
+        "vibrateCount": 4
+      }
+    },
+    {
+      "message": "Reduced-motion override suppresses decorative animation only",
+      "detail": {
+        "overlayDuringDrag": 0,
+        "indexSync": 1
+      }
+    },
+    {
+      "message": "Escape/Back close destroys the controller with the viewer",
+      "detail": {
+        "controller": true,
+        "stages": 0
+      }
+    },
+    {
+      "message": "No background animation loops survive cleanup",
+      "detail": {
+        "rafCallsIn600ms": 0
+      }
+    },
+    {
+      "message": "Loading failure + retry semantics: no strand, no frozen overlay",
+      "detail": {
+        "opened": {
+          "dialog": true,
+          "index": 0,
+          "ctrl": true,
+          "reduced": true
+        },
+        "relLog": [
+          {
+            "ev": {
+              "id": 171,
+              "x": 131.5,
+              "blocked": false
+            },
+            "r": {
+              "committed": true,
+              "direction": 1
+            },
+            "dbg": null
+          }
+        ],
+        "closeStack": null,
+        "committedSync": 1,
+        "committedAt": 1,
+        "stillOpen": true,
+        "settled": true
+      }
+    },
+    {
+      "message": "Zero uncaught browser errors across the whole run",
+      "detail": null
+    }
+  ],
+  "pageErrors": [],
+  "capturedAt": "2026-12-21T13:09:11.230Z",
+  "environment": "headless Chromium (software rendering), sandbox host — not a physical device"
+}

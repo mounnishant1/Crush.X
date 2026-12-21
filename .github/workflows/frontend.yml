@@ -108,6 +108,8 @@ jobs:
           node tests/home-ui.cjs
           node tests/experience-flows.cjs
           node --test tests/story-pointer-ownership-step252.test.cjs
+          node --check story-motion-x.js
+          node --test tests/story-motion-x.test.cjs
           node --test tests/navigation-touch-step254.test.cjs
           node --test tests/story-focus-step255.test.cjs
           node --test tests/repost-local-step252.test.cjs
@@ -166,7 +168,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/crushx-frontend-logs"
           set -o pipefail
-          for t in tests/frontend.cjs tests/monochrome-player-icons-browser.cjs tests/navigation-touch-step254-browser.cjs tests/story-studio-navigation-step255-browser.cjs tests/search-reference-step261-browser.cjs tests/aura-ui-browser.cjs tests/content-ui-browser.cjs tests/content-connected-ui-browser.cjs tests/aura-remote-browser.cjs tests/os-feature-browser.cjs; do
+          for t in tests/frontend.cjs tests/monochrome-player-icons-browser.cjs tests/navigation-touch-step254-browser.cjs tests/story-studio-navigation-step255-browser.cjs tests/search-reference-step261-browser.cjs tests/aura-ui-browser.cjs tests/content-ui-browser.cjs tests/content-connected-ui-browser.cjs tests/aura-remote-browser.cjs tests/os-feature-browser.cjs tests/story-motion-x-browser.cjs tests/story-motion-x-highlights-browser.cjs; do
             echo "::group::$t"
             node "$t" 2>&1 | tee "$RUNNER_TEMP/crushx-frontend-logs/$(basename "$t").log"
             echo "::endgroup::"

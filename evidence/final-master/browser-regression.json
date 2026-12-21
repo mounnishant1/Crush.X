@@ -1,94 +1,104 @@
 {
-  "generatedAt": "2026-12-20T15:46:37.149Z",
+  "generatedAt": "2026-12-21T13:09:55.336Z",
   "tree": "combined production master (arena/2ae4757b-crush-x)",
   "note": "Fresh runs against this checkout; previous branch-specific results are not reused.",
   "node": "v22.22.3",
   "playwrightModule": "/home/user/crushx-tools/node_modules/playwright",
   "chromiumExecutable": "/tmp/chromium",
   "baseUrl": "http://127.0.0.1:8000/",
-  "total": 16,
-  "passed": 16,
+  "total": 18,
+  "passed": 18,
   "failed": 0,
   "suites": [
     {
       "suite": "tests/frontend.cjs",
       "exitCode": 0,
-      "ms": 16848
+      "ms": 17553
     },
     {
       "suite": "tests/monochrome-player-icons-browser.cjs",
       "exitCode": 0,
-      "ms": 662
+      "ms": 647
     },
     {
       "suite": "tests/navigation-touch-step254-browser.cjs",
       "exitCode": 0,
-      "ms": 1181
+      "ms": 1132
     },
     {
       "suite": "tests/story-studio-navigation-step255-browser.cjs",
       "exitCode": 0,
-      "ms": 1396
+      "ms": 1731
     },
     {
       "suite": "tests/search-reference-step261-browser.cjs",
       "exitCode": 0,
-      "ms": 1347
+      "ms": 1376
     },
     {
       "suite": "tests/aura-ui-browser.cjs",
       "exitCode": 0,
-      "ms": 1871
+      "ms": 1805
     },
     {
       "suite": "tests/content-ui-browser.cjs",
       "exitCode": 0,
-      "ms": 1725
+      "ms": 1639
     },
     {
       "suite": "tests/content-connected-ui-browser.cjs",
       "exitCode": 0,
-      "ms": 1186
+      "ms": 1199
     },
     {
       "suite": "tests/aura-remote-browser.cjs",
       "exitCode": 0,
-      "ms": 2415
+      "ms": 2406
     },
     {
       "suite": "tests/os-feature-browser.cjs",
       "exitCode": 0,
-      "ms": 1507
+      "ms": 1601
+    },
+    {
+      "suite": "tests/story-motion-x-browser.cjs",
+      "exitCode": 0,
+      "ms": 9188
+    },
+    {
+      "suite": "tests/story-motion-x-highlights-browser.cjs",
+      "exitCode": 0,
+      "ms": 13095
     },
     {
       "suite": "tests/whole-app-mock-smoke-browser.cjs",
       "exitCode": 0,
-      "ms": 11120
+      "ms": 11639
     },
     {
       "suite": "tests/horizontal-nav-browser.cjs",
       "exitCode": 0,
-      "ms": 1811
+      "ms": 1975
     },
     {
       "suite": "tests/reel-options-auto-hide-browser.cjs",
       "exitCode": 0,
-      "ms": 10055
+      "ms": 10036
     },
     {
       "suite": "tests/auth-android-inputs-browser.cjs",
       "exitCode": 0,
-      "ms": 1190
+      "ms": 1363
     },
     {
       "suite": "tests/dp-photo-viewer-browser.cjs",
       "exitCode": 0,
-      "ms": 1484
+      "ms": 1568
     },
     {
       "suite": "highlights-r2/tests/browser.test.mjs",
       "exitCode": 0,
-      "ms": 3666
+      "ms": 3882
     }
   ]
 }

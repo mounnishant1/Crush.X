@@ -32,6 +32,8 @@ const SUITES = [
   'tests/content-connected-ui-browser.cjs',
   'tests/aura-remote-browser.cjs',
   'tests/os-feature-browser.cjs',
+  'tests/story-motion-x-browser.cjs',
+  'tests/story-motion-x-highlights-browser.cjs',
   'tests/whole-app-mock-smoke-browser.cjs',
   'tests/horizontal-nav-browser.cjs',
   'tests/reel-options-auto-hide-browser.cjs',

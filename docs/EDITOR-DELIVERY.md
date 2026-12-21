@@ -165,3 +165,40 @@ and fresh real-browser evidence (16/16 suites — see
 - Source ZIP: `CrushX-ALL-SYSTEMS-FINAL-MASTER.zip`
 - New evidence hashes: `evidence/final-master/SHA256SUMS-EVIDENCE.txt`
   (historical `SHA256SUMS.txt` preserved)
+
+## 8. Story Motion X — premium 3D master (2026-12-19)
+
+Full write-up: `docs/STORY-MOTION-X.md` (architecture, component mapping,
+traceability, verification matrix, blockers).
+
+- **Engine**: new `story-motion-x.js` — one unified motion engine with 13
+  selectable styles (interactive 3D cube default, carousel, depth zoom, page
+  curl, parallax, motion blur, portal, 3D shutter, liquid morph, split
+  reveal, 3D orbit, classic, minimal), frame-rate-independent springs,
+  velocity tracking, rubberband bounds, per-user settings
+  (`crushx:story-motion-x:<userId>`), reduced-motion resolution, shared-element
+  opening, vertical/pinch dismissal.
+- **Wired in production**: Story viewer (`app-improvements.js`, single commit
+  point `storyViewerMove`, all step252 literals byte-identical) and Highlight
+  player (`highlights-r2/src/highlights-ui.mjs`, vertical back stays sync,
+  long-press pause + management menus preserved).
+- **Verification (this tree)**: node `tests/story-motion-x.test.cjs` 36/36;
+  step252 4/4; highlights controller+domain 49/49; home-ui /
+  experience-flows / story-reference PASS; browser sweep
+  `tools/run-browser-suites.cjs --with-highlights` **18/18** (includes
+  `tests/story-motion-x-browser.cjs` 22 assertions and
+  `tests/story-motion-x-highlights-browser.cjs` 9 assertions) →
+  `evidence/final-master/browser-regression.json`.
+- **Measured performance**: rAF frame sampling during a committed cube swipe
+  (headless, software rendering): p50 ≈ 16.7 ms, p95 ≈ 16.8 ms, max ≈ 16.8 ms
+  over 53 frames → `evidence/story-motion-x/frame-times.json`. No device-Hz
+  claim is made.
+- **CI**: `frontend.yml` runs `node --check story-motion-x.js`,
+  `node --test tests/story-motion-x.test.cjs`, and both new browser suites.
+- **Not verified here (blocked)**: Vitest/Vite/Capacitor/Android gates do not
+  exist in this repository; no emulator or physical device attached — no
+  physical-device verification is claimed. Video-to-video transition playback
+  lacks a video fixture (covered by the `snapshotSurface` poster unit test).
+- **Manifests**: `SHA256SUMS.txt` regenerated for this tree;
+  new evidence in `evidence/story-motion-x/SHA256SUMS-SMX.txt`; historical
+  `evidence/final-master/*` manifests preserved.

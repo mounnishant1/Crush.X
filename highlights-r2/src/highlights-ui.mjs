@@ -15,6 +15,7 @@ const cropRequests=new WeakMap();
 function drawCrop(canvas,src,crop){const request={};cropRequests.set(canvas,request);const img=new Image();img.onload=()=>{if(!canvas.isConnected||cropRequests.get(canvas)!==request)return;const {x,y,size}=cropRect(img.naturalWidth,img.naturalHeight,crop);const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,x,y,size,size,0,0,canvas.width,canvas.height);};img.src=safeURL(src);}
 function qrCanvas(link){const code=new QRCode(-1,1);code.addData(link);code.make();const n=code.getModuleCount(), scale=Math.max(3,Math.floor(280/(n+8)));const c=mk('canvas','hx-qr');c.width=c.height=(n+8)*scale;c.setAttribute('role','img');c.setAttribute('aria-label','QR code for highlight link');const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#13211e';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);return c;}
 /** Mount on a single route container; use host profile card and router when integrating. */
+const SMX = globalThis.StoryMotionX;
 export function mountHighlights(root,service,{initialHighlightId,onExit=()=>{},includeProfileHeader=true}={}){
   root.classList.add('hx-root');let data={highlights:[],archived:[],stories:[],assets:[]},view='profile',draft=null,tab='Selected',crop=null,cropReturn='edit',menu=null,dialog=null,pending=false,error='',notice='',closed=false,loadGeneration=0,play=null,stopPlayer=()=>{},lastCommand=null,notifyTimer=0,pendingAction=null;
   const lookup=id=>data.stories.find(s=>s.id===id);
@@ -36,7 +37,8 @@ export function mountHighlights(root,service,{initialHighlightId,onExit=()=>{},i
   function discard(){dialog={title:'Discard changes?',description:'Your unsaved highlight changes will be lost.',actions:[['Keep editing',()=>{dialog=null;render();}],['Discard',()=>{draft=null;lastCommand=null;go('profile');},'danger']]};render();}
   function back(){if(pending)return true;if(dialog){dialog=null;render();return true;}if(menu){menu=null;render();return true;}if(view==='crop'){crop=null;go(cropReturn);return true;}if(view==='player'){play=null;go('profile');return true;}if(view==='edit'&&!draft.id){go('pick');return true;}if(['edit','pick'].includes(view)){discard();return true;}if(view==='archive'){go('profile');return true;}onExit();return false;}
   function header(title,actions=[]){const h=mk('header','hx-bar');add(h,btn('‹',back,'hx-back','Back'),mk('h2','hx-heading',title),mk('div','hx-spacer'),...actions);return h;}
-  function iconCover(h){const item=mk('div','hx-highlight');const b=btn('',()=>{if(!press.block){openPlayer(h);}press.block=false;},'hx-orb','View '+h.title);
+  let playerSource=null,playerSourceRect=null,playerSourceBg=null;
+  function iconCover(h){const item=mk('div','hx-highlight');const b=btn('',()=>{if(!press.block){playerSource=b;try{const r=b.getBoundingClientRect();playerSourceRect={left:r.left,top:r.top,width:r.width,height:r.height};const c=b.querySelector('canvas');playerSourceBg=c?c.toDataURL('image/jpeg',0.6):null;}catch(_){playerSourceRect=null;playerSourceBg=null;}openPlayer(h);}press.block=false;},'hx-orb','View '+h.title);
     b.append(coverPicture(h.cover));const press={timer:0,x:0,y:0,block:false};const clear=()=>clearTimeout(press.timer);
     b.addEventListener('pointerdown',e=>{press.block=false;press.x=e.clientX;press.y=e.clientY;press.timer=setTimeout(()=>{if(service.isOwner){press.block=true;menu=h.id;render();}},500);});
     b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>12)clear();});
@@ -94,7 +96,32 @@ export function mountHighlights(root,service,{initialHighlightId,onExit=()=>{},i
     if(action==='external')status(await service.shareExternal({link,title:h.title})||'Share sheet opened.');
     if(action==='send'){if(!service.sendTo)throw Error('Connect CrushX Messages to send directly. Use Copy link or system sharing for this demo.');await service.sendTo({link,title:h.title,id:h.id});}
     dialog=null;render();}catch(e){setError(e);}}
-  function openPlayer(h){if(!h.storyIds.length){status('No available stories in this highlight.');render();return;}play={id:h.id,index:0,elapsed:0,paused:false};go('player');}
+  let playerController=null;
+  function motionSurface(id){
+    const s=lookup(id);if(!s||!SMX)return null;
+    try{
+      const n=document.createElement('div');n.className='smx-story-surface';
+      const img=document.createElement('img');
+      img.src=s.kind==='video'?(safeURL(s.poster)||''):safeURL(s.src)||'';
+      img.alt='';img.decoding='async';
+      n.appendChild(img);return n;
+    }catch(_){return null;}
+  }
+  function motionReadiness(id){
+    const s=lookup(id);if(!s||!SMX)return true;
+    const url=s.kind==='video'?(safeURL(s.poster)||''):safeURL(s.src)||'';
+    if(!url)return true;
+    return new Promise(resolve=>{const probe=new Image();const done=()=>resolve(true);probe.onload=done;probe.onerror=done;try{probe.src=url;}catch(_){return done();}if(probe.complete)done();});
+  }
+  function openPlayer(h){if(!h.storyIds.length){status('No available stories in this highlight.');render();return;}play={id:h.id,index:0,elapsed:0,paused:false};go('player');
+    try{
+      const target=root.querySelector('.hx-player')||root;
+      const settings=SMX?SMX.getSettings((globalThis.getState&&globalThis.getState().currentUserId)||'me'):null;
+      if(SMX&&settings&&settings.style!=='classic'&&!SMX.resolveReduced(settings,globalThis.window||window)){
+        playerController&&playerController.openShared({source:playerSource,sourceRect:playerSourceRect,sourceBackground:playerSourceBg,target});
+      }
+    }catch(_){/* opening fallback lives in the engine */}
+  }
   function advance(delta){const h=findH(play?.id);if(!h)return go('profile');const next=play.index+delta;if(next>=h.storyIds.length){const hIndex=data.highlights.findIndex(x=>x.id===h.id);if(data.highlights[hIndex+1]?.storyIds.length)return openPlayer(data.highlights[hIndex+1]);play=null;return go('profile');}play.index=Math.max(0,next);play.videoTime=0;play.elapsed=0;play.paused=false;render();}
   function player(){const h=findH(play?.id),s=lookup(h?.storyIds[play.index]);if(!s){return add(mk('section','hx-player'),btn('Close',back,'hx-primary'),mk('p',null,'Story unavailable.'));}
     const session=play;const storyIndex=play.index;const p=mk('section','hx-player');const progress=mk('div','hx-progress');const bars=h.storyIds.map((_,i)=>{const n=mk('div','hx-segment'),f=mk('i');f.style.width=i<play.index?'100%':'0%';n.append(f);progress.append(n);return f;});
@@ -105,13 +132,50 @@ export function mountHighlights(root,service,{initialHighlightId,onExit=()=>{},i
     const controls=mk('div','hx-player-controls');add(controls,btn('Previous',()=>advance(-1),'hx-player-btn'),btn(play.paused?'Play':'Pause',()=>{play.paused=!play.paused;if(v){if(play.paused)v.pause();else v.play().catch(()=>{play.paused=true;});}controls.children[1].textContent=play.paused?'Play':'Pause';},'hx-player-btn'),btn('Next',()=>advance(1),'hx-player-btn'),btn('Share',()=>share(h,'external'),'hx-player-btn'));
     add(p,progress,top,stage,controls);
     let down=null,held=false,holdTimer=0,priorPause=false;
-    stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;down={x:e.clientX,y:e.clientY};held=false;priorPause=play.paused;stage.setPointerCapture(e.pointerId);holdTimer=setTimeout(()=>{held=true;play.paused=true;v?.pause();},240);});
-    stage.addEventListener('pointerup',e=>{clearTimeout(holdTimer);if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down=null;if(held){play.paused=priorPause;if(v&&!play.paused)v.play().catch(()=>{play.paused=true;});return;}if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))advance(dx<0?1:-1);else if(dy>70&&Math.abs(dy)>Math.abs(dx))back();else if(Math.abs(dx)<15&&Math.abs(dy)<15)advance(e.clientX<stage.getBoundingClientRect().left+stage.clientWidth*.36?-1:1);});
-    stage.addEventListener('pointercancel',()=>{clearTimeout(holdTimer);down=null;if(held&&play)play.paused=priorPause;});
+    stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(playerController&&down&&e.pointerId!==undefined)playerController.addPointer(e.pointerId,e.clientX,e.clientY);down={x:e.clientX,y:e.clientY};held=false;priorPause=play.paused;stage.setPointerCapture(e.pointerId);holdTimer=setTimeout(()=>{held=true;play.paused=true;v?.pause();},240);if(playerController)playerController.beginGesture({pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,time:Date.now()});});
+    stage.addEventListener('pointermove',e=>{if(playerController&&down)playerController.moveGesture({pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,time:Date.now()});});
+    const finishGesture=e=>{clearTimeout(holdTimer);if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;const pointerId=e.pointerId;down=null;if(held){play.paused=priorPause;if(v&&!play.paused)v.play().catch(()=>{play.paused=true;});if(playerController)playerController.cancelGesture('hold');return;}
+      const release=()=>{if(playerController)playerController.releaseGesture({pointerId,clientX:e.clientX,clientY:e.clientY,time:Date.now()});};
+      if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))release();
+      else if(dy>70&&Math.abs(dy)>Math.abs(dx)){if(playerController)playerController.cancelGesture('vertical');back();}
+      else if(Math.abs(dx)<15&&Math.abs(dy)<15){if(playerController)playerController.cancelGesture('tap');advance(e.clientX<stage.getBoundingClientRect().left+stage.clientWidth*.36?-1:1);}
+      else release();};
+    stage.addEventListener('pointerup',finishGesture);
+    const cancelGestureEvent=()=>{clearTimeout(holdTimer);down=null;if(held&&play)play.paused=priorPause;if(playerController)playerController.cancelGesture('pointer-cancel');};
+    stage.addEventListener('pointercancel',cancelGestureEvent);
+    // Window fallback: if the pointer is released over an element outside the
+    // stage subtree (scrub layer, controls, or a lost capture), the gesture
+    // must still end exactly once. Guarded for the headless DOM harness.
+    const motionWindow=(globalThis&&globalThis.window)||null;
+    if(motionWindow&&motionWindow.addEventListener){
+      motionWindow.addEventListener('pointerup',finishGesture);
+      motionWindow.addEventListener('pointercancel',cancelGestureEvent);
+    }
+    if(SMX){
+      try{
+        playerController=SMX.createController({
+          document,window,host:p,
+          getStyle:()=>SMX.getSettings((globalThis.getState&&globalThis.getState().currentUserId)||'me').style,
+          getReduced:()=>SMX.resolveReduced(SMX.getSettings((globalThis.getState&&globalThis.getState().currentUserId)||'me'),window),
+          getHaptics:()=>SMX.getSettings((globalThis.getState&&globalThis.getState().currentUserId)||'me').haptics!==false,
+          canCommit:dir=>dir>0?true:play.index>0,
+          renderFrom:()=>motionSurface(h.storyIds[play.index]),
+          renderTo:dir=>motionSurface(h.storyIds[play.index+dir]),
+          onCommit:dir=>advance(dir),
+          readiness:dir=>motionReadiness(h.storyIds[play.index+dir]),
+          onDismiss:()=>back(),
+          onVerticalMove:()=>{},
+          onVerticalRelease:()=>({committed:false,dismissed:false}),
+          onMultiTouch:()=>{},
+          overlayParent:document.body
+        });
+      }catch(_){playerController=null;}
+    }
+    globalThis.__hxPlayerController = playerController; // QA/test handle for motion verification
     let raf=0,prior=performance.now(),duration=clamp(s.duration||5,1,60)*1000;
     const tick=now=>{if(!play||view!=='player'||closed)return;const delta=Math.min(now-prior,150);prior=now;if(!play.paused&&!document.hidden&&!dialog&&!menu){if(v){if(Number.isFinite(v.duration)&&v.duration>0)bars[play.index].style.width=clamp(v.currentTime/v.duration*100,0,100)+'%';}else{play.elapsed+=delta;bars[play.index].style.width=Math.min(100,play.elapsed/duration*100)+'%';if(play.elapsed>=duration){advance(1);return;}}}raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);
     const visibility=()=>{if(v){if(document.hidden||dialog||menu)v.pause();else if(!play?.paused)v.play().catch(()=>{});}prior=performance.now();};document.addEventListener('visibilitychange',visibility);visibility();
-    stopPlayer=()=>{cancelAnimationFrame(raf);clearTimeout(holdTimer);document.removeEventListener('visibilitychange',visibility);if(v){if(play===session&&session.index===storyIndex)session.videoTime=v.currentTime;v.pause();v.removeAttribute('src');v.load();}};
+    stopPlayer=()=>{cancelAnimationFrame(raf);clearTimeout(holdTimer);try{playerController&&playerController.destroy();}catch(_){}playerController=null;globalThis.__hxPlayerController=null;document.removeEventListener('visibilitychange',visibility);if(v){if(play===session&&session.index===storyIndex)session.videoTime=v.currentTime;v.pause();v.removeAttribute('src');v.load();}};
     return p;
   }
   function overlay(){const o=mk('div','hx-overlay');const sheet=mk('section','hx-sheet');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');const title=dialog?.title||(menu==='create'?'Create':'Manage highlight');add(sheet,mk('div','hx-handle'),mk('h2',null,title));

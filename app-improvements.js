@@ -17,6 +17,99 @@ let storyViewerStartX = null;
 let storyViewerStartY = null;
 let storyViewerPointerId = null;
 let storyViewerMultiPointer = false;
+// Story Motion X: one unified engine instance owns Story gestures/transitions.
+let storyMotionController = null;
+let storyMotionLastOpener = null;
+function storyMotionSettings() {
+  try { return window.StoryMotionX.getSettings((typeof getState === 'function' && getState().currentUserId) || 'me'); }
+  catch (_) { return window.StoryMotionX.DEFAULT_SETTINGS; }
+}
+function storyMotionReduced() {
+  try { return window.StoryMotionX.resolveReduced(storyMotionSettings(), window); } catch (_) { return false; }
+}
+function storyMotionSurface(index) {
+  const story = storyViewerStories[index];
+  if (!story) return null;
+  try {
+    const node = document.createElement('div');
+    node.className = 'smx-story-surface';
+    const img = document.createElement('img');
+    img.src = safeMediaUrl(story.image) || '';
+    img.alt = '';
+    img.draggable = false;
+    img.decoding = 'async';
+    node.appendChild(img);
+    return node;
+  } catch (_) { return null; }
+}
+function storyMotionReadiness(index) {
+  const story = storyViewerStories[index];
+  if (!story) return true;
+  const url = safeMediaUrl(story.image) || '';
+  if (!url) return true;
+  // Synchronous fast path: already-decoded media keeps pointerup commits
+  // synchronous (required by the production gesture contract).
+  try {
+    const probe = new Image();
+    probe.src = url;
+    if (probe.complete) return true;
+  } catch (_) { return true; }
+  return new Promise((resolve) => {
+    const pending = new Image();
+    const done = () => resolve(true);
+    pending.onload = done;
+    pending.onerror = done;
+    try { pending.src = url; } catch (_) { done(); }
+  });
+}
+function storyMotionAttach(dialog) {
+  try { window.StoryMotionX.injectStyles(document); } catch (_) { /* noop */ }
+  if (storyMotionController) { try { storyMotionController.destroy(); } catch (_) { /* noop */ } storyMotionController = null; }
+  if (!window.StoryMotionX || !dialog) return null;
+  try {
+    storyMotionController = window.StoryMotionX.createController({
+      document, window, host: dialog,
+      getStyle: () => storyMotionSettings().style,
+      getReduced: () => storyMotionReduced(),
+      getHaptics: () => storyMotionSettings().haptics !== false,
+      canCommit: (dir) => (dir > 0 ? true : storyViewerIndex > 0),
+      renderFrom: () => storyMotionSurface(storyViewerIndex),
+      renderTo: (dir) => storyMotionSurface(storyViewerIndex + dir),
+      onCommit: (dir) => storyViewerMove(dir),
+      readiness: (dir) => storyMotionReadiness(storyViewerIndex + dir),
+      onDismiss: () => closeStoryViewer(),
+      onMultiTouch: () => { storyViewerMultiPointer = true; },
+      overlayParent: document.body
+    });
+  } catch (_) { storyMotionController = null; }
+  return storyMotionController;
+}
+function storyMotionRelease(pointerId, clientX, clientY, blocked, dx, dy) {
+  // Engine-unavailable fallback keeps the original swipe semantics exactly.
+  const fallback = () => {
+    if (!blocked && Number.isFinite(dx) && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.2) storyViewerMove(dx < 0 ? 1 : -1);
+  };
+  if (!storyMotionController) return fallback();
+  try { storyMotionController.releaseGesture({ pointerId, clientX, clientY, time: Date.now(), blocked: !!blocked }); }
+  catch (_) { fallback(); }
+}
+function storyMotionOpenSettings() {
+  try {
+    window.StoryMotionX.openSettings({
+      document, window,
+      userId: (typeof getState === 'function' && getState().currentUserId) || 'me',
+      host: storyViewerDialog || document.body
+    });
+  } catch (_) { /* noop */ }
+}
+function storyMotionAmbient() {
+  if (!storyMotionController) return;
+  try {
+    const img = storyViewerDialog && storyViewerDialog.querySelector('[data-sv-stage] img');
+    const color = window.StoryMotionX.ambientColor(img);
+    if (color && storyViewerDialog) storyViewerDialog.style.setProperty('--smx-ambient', color);
+  } catch (_) { /* canvas unreadable — keep default accent */ }
+}
 let storyViewerStatus = '';
 let storyViewerDrafts = {};
 const storyViewerDuration = 6500;
@@ -263,6 +356,7 @@ function closeStoryViewer() {
   storyViewerDialog=null;
   storyViewerStories=[];
   storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;storyViewerHold=false;storyViewerSwipeUntil=0;storyViewerMultiPointer=false;
+  if(storyMotionController){try{storyMotionController.destroy();}catch(_){ }storyMotionController=null;}
   if(dialog){if(dialog.open)dialog.close();dialog.remove();}
 }
 function storyViewerHTML() {
@@ -274,7 +368,7 @@ function storyViewerHTML() {
   const draft=storyViewerDrafts[story.id]||'';
   return `<div class="sv-shell">
     <div class="sv-progress" aria-label="Story ${storyViewerIndex+1} of ${storyViewerStories.length}">${storyViewerStories.map((item,i)=>`<div class="sv-track"><div data-sv-progress="${i}" style="width:${i<storyViewerIndex?'100':i>storyViewerIndex?'0':Math.min(100,storyViewerElapsed/storyViewerDuration*100)}%"></div></div>`).join('')}</div>
-    <header class="sv-head"><img src="${avatar}" alt=""><strong>${name}</strong><small>Sample · ${storyViewerIndex+1}/${storyViewerStories.length}</small><button data-sv="pause" aria-label="${storyViewerPaused?'Resume':'Pause'} story"><i data-lucide="${storyViewerPaused?'play':'pause'}">${storyViewerPaused?'▶':'Ⅱ'}</i></button><button data-sv="close" aria-label="Close story viewer"><i data-lucide="x">×</i></button></header>
+    <header class="sv-head"><img src="${avatar}" alt=""><strong>${name}</strong><small>Sample · ${storyViewerIndex+1}/${storyViewerStories.length}</small><button data-sv="pause" aria-label="${storyViewerPaused?'Resume':'Pause'} story"><i data-lucide="${storyViewerPaused?'play':'pause'}">${storyViewerPaused?'▶':'Ⅱ'}</i></button><button data-sv="motion" aria-label="Story motion settings"><i data-lucide="sliders-horizontal">⚙</i></button><button data-sv="close" aria-label="Close story viewer"><i data-lucide="x">×</i></button></header>
     <div class="sv-photo" data-sv-stage tabindex="0" role="button" aria-label="${name}'s sample story; tap sides to navigate, center to pause"><img src="${safeMediaUrl(story.image)}" alt="Sample story by ${name}" draggable="false"></div>
     <button class="sv-prev" data-sv="previous" aria-label="Previous story" ${storyViewerIndex===0?'disabled':''}><i data-lucide="chevron-left">‹</i></button>
     <button class="sv-next" data-sv="next" aria-label="Next story"><i data-lucide="chevron-right">›</i></button>
@@ -302,6 +396,7 @@ function storyViewerPaint() {
     onStage ? storyViewerDialog.querySelector('[data-sv-stage]') : null;
   // Do not focus a disabled previous button when the first Story is active.
   if (target && !target.disabled) try { target.focus({preventScroll:true}); } catch { target.focus(); }
+  storyMotionAmbient();
 }
 function storyViewerMove(delta) {
   const index=storyViewerIndex+delta;
@@ -326,6 +421,7 @@ function storyViewerHandleClick(event) {
     if(action==='previous')return storyViewerMove(-1);
     if(action==='next')return storyViewerMove(1);
     if(action==='pause'){storyViewerPaused=!storyViewerPaused;return storyViewerPaint();}
+    if(action==='motion')return storyMotionOpenSettings();
     if(action==='reaction'){
       storyViewerStatus=`${button.dataset.svEmoji} reaction preview only — not delivered.`;
       storyViewerPaused=true;return storyViewerPaint();
@@ -343,6 +439,10 @@ function openSampleStory(id) {
   const stories=state.stories.filter(story=>story.expiresAt>Date.now()&&(safeMediaUrl(story.image)||safeMediaUrl(story.video)));
   const index=stories.findIndex(story=>story.id===id);
   if(index<0)return;
+  // Capture the avatar opener BEFORE focus moves inside the viewer — this is
+  // the source of the shared-element opening transition.
+  const storyMotionOpener=(storyMotionLastOpener && storyMotionLastOpener.isConnected !== false ? storyMotionLastOpener : null)
+    || (document.activeElement && document.activeElement.closest ? document.activeElement.closest('[data-open-story]') : null);
   closeAppDialog();
   storyViewerStories=stories;storyViewerIndex=index;storyViewerElapsed=0;storyViewerLastTick=Date.now();storyViewerPaused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;storyViewerHold=false;storyViewerStartX=null;storyViewerStartY=null;storyViewerPointerId=null;storyViewerSwipeUntil=0;storyViewerMultiPointer=false;storyViewerStatus='';storyViewerDrafts={};
   const dialog=document.createElement('dialog'),opener=document.activeElement;
@@ -366,8 +466,29 @@ function openSampleStory(id) {
   });
   // Own the initial pointer; second fingers and vertical scrolls must not skip Stories.
   dialog.addEventListener('pointerdown',event=>{
+    const track=event.target.closest?.('[data-sv-progress]');
+    if(track){
+      if(Number(track.dataset.svProgress)===storyViewerIndex){
+        const rect=track.getBoundingClientRect();
+        const scrub=e2=>{
+          const ratio=Math.max(0,Math.min(1,(e2.clientX-rect.left)/(rect.width||1)));
+          storyViewerElapsed=storyViewerDuration*ratio;
+          storyViewerLastTick=Date.now();
+          storyViewerProgress();
+        };
+        scrub(event);
+        const stop=()=>{dialog.removeEventListener('pointermove',scrub);storyViewerLastTick=Date.now();};
+        dialog.addEventListener('pointermove',scrub);
+        dialog.addEventListener('pointerup',stop,{once:true});
+        dialog.addEventListener('pointercancel',stop,{once:true});
+      }
+      return;
+    }
     const stage=event.target.closest('[data-sv-stage]');
     if(!stage)return;
+    if(storyMotionController && storyViewerPointerId!==null && event.pointerId!==storyViewerPointerId){
+      storyMotionController.addPointer(event.pointerId,event.clientX,event.clientY);
+    }
     // Own exactly one pointer. A second finger (or a non-primary pointer)
     // cancels the gesture rather than letting either finger finish a swipe.
     if(event.isPrimary===false || storyViewerPointerId!==null){storyViewerMultiPointer=true;return;}
@@ -376,8 +497,18 @@ function openSampleStory(id) {
     storyViewerMultiPointer=false;
     storyViewerHold=true;
     try{stage.setPointerCapture?.(event.pointerId);}catch{}
+    if(storyMotionController){
+      storyMotionController.beginGesture({pointerId:event.pointerId,clientX:event.clientX,clientY:event.clientY,time:Date.now()});
+    }
+  });
+  dialog.addEventListener('pointermove',event=>{
+    if(!storyMotionController || storyViewerPointerId===null)return;
+    storyMotionController.moveGesture({pointerId:event.pointerId,clientX:event.clientX,clientY:event.clientY,time:Date.now()});
   });
   dialog.addEventListener('pointerup',event=>{
+    if(storyMotionController && storyViewerPointerId!==null && event.pointerId!==storyViewerPointerId){
+      storyMotionController.removePointer(event.pointerId);
+    }
     if(storyViewerPointerId!==event.pointerId || storyViewerStartX===null)return;
     const dx=event.clientX-storyViewerStartX;
     const dy=Number.isFinite(event.clientY)&&Number.isFinite(storyViewerStartY)?event.clientY-storyViewerStartY:0;
@@ -387,11 +518,15 @@ function openSampleStory(id) {
     if(blocked){storyViewerMultiPointer=false;}
     else if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.2){
       storyViewerSwipeUntil=Date.now()+250;
-      storyViewerMove(dx<0?1:-1);
+      storyMotionRelease(event.pointerId,event.clientX,event.clientY,false,dx,dy);
     }else if(Math.abs(dy)>24){
       // Suppress synthetic tap navigation after a vertical drag.
       storyViewerSwipeUntil=Date.now()+250;
+      storyMotionRelease(event.pointerId,event.clientX,event.clientY,false,dx,dy);
+    }else{
+      storyMotionRelease(event.pointerId,event.clientX,event.clientY,false,dx,dy);
     }
+    if(blocked)storyMotionRelease(event.pointerId,event.clientX,event.clientY,true,dx,dy);
   });
   dialog.addEventListener('pointercancel',event=>{
     if(storyViewerPointerId!==event.pointerId)return;
@@ -400,9 +535,16 @@ function openSampleStory(id) {
     storyViewerLastTick=Date.now();
     // A canceled pointer may generate a synthetic click on touchscreens.
     storyViewerSwipeUntil=Date.now()+250;
+    if(storyMotionController)storyMotionController.cancelGesture('pointer-cancel');
   });
   document.body.append(dialog);storyViewerDialog=dialog;
   storyViewerPaint();dialog.showModal();
+  storyMotionAttach(dialog);
+  try {
+    if (storyMotionController && storyMotionSettings().style !== 'classic' && !storyMotionReduced()) {
+      storyMotionController.openShared({ source: storyMotionOpener, target: dialog });
+    }
+  } catch (_) { /* opening fallback is inside the engine */ }
   storyViewerTimer=setInterval(storyViewerTick,80);
 }
 renderHome = function(state) {
@@ -773,7 +915,7 @@ bindRepairEvents = function() {
       navigate('home', null, false);
     }
   });
-  on('[data-open-story]', button => openSampleStory(button.dataset.openStory));
+  on('[data-open-story]', button => { storyMotionLastOpener = button; openSampleStory(button.dataset.openStory); });
   document.getElementById('sampleModeInfo')?.addEventListener('click', () => appDialog('Sample mode', '<p>Stories, likes, follows, saved items, profile edits and comments use sample data in this browser. Other people using this browser may see them.</p><p class="mt-3">Message drafts are never delivered. Publishing is not connected. Drafts are cleared on logout. Your Cognito account is separate from the sample profile.</p>'));
   document.getElementById('captionInput')?.addEventListener('input', event => { captionDraft = event.target.value.slice(0, 2200); });
   document.getElementById('mediaInput')?.addEventListener('change', pcApplyPreview);

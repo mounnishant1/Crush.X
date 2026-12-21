@@ -1,0 +1,10 @@
+{
+  "note": "Measured in headless Chromium (software rendering) on the sandbox host — not a device measurement. CPU-only environment; no GPU claim implied.",
+  "committedSwipeSettle": {
+    "frames": 54,
+    "p50Ms": 16.699999999999818,
+    "p95Ms": 16.800000000000182,
+    "maxMs": 16.800000000000182
+  },
+  "capturedAt": "2026-12-21T13:09:06.014Z"
+}
