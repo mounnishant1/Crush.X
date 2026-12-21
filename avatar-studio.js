@@ -73,6 +73,7 @@
   let activeGroup = 'Face';
   let statusKind = 'ready', statusText = '';
   let focusReturn = null, previousOverflow = '';
+  let viewportResizeHandler = null;
   let draftTimer = 0, saveTimer = 0;
   let recording = null;
   let qualityName = 'balanced';
@@ -680,6 +681,16 @@
     doc.body.append(overlay);
     doc.body.style.overflow = 'hidden';
 
+    viewportResizeHandler = () => {
+      if (overlay && canvas && ctx) draw();
+    };
+    if (typeof root.addEventListener === 'function') {
+      root.addEventListener('resize', viewportResizeHandler, { passive: true });
+    }
+    if (root.visualViewport && typeof root.visualViewport.addEventListener === 'function') {
+      root.visualViewport.addEventListener('resize', viewportResizeHandler, { passive: true });
+    }
+
     canvas = overlay.querySelector('canvas');
     ctx = canvas.getContext('2d');
     if (!ctx) {
@@ -701,6 +712,15 @@
     if (!overlay) return;
     clearTimeout(draftTimer);
     if (recording) { try { recording.stop(); } catch { /* ignore */ } recording = null; }
+    if (viewportResizeHandler) {
+      if (typeof root.removeEventListener === 'function') {
+        root.removeEventListener('resize', viewportResizeHandler);
+      }
+      if (root.visualViewport && typeof root.visualViewport.removeEventListener === 'function') {
+        root.visualViewport.removeEventListener('resize', viewportResizeHandler);
+      }
+      viewportResizeHandler = null;
+    }
     overlay.remove();
     overlay = null; canvas = null; ctx = null; mesh = null;
     doc.body.style.overflow = previousOverflow;
