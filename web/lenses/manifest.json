@@ -1,0 +1,358 @@
+{
+ "schema": "crushx-lens-manifest-v1",
+ "generatedBy": "tools/lens-audit.mjs",
+ "generatedAt": "2026-12-21T11:39:47.322Z",
+ "sourceSha": null,
+ "lenses": [
+  {
+   "id": "cat-ears",
+   "name": "Animated Cat",
+   "category": "animals",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": true,
+   "declaredExpressions": true,
+   "effects": [
+    "CatEarsLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:cat-ears",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:11",
+    "effect": "LensEffects.cs:28"
+   }
+  },
+  {
+   "id": "puppy",
+   "name": "Playful Puppy",
+   "category": "animals",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": true,
+   "declaredExpressions": true,
+   "effects": [
+    "PuppyLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:puppy",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:12",
+    "effect": "LensEffects.cs:52"
+   }
+  },
+  {
+   "id": "cyber-visor",
+   "name": "Cyber Visor",
+   "category": "scifi",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": false,
+   "declaredExpressions": false,
+   "effects": [
+    "CyberVisorLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:cyber-visor",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:13",
+    "effect": "LensEffects.cs:74"
+   }
+  },
+  {
+   "id": "fox",
+   "name": "Fox Spirit",
+   "category": "animals",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": false,
+   "declaredExpressions": false,
+   "effects": [
+    "FoxLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:fox",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:14",
+    "effect": "LensEffects.cs:92"
+   }
+  },
+  {
+   "id": "holo-crown",
+   "name": "Holographic Crown",
+   "category": "fantasy",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": false,
+   "declaredExpressions": false,
+   "effects": [
+    "HoloCrownLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:holo-crown",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:15",
+    "effect": "LensEffects.cs:113"
+   }
+  },
+  {
+   "id": "butterfly",
+   "name": "Butterfly Wings",
+   "category": "beauty",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": false,
+   "declaredExpressions": false,
+   "effects": [
+    "ButterflyLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:butterfly",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:16",
+    "effect": "LensEffects.cs:135"
+   }
+  },
+  {
+   "id": "robo-helmet",
+   "name": "Robo Helmet",
+   "category": "scifi",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": true,
+   "declaredExpressions": true,
+   "effects": [
+    "RoboHelmetLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:robo-helmet",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:17",
+    "effect": "LensEffects.cs:163"
+   }
+  },
+  {
+   "id": "celestial-halo",
+   "name": "Celestial Halo",
+   "category": "aesthetic",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": false,
+   "declaredExpressions": false,
+   "effects": [
+    "CelestialHaloLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:celestial-halo",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:18",
+    "effect": "LensEffects.cs:187"
+   }
+  },
+  {
+   "id": "neon-mask",
+   "name": "Neon Glow Mask",
+   "category": "scifi",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": false,
+   "declaredExpressions": false,
+   "effects": [
+    "NeonMaskLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:neon-mask",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:19",
+    "effect": "LensEffects.cs:212"
+   }
+  },
+  {
+   "id": "dragon",
+   "name": "Dragon Breath",
+   "category": "fantasy",
+   "rig": "face",
+   "status": "qualified",
+   "auditStatus": "qualified",
+   "usesExpressions": true,
+   "declaredExpressions": true,
+   "effects": [
+    "DragonLens"
+   ],
+   "requires": [
+    "faceTracking"
+   ],
+   "intensity": {
+    "min": 0,
+    "max": 1,
+    "default": 0.5
+   },
+   "score": 0.8,
+   "assets": [
+    {
+     "key": "procedural:dragon",
+     "kind": "procedural-mesh",
+     "bytes": 1,
+     "available": true
+    }
+   ],
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:20",
+    "effect": "LensEffects.cs:231"
+   }
+  }
+ ]
+}

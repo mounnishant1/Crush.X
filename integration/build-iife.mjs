@@ -36,6 +36,7 @@ const ORDER = [
   'web/runtime/editing.js',
   'web/runtime/assets.js',
   'web/runtime/graphics.js',
+  'web/runtime/lens.js',
   'web/runtime/export-runner.js',
   'web/crushx.js',
 ];

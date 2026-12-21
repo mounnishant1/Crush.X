@@ -40,8 +40,11 @@ namespace CrushX.LensEngine
         }
         public override void Animate(FaceSample face, float t)
         {
-            left.localRotation = Quaternion.Euler(0, 0, -7 + Mathf.Sin(t * 3) * 5);
-            right.localRotation = Quaternion.Euler(0, 0, 7 - Mathf.Sin(t * 3) * 5);
+            // Idle sway plus a blink-driven ear perk: the manifest declares this lens
+            // expression-driven, so the animation has to read the face to earn that flag.
+            float perk = Mathf.Clamp01(face.Blink) * 16f;
+            left.localRotation = Quaternion.Euler(0, 0, -7 - perk + Mathf.Sin(t * 3) * 5);
+            right.localRotation = Quaternion.Euler(0, 0, 7 + perk - Mathf.Sin(t * 3) * 5);
         }
     }
 

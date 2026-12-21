@@ -32,6 +32,7 @@ import { Outbox, TabChannel } from './runtime/sync.js';
 import { AuraClient, LocalHelp } from './runtime/aura.js';
 import { DraftJournal } from './runtime/editing.js';
 import { AssetStore } from './runtime/assets.js';
+import { LensLoader, LensSession, catalogFromManifest } from './runtime/lens.js';
 
 // The app owns `crushx_single_file_state` (its own flat JSON). The runtime keeps
 // its versioned envelope in a separate key: sharing one key meant the app's next
@@ -563,7 +564,45 @@ function installAura(doc, announce) {
   return { open };
 }
 
+/**
+ * Lens host for the runtime shell.
+ *
+ * The Unity engine is still the renderer; what the web runtime owns is *discovery*:
+ * which lenses may be offered right now, what a switch costs in memory, and why a
+ * lens was hidden. Nothing here invents a manifest or a capability - both are
+ * supplied by the caller, because only the device can report them.
+ */
+function installLens() {
+  let host = null;
+  return {
+    /**
+     * @param {{ manifest: object, capabilities?: object,
+     *           fetchAsset: (asset: object, options: object) => Promise<any>,
+     *           env?: object }} options
+     */
+    create({ manifest, capabilities = {}, fetchAsset, env: envOverrides = {} } = {}) {
+      if (!manifest) throw new TypeError('CrushX.lens.create needs a manifest document');
+      if (typeof fetchAsset !== 'function') throw new TypeError('CrushX.lens.create needs fetchAsset');
+      const catalog = catalogFromManifest(manifest, { capabilities });
+      const loader = new LensLoader({ catalog, fetchAsset });
+      const session = new LensSession({ catalog, loader, env: { ...env, ...envOverrides }, capabilities });
+      host = { catalog, loader, session };
+      return host;
+    },
+    current: () => host,
+    diagnostics: () => (host
+      ? { catalog: host.catalog.diagnostics(), loader: host.loader.stats(), session: host.session.diagnostics() }
+      : null),
+    dispose() {
+      const result = host ? host.session.dispose() : null;
+      host = null;
+      return result;
+    },
+  };
+}
+
 function installDiagnostics(doc) {
+  const lensApi = installLens();
   const api = {
     debug: false,
     version: 'R166-web-1',
@@ -579,9 +618,11 @@ function installDiagnostics(doc) {
         assets: assets?.diagnostics() || null,
         sync: outbox?.stats() || null,
         aura: aura.diagnostics(),
+        lens: lensApi.diagnostics(),
         errors: errors.slice(-10),
       };
     },
+    lens: lensApi,
     async health() {
       return aura.connect();
     },

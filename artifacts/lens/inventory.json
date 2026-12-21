@@ -1,0 +1,207 @@
+{
+ "generatedAt": "2026-12-21T11:39:47.322Z",
+ "source": {
+  "catalog": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs",
+  "effects": "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensEffects.cs",
+  "tests": "UnityProjects/CrushXLensEngine/Assets/Tests/EditMode/LensCatalogTests.cs"
+ },
+ "counts": {
+  "total": 10,
+  "qualified": 10
+ },
+ "lenses": [
+  {
+   "id": "cat-ears",
+   "name": "Animated Cat",
+   "category": "animals",
+   "usesExpressions": true,
+   "line": 11,
+   "className": "CatEarsLens",
+   "declaredExpressions": true,
+   "animateReadsFace": true,
+   "mouthDriven": false,
+   "primitiveCount": 4,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:11",
+    "effect": "LensEffects.cs:28"
+   }
+  },
+  {
+   "id": "puppy",
+   "name": "Playful Puppy",
+   "category": "animals",
+   "usesExpressions": true,
+   "line": 12,
+   "className": "PuppyLens",
+   "declaredExpressions": true,
+   "animateReadsFace": true,
+   "mouthDriven": true,
+   "primitiveCount": 5,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:12",
+    "effect": "LensEffects.cs:52"
+   }
+  },
+  {
+   "id": "cyber-visor",
+   "name": "Cyber Visor",
+   "category": "scifi",
+   "usesExpressions": false,
+   "line": 13,
+   "className": "CyberVisorLens",
+   "declaredExpressions": false,
+   "animateReadsFace": false,
+   "mouthDriven": false,
+   "primitiveCount": 4,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:13",
+    "effect": "LensEffects.cs:74"
+   }
+  },
+  {
+   "id": "fox",
+   "name": "Fox Spirit",
+   "category": "animals",
+   "usesExpressions": false,
+   "line": 14,
+   "className": "FoxLens",
+   "declaredExpressions": false,
+   "animateReadsFace": false,
+   "mouthDriven": false,
+   "primitiveCount": 5,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:14",
+    "effect": "LensEffects.cs:92"
+   }
+  },
+  {
+   "id": "holo-crown",
+   "name": "Holographic Crown",
+   "category": "fantasy",
+   "usesExpressions": false,
+   "line": 15,
+   "className": "HoloCrownLens",
+   "declaredExpressions": false,
+   "animateReadsFace": false,
+   "mouthDriven": false,
+   "primitiveCount": 2,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:15",
+    "effect": "LensEffects.cs:113"
+   }
+  },
+  {
+   "id": "butterfly",
+   "name": "Butterfly Wings",
+   "category": "beauty",
+   "usesExpressions": false,
+   "line": 16,
+   "className": "ButterflyLens",
+   "declaredExpressions": false,
+   "animateReadsFace": false,
+   "mouthDriven": false,
+   "primitiveCount": 3,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:16",
+    "effect": "LensEffects.cs:135"
+   }
+  },
+  {
+   "id": "robo-helmet",
+   "name": "Robo Helmet",
+   "category": "scifi",
+   "usesExpressions": true,
+   "line": 17,
+   "className": "RoboHelmetLens",
+   "declaredExpressions": true,
+   "animateReadsFace": true,
+   "mouthDriven": false,
+   "primitiveCount": 7,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:17",
+    "effect": "LensEffects.cs:163"
+   }
+  },
+  {
+   "id": "celestial-halo",
+   "name": "Celestial Halo",
+   "category": "aesthetic",
+   "usesExpressions": false,
+   "line": 18,
+   "className": "CelestialHaloLens",
+   "declaredExpressions": false,
+   "animateReadsFace": false,
+   "mouthDriven": false,
+   "primitiveCount": 2,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:18",
+    "effect": "LensEffects.cs:187"
+   }
+  },
+  {
+   "id": "neon-mask",
+   "name": "Neon Glow Mask",
+   "category": "scifi",
+   "usesExpressions": false,
+   "line": 19,
+   "className": "NeonMaskLens",
+   "declaredExpressions": false,
+   "animateReadsFace": false,
+   "mouthDriven": false,
+   "primitiveCount": 4,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:19",
+    "effect": "LensEffects.cs:212"
+   }
+  },
+  {
+   "id": "dragon",
+   "name": "Dragon Breath",
+   "category": "fantasy",
+   "usesExpressions": true,
+   "line": 20,
+   "className": "DragonLens",
+   "declaredExpressions": true,
+   "animateReadsFace": true,
+   "mouthDriven": true,
+   "primitiveCount": 5,
+   "status": "qualified",
+   "findings": [],
+   "evidence": {
+    "catalog": "LensCatalog.cs:20",
+    "effect": "LensEffects.cs:231"
+   }
+  }
+ ],
+ "buildScenes": {
+  "referenced": [
+   "Assets/CrushXStartup.unity"
+  ],
+  "missing": []
+ },
+ "editModeTests": {
+  "file": "Assets/Tests/EditMode/LensCatalogTests.cs",
+  "testCases": 5,
+  "assertsExpressionUsage": true
+ },
+ "compilersAvailable": false,
+ "note": "Parsed from source; no Unity compiler is present in this environment, so no compiled verification is claimed. The Android build gate remains a Windows task."
+}
