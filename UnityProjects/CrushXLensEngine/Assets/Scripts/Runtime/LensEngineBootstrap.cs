@@ -13,6 +13,7 @@ namespace CrushX.LensEngine
         private FaceTrackingManager tracking;
         private LensQualityGovernor quality;
         private LensEffectPool pool;
+        private float intensity = .5f;
         private LensEffect effect;
         private Transform effectRoot;
         private LensPersonalization personalization;
@@ -103,6 +104,7 @@ namespace CrushX.LensEngine
             var go = new GameObject("Lens-" + id);
             go.transform.SetParent(parent, false);
             var built = (LensEffect)go.AddComponent(LensCatalog.ResolveType(id));
+            built.Intensity = intensity;
             built.Build();
             go.SetActive(false); // the pool activates what it shows
             return built;
@@ -114,6 +116,7 @@ namespace CrushX.LensEngine
             if (pool == null) { Say("Lens pool not ready"); return false; }
             effect = pool.Show(id);
             if (effect == null) { Say("Lens build failed"); return false; }
+            effect.Intensity = intensity; // pooled lenses keep their own copy; reapply
             activeId = id;
             startAt = Time.unscaledTime;
             personalization.RecordUsage(id);
@@ -139,6 +142,22 @@ namespace CrushX.LensEngine
             personalization.Reset(); ranking = personalization.Ranked(); Say("Local ranking reset");
         }
         public void Say(string message) { notice = message; noticeUntil = Time.unscaledTime + 3; }
+
+        /// <summary>Current lens intensity, 0..1.</summary>
+        public float Intensity { get { return intensity; } }
+
+        /// <summary>Set intensity for the active lens and for everything built later.</summary>
+        public void SetIntensity(float value)
+        {
+            intensity = float.IsNaN(value) ? .5f : Mathf.Clamp01(value);
+            if (effect != null) effect.Intensity = intensity;
+        }
+
+        /// <summary>Relative adjustment from a swipe, clamped to 0..1.</summary>
+        public void AdjustIntensity(float delta)
+        {
+            SetIntensity(intensity + delta);
+        }
 
         /// <summary>Thermal/battery status pushed by the Android host; never invented here.</summary>
         public void SetThermalStatus(string status)

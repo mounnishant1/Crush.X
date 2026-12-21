@@ -8,6 +8,8 @@ namespace CrushX.LensEngine
         private LensEngineBootstrap engine;
         private Vector2 pointerDown;
         private bool touching;
+        private bool adjustingIntensity;
+        private float intensityAtGrab;
         private GUIStyle header, status, button;
         private Texture2D dark;
 
@@ -19,13 +21,28 @@ namespace CrushX.LensEngine
             if (Input.GetKeyDown(KeyCode.Escape)) { NativeLensLifecycle.ExitToCrushX(); return; }
             if (Input.touchCount != 1) { touching = false; return; }
             Touch t = Input.GetTouch(0);
-            if (t.phase == TouchPhase.Began) { pointerDown = t.position; touching = true; }
+            if (t.phase == TouchPhase.Began)
+            {
+                pointerDown = t.position;
+                touching = true;
+                // The right edge is the intensity strip: a vertical drag there must not
+                // be mistaken for a horizontal carousel swipe.
+                adjustingIntensity = t.position.x > Screen.width * .82f;
+                if (adjustingIntensity) intensityAtGrab = engine.Intensity;
+            }
+            if (touching && adjustingIntensity && (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary))
+            {
+                float drag = (intensityAtGrab + (pointerDown.y - t.position.y) / (Screen.height * .5f));
+                engine.SetIntensity(drag);
+                return;
+            }
             if (touching && t.phase == TouchPhase.Ended)
             {
                 Vector2 delta = t.position - pointerDown;
-                if (Mathf.Abs(delta.x) > Screen.width * .16f && Mathf.Abs(delta.y) < Mathf.Abs(delta.x) * .7f)
+                if (!adjustingIntensity && Mathf.Abs(delta.x) > Screen.width * .16f && Mathf.Abs(delta.y) < Mathf.Abs(delta.x) * .7f)
                     engine.Step(delta.x < 0 ? 1 : -1);
                 touching = false;
+                adjustingIntensity = false;
             }
         }
 

@@ -123,7 +123,29 @@ The pool takes an injected factory and destroy hook, so it is tested without AR:
 reuse, deactivation of the outgoing lens, LRU eviction, idempotent clear, and a
 pass over the real catalog proving every lens builds exactly once.
 
-### 2.8 Guards added
+### 2.8 Intensity — a real control, not a number in a manifest
+
+Intensity existed only as a manifest field in the web runtime; on Unity there was
+no such concept, so "intensity" could not change anything the user saw.
+
+- `LensEffect.Intensity` (0..1) clamps out-of-range values and treats NaN as the
+  default, because the value arrives from a slider, an edge swipe and a native
+  bridge — any of which could otherwise freeze a lens;
+- `ExpressionGain` scales expression-driven motion and never reaches zero, so
+  intensity 0 dims a lens instead of disconnecting it from the face;
+- the four expression lenses scale their expression amplitude; robo-helmet's
+  optics close deeper with intensity but always react; lenses that do not use
+  expressions are deliberately unaffected (a global scale would make intensity a
+  volume knob for the whole catalog);
+- `LensEngineBootstrap.SetIntensity/AdjustIntensity` applies to the active lens
+  and to anything built later (pooled lenses carry their own copy, so it is
+  re-applied on switch);
+- `NativeLensUI` gained an intensity strip: a vertical drag starting in the right
+  18% of the screen adjusts intensity and is not mistaken for a carousel swipe;
+- `UnityLensReceiver.SetIntensity("0.7")` for the host, ignoring unparseable
+  payloads.
+
+### 2.9 Guards added
 
 | Guard | What it prevents |
 |---|---|
@@ -142,9 +164,9 @@ pass over the real catalog proving every lens builds exactly once.
 - Browser suites against `/tmp/prod4`: **14/14** — unchanged.
 - `npm run check`: 16 runtime modules, no failures. Bundle: 17 modules,
   284,606 bytes.
-- `npm run check:csharp`: 25 C# files, 0 structural problems.
-- Unity EditMode tests written (not run): 42 total — 14 scene generation, 5
-  catalog, 5 face-mesh expression, 11 quality policy, 7 effect pool.
+- `npm run check:csharp`: 26 C# files, 0 structural problems.
+- Unity EditMode tests written (not run): 46 total — 14 scene generation, 5
+  catalog, 5 face-mesh expression, 11 quality policy, 7 effect pool, 4 intensity.
 - `npm run audit:lens`: 10 lenses, 10 qualified.
 
 Measured in Node (`artifacts/lens/perf.json`, `npm run bench:lens`) — discovery

@@ -4,6 +4,25 @@ namespace CrushX.LensEngine
 {
     public abstract class LensEffect : MonoBehaviour, ILensEffect
     {
+        [Range(0f, 1f)] [SerializeField] private float intensity = .5f;
+
+        /// <summary>
+        /// User-facing intensity, 0..1. Out-of-range and NaN are clamped rather than
+        /// rejected: this value arrives from a slider, a swipe and a native bridge, and
+        /// none of those should be able to freeze a lens.
+        /// </summary>
+        public float Intensity
+        {
+            get { return intensity; }
+            set { intensity = float.IsNaN(value) ? .5f : Mathf.Clamp01(value); }
+        }
+
+        /// <summary>
+        /// Multiplier for expression-driven motion. Kept above zero so intensity 0
+        /// dims a lens instead of disconnecting it from the face.
+        /// </summary>
+        protected float ExpressionGain { get { return .35f + intensity * 1.3f; } }
+
         public abstract string LensId { get; }
         public abstract void Build();
         public virtual void Animate(FaceSample face, float elapsedSeconds) { }
@@ -45,7 +64,7 @@ namespace CrushX.LensEngine
             // that flag. Blink or an open mouth both perk the ears - blink is not
             // available from the mesh provider, mouth is, and a lens that only reacts
             // to blink would be static on device.
-            float perk = Mathf.Clamp01(Mathf.Max(face.Blink, face.MouthOpen)) * 16f;
+            float perk = Mathf.Clamp01(Mathf.Max(face.Blink, face.MouthOpen)) * 16f * ExpressionGain;
             left.localRotation = Quaternion.Euler(0, 0, -7 - perk + Mathf.Sin(t * 3) * 5);
             right.localRotation = Quaternion.Euler(0, 0, 7 + perk - Mathf.Sin(t * 3) * 5);
         }
@@ -69,7 +88,7 @@ namespace CrushX.LensEngine
         {
             left.localRotation = Quaternion.Euler(0, 0, -32 - Mathf.Sin(t * 7) * 6);
             right.localRotation = Quaternion.Euler(0, 0, 32 + Mathf.Sin(t * 7) * 6);
-            tongue.localScale = new Vector3(.055f, .025f + face.MouthOpen * .16f, .035f);
+            tongue.localScale = new Vector3(.055f, .025f + face.MouthOpen * .16f * ExpressionGain, .035f);
         }
     }
 
@@ -180,7 +199,10 @@ namespace CrushX.LensEngine
         }
         public override void Animate(FaceSample face, float t)
         {
-            float blink = face.Blink > .5f || Mathf.Sin(t * .65f) > .995f ? .01f : .065f;
+            // Intensity sets how shut the optics go, never whether they react: at 0
+            // the slit still narrows, at 1 it closes almost completely.
+            float closed = .065f - (.02f + Intensity * .035f);
+            float blink = face.Blink > .5f || Mathf.Sin(t * .65f) > .995f ? closed : .065f;
             leftEye.localScale = new Vector3(.075f, blink, .018f);
             rightEye.localScale = new Vector3(.075f, blink, .018f);
         }
@@ -249,7 +271,7 @@ namespace CrushX.LensEngine
         }
         public override void Animate(FaceSample face, float t)
         {
-            float expression = Mathf.Max(.1f, face.MouthOpen);
+            float expression = Mathf.Max(.1f, face.MouthOpen * ExpressionGain);
             flame.localScale = new Vector3(1 + Mathf.Sin(t * 14) * .2f, expression, 1);
         }
     }

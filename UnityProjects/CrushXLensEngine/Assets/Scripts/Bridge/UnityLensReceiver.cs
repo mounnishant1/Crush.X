@@ -29,6 +29,16 @@ namespace CrushX.LensEngine
         }
         public void ExitCamera(string ignored) { NativeLensLifecycle.ExitToCrushX(); }
 
+        /// <summary>Lens intensity as "0.7". Unparseable payloads are ignored.</summary>
+        public void SetIntensity(string payload)
+        {
+            LensEngineBootstrap e = GetEngine();
+            float value;
+            if (e == null || !float.TryParse(payload, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out value)) return;
+            e.SetIntensity(value);
+        }
+
         /// <summary>Thermal status from the Android host, e.g. "serious". Validated downstream.</summary>
         public void SetThermal(string status)
         {

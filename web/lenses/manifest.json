@@ -1,7 +1,7 @@
 {
  "schema": "crushx-lens-manifest-v1",
  "generatedBy": "tools/lens-audit.mjs",
- "generatedAt": "2026-12-21T11:45:17.460Z",
+ "generatedAt": "2026-12-21T11:46:18.531Z",
  "sourceSha": null,
  "lenses": [
   {
@@ -36,7 +36,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:11",
-    "effect": "LensEffects.cs:28"
+    "effect": "LensEffects.cs:47"
    }
   },
   {
@@ -71,7 +71,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:12",
-    "effect": "LensEffects.cs:55"
+    "effect": "LensEffects.cs:74"
    }
   },
   {
@@ -106,7 +106,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:13",
-    "effect": "LensEffects.cs:77"
+    "effect": "LensEffects.cs:96"
    }
   },
   {
@@ -141,7 +141,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:14",
-    "effect": "LensEffects.cs:95"
+    "effect": "LensEffects.cs:114"
    }
   },
   {
@@ -176,7 +176,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:15",
-    "effect": "LensEffects.cs:116"
+    "effect": "LensEffects.cs:135"
    }
   },
   {
@@ -211,7 +211,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:16",
-    "effect": "LensEffects.cs:138"
+    "effect": "LensEffects.cs:157"
    }
   },
   {
@@ -246,7 +246,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:17",
-    "effect": "LensEffects.cs:166"
+    "effect": "LensEffects.cs:185"
    }
   },
   {
@@ -281,7 +281,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:18",
-    "effect": "LensEffects.cs:190"
+    "effect": "LensEffects.cs:212"
    }
   },
   {
@@ -316,7 +316,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:19",
-    "effect": "LensEffects.cs:215"
+    "effect": "LensEffects.cs:237"
    }
   },
   {
@@ -351,7 +351,7 @@
    "findings": [],
    "evidence": {
     "catalog": "LensCatalog.cs:20",
-    "effect": "LensEffects.cs:234"
+    "effect": "LensEffects.cs:256"
    }
   }
  ]
