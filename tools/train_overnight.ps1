@@ -102,7 +102,11 @@ try {
     $dsArgs = @("aurax.gpu.dataset", "--version", $DatasetVersion)
     if ($Provisional -or $AllowUnapprovedData) { $dsArgs += "--provisional" }
     Invoke-Aurax -Arguments $dsArgs | Out-Null
-    $manifest = Get-Content (Join-Path $Repo "artifacts\gpu\sft_manifest.json") -Raw | ConvertFrom-Json
+    # Read this dataset version's own manifest: the top-level file is only a
+    # pointer to the most recent build of either version.
+    $manifestPath = Join-Path $Repo ("artifacts\gpu\sft_manifest_{0}_{1}.json" -f $DatasetVersion, $(if ($Provisional -or $AllowUnapprovedData) { "provisional" } else { "approved" }))
+    if (-not (Test-Path $manifestPath)) { throw "SFT manifest missing: $manifestPath" }
+    $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
     Write-Host ("trainable stages: {0}" -f ($manifest.trainable_stages -join ", "))
     Write-Host ("skipped stages  : {0}" -f ($manifest.skipped_stages -join ", "))
     Write-Host ("total examples  : {0}" -f $manifest.total_examples)

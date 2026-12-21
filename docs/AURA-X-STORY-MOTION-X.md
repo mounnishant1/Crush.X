@@ -82,7 +82,7 @@ candidate, not the accepted dataset):
 
 | Metric | Value |
 |---|---|
-| Rows after dedupe | **1,385** (train 980 / validation 192 / test 213) |
+| Rows after dedupe | **1,385** (train 980 / validation 177 / test 228) |
 | Specialist rows | **314** across all 10 specialists |
 | Families | 14: technical_qa, source_reasoning, bug_diagnosis, corrective_patch, architecture_decision, gesture_conflict, animation_math, performance_analysis, regression_test, collaboration, failure_recovery, release_readiness, negative, ambiguous |
 | Transitions covered | **11/11** |
@@ -120,8 +120,14 @@ human-authored `provenance.gold` answer. A row without one produces nothing, so
 the stage cannot be filled with model-generated reasoning. It runs before L, so
 the independent regression stage still runs last.
 
-Provisional SFT build: **4,220 examples** across stages A, B, E, G, K, **S (215)**.
+Provisional SFT build: **4,164 examples** across stages A, B, E, G, K, **S (210)**.
 Approved-only build: **0** — because the review ledger is empty.
+
+SFT manifests are now written per **(version, mode)** —
+`artifacts/gpu/sft_manifest_v3_provisional.json` — after a real bug was found: the
+shared `sft_manifest_provisional.json` let the test suite's v2 build silently
+replace v3's evidence. The top-level file is now a documented pointer, and
+`test_sft_manifest_is_per_version_and_mode` fails if that regresses.
 
 ## 6. Evaluation — what can be measured without a model
 

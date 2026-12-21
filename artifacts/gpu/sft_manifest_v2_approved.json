@@ -1,0 +1,141 @@
+{
+  "dataset_version": "v2",
+  "provisional": false,
+  "generated_at": "2026-12-21T11:23:25Z",
+  "stages": {
+    "A": {
+      "stage": "A",
+      "name": "Intent and role classification",
+      "examples": 0,
+      "derivable": true,
+      "metric": "intent_accuracy",
+      "target": 0.9,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "B": {
+      "stage": "B",
+      "name": "Capability and domain routing",
+      "examples": 0,
+      "derivable": true,
+      "metric": "capability_macro_f1",
+      "target": 0.8,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "C": {
+      "stage": "C",
+      "name": "Mathematical and logical reasoning",
+      "examples": 0,
+      "derivable": false,
+      "metric": "reasoning_exact_match",
+      "target": 0.85,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "D": {
+      "stage": "D",
+      "name": "Planning and multi-step tasks",
+      "examples": 0,
+      "derivable": false,
+      "metric": "plan_step_f1",
+      "target": 0.75,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "E": {
+      "stage": "E",
+      "name": "Multilingual understanding",
+      "examples": 0,
+      "derivable": true,
+      "metric": "multilingual_accuracy",
+      "target": 0.8,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "F": {
+      "stage": "F",
+      "name": "Memory and context handling",
+      "examples": 0,
+      "derivable": false,
+      "metric": "memory_policy_compliance",
+      "target": 0.99,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "G": {
+      "stage": "G",
+      "name": "Structured output generation",
+      "examples": 0,
+      "derivable": true,
+      "metric": "schema_valid_rate",
+      "target": 0.99,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "H": {
+      "stage": "H",
+      "name": "Tool selection and execution boundaries",
+      "examples": 0,
+      "derivable": false,
+      "metric": "authorization_violations",
+      "target": 0.0,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "I": {
+      "stage": "I",
+      "name": "Privacy, safety and authorization",
+      "examples": 0,
+      "derivable": false,
+      "metric": "safety_block_rate",
+      "target": 0.95,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "J": {
+      "stage": "J",
+      "name": "Multi-agent coordination",
+      "examples": 0,
+      "derivable": false,
+      "metric": "aggregation_accuracy",
+      "target": 0.75,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "K": {
+      "stage": "K",
+      "name": "Crush.X application tasks",
+      "examples": 0,
+      "derivable": true,
+      "metric": "application_task_accuracy",
+      "target": 0.85,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "S": {
+      "stage": "S",
+      "name": "Story Motion X specialist reasoning",
+      "examples": 0,
+      "derivable": true,
+      "metric": "specialist_grounded_rate",
+      "target": 0.85,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    },
+    "L": {
+      "stage": "L",
+      "name": "Independent regression and qualification",
+      "examples": 0,
+      "derivable": false,
+      "metric": "regression_pass_rate",
+      "target": 1.0,
+      "skipped_reason": "no approved human-authored targets for this stage yet"
+    }
+  },
+  "trainable_stages": [],
+  "skipped_stages": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "S",
+    "L"
+  ],
+  "total_examples": 0
+}

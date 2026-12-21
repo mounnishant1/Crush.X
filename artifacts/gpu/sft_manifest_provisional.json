@@ -1,17 +1,19 @@
 {
-  "dataset_version": "v2",
+  "schema": "aurax-sft-latest-v1",
+  "note": "last build of this mode; authoritative per-version files are sft_manifest_<version>_<mode>.json",
+  "dataset_version": "v3",
   "provisional": true,
-  "generated_at": "2026-12-21T11:22:18Z",
+  "generated_at": "2026-12-21T11:23:34Z",
   "stages": {
     "A": {
       "stage": "A",
       "name": "Intent and role classification",
-      "examples": 958,
+      "examples": 1157,
       "derivable": true,
       "metric": "intent_accuracy",
       "target": 0.9,
-      "path": "datasets/v2/sft/stage_A_provisional.jsonl",
-      "sha256": "c501fa357f96227d5d1e0f51048c4ed3ce0edd60177c9cea44e5c00b82605bb7",
+      "path": "datasets/v3/sft/stage_A_provisional.jsonl",
+      "sha256": "0f4bdd086a9348ac71158f5d885ef9a9f232740518782a1ff2bd292be156765e",
       "languages": [
         "ar",
         "en",
@@ -25,12 +27,12 @@
     "B": {
       "stage": "B",
       "name": "Capability and domain routing",
-      "examples": 958,
+      "examples": 1157,
       "derivable": true,
       "metric": "capability_macro_f1",
       "target": 0.8,
-      "path": "datasets/v2/sft/stage_B_provisional.jsonl",
-      "sha256": "8f2040fa6a0b3f239d7ddc858943756250ffb0f4737f5129614e8f8744e4c602",
+      "path": "datasets/v3/sft/stage_B_provisional.jsonl",
+      "sha256": "fc279b2550e2a465c4e699983610b04e427373d0d21294f6110e3de9e5591ede",
       "languages": [
         "ar",
         "en",
@@ -62,12 +64,12 @@
     "E": {
       "stage": "E",
       "name": "Multilingual understanding",
-      "examples": 39,
+      "examples": 36,
       "derivable": true,
       "metric": "multilingual_accuracy",
       "target": 0.8,
-      "path": "datasets/v2/sft/stage_E_provisional.jsonl",
-      "sha256": "460a9c582b3d60ed97beb0e7b334d9bcd0d832608c583645cb7c6ef44f9eaf17",
+      "path": "datasets/v3/sft/stage_E_provisional.jsonl",
+      "sha256": "00f356db129ab76f0ef2645af345af3a60e9ed49b0f38574ee53ab9415893324",
       "languages": [
         "ar",
         "es",
@@ -89,12 +91,12 @@
     "G": {
       "stage": "G",
       "name": "Structured output generation",
-      "examples": 958,
+      "examples": 1157,
       "derivable": true,
       "metric": "schema_valid_rate",
       "target": 0.99,
-      "path": "datasets/v2/sft/stage_G_provisional.jsonl",
-      "sha256": "09750dba4225b66519e9d873e2ee1dc32df3a7f4bc364ced87e95e55432f28fd",
+      "path": "datasets/v3/sft/stage_G_provisional.jsonl",
+      "sha256": "32adb61909fdb7fe5419a4439a974d08bc8aa38b141a8e63b0d21121cb699711",
       "languages": [
         "ar",
         "en",
@@ -135,12 +137,12 @@
     "K": {
       "stage": "K",
       "name": "Crush.X application tasks",
-      "examples": 459,
+      "examples": 447,
       "derivable": true,
       "metric": "application_task_accuracy",
       "target": 0.85,
-      "path": "datasets/v2/sft/stage_K_provisional.jsonl",
-      "sha256": "5db336b12638c267fb10cd7930f6b843feea9fb8c1566d6979915635059a84ad",
+      "path": "datasets/v3/sft/stage_K_provisional.jsonl",
+      "sha256": "70d5f48b55b378d88f222d262aa307b7e0977741b154d57d2156c9fcc27f0b22",
       "languages": [
         "ar",
         "en",
@@ -154,11 +156,16 @@
     "S": {
       "stage": "S",
       "name": "Story Motion X specialist reasoning",
-      "examples": 0,
+      "examples": 210,
       "derivable": true,
       "metric": "specialist_grounded_rate",
       "target": 0.85,
-      "skipped_reason": "no rows matched this stage"
+      "path": "datasets/v3/sft/stage_S_provisional.jsonl",
+      "sha256": "9406669f5567f196274dcad0cc8f1e805c07bcf66d76670a0c9e9a1985ed4fd5",
+      "languages": [
+        "en",
+        "hinglish"
+      ]
     },
     "L": {
       "stage": "L",
@@ -175,7 +182,8 @@
     "B",
     "E",
     "G",
-    "K"
+    "K",
+    "S"
   ],
   "skipped_stages": [
     "C",
@@ -184,8 +192,7 @@
     "H",
     "I",
     "J",
-    "S",
     "L"
   ],
-  "total_examples": 3372
+  "total_examples": 4164
 }

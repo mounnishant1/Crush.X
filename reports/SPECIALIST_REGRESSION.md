@@ -1,6 +1,6 @@
 # Specialist regression report — Story Motion X
 
-Generated 2026-12-21T11:21:11Z from `artifacts/aurax/specialist-eval.json`.
+Generated 2026-12-21T11:23:12Z from `artifacts/aurax/specialist-eval.json`.
 
 ## Dataset-side gates (measurable without a model)
 

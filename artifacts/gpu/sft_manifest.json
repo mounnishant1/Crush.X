@@ -1,9 +1,98 @@
 {
   "schema": "aurax-sft-manifest-v2",
-  "latest_mode": "approved",
+  "latest_mode": "provisional",
   "modes": {
-    "provisional": {
-      "generated_at": "2026-12-21T11:22:18Z",
+    "v3:provisional": {
+      "generated_at": "2026-12-21T11:23:34Z",
+      "dataset_version": "v3",
+      "total_examples": 4164,
+      "trainable_stages": [
+        "A",
+        "B",
+        "E",
+        "G",
+        "K",
+        "S"
+      ],
+      "skipped_stages": [
+        "C",
+        "D",
+        "F",
+        "H",
+        "I",
+        "J",
+        "L"
+      ],
+      "stages": {
+        "A": {
+          "examples": 1157,
+          "path": "datasets/v3/sft/stage_A_provisional.jsonl",
+          "sha256": "0f4bdd086a9348ac71158f5d885ef9a9f232740518782a1ff2bd292be156765e"
+        },
+        "B": {
+          "examples": 1157,
+          "path": "datasets/v3/sft/stage_B_provisional.jsonl",
+          "sha256": "fc279b2550e2a465c4e699983610b04e427373d0d21294f6110e3de9e5591ede"
+        },
+        "C": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "D": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "E": {
+          "examples": 36,
+          "path": "datasets/v3/sft/stage_E_provisional.jsonl",
+          "sha256": "00f356db129ab76f0ef2645af345af3a60e9ed49b0f38574ee53ab9415893324"
+        },
+        "F": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "G": {
+          "examples": 1157,
+          "path": "datasets/v3/sft/stage_G_provisional.jsonl",
+          "sha256": "32adb61909fdb7fe5419a4439a974d08bc8aa38b141a8e63b0d21121cb699711"
+        },
+        "H": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "I": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "J": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        },
+        "K": {
+          "examples": 447,
+          "path": "datasets/v3/sft/stage_K_provisional.jsonl",
+          "sha256": "70d5f48b55b378d88f222d262aa307b7e0977741b154d57d2156c9fcc27f0b22"
+        },
+        "S": {
+          "examples": 210,
+          "path": "datasets/v3/sft/stage_S_provisional.jsonl",
+          "sha256": "9406669f5567f196274dcad0cc8f1e805c07bcf66d76670a0c9e9a1985ed4fd5"
+        },
+        "L": {
+          "examples": 0,
+          "path": null,
+          "sha256": null
+        }
+      }
+    },
+    "v2:provisional": {
+      "generated_at": "2026-12-21T11:23:24Z",
       "dataset_version": "v2",
       "total_examples": 3372,
       "trainable_stages": [
@@ -91,8 +180,8 @@
         }
       }
     },
-    "approved": {
-      "generated_at": "2026-12-21T11:22:18Z",
+    "v2:approved": {
+      "generated_at": "2026-12-21T11:23:25Z",
       "dataset_version": "v2",
       "total_examples": 0,
       "trainable_stages": [],

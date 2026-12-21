@@ -426,3 +426,22 @@ def test_reports_are_generated_from_the_artefact(tmp_path):
     assert "no scores" in cap
     if decision:
         assert decision["decision"] in reg
+
+
+def test_sft_manifest_is_per_version_and_mode(dataset_v3):
+    """A v2 build must not be able to overwrite v3's evidence.
+
+    This was a real bug: the test suite runs a v2 build, and the shared
+    `sft_manifest_provisional.json` meant running the tests silently replaced the
+    v3 manifest with v2's.
+    """
+    from aurax.gpu.dataset import build_all
+
+    v3_path = PATHS.root / "artifacts/gpu/sft_manifest_v3_provisional.json"
+    before = v3_path.read_text() if v3_path.exists() else None
+    dataset_v2 = load_dataset("v2")
+    build_all(dataset_v2, "v2", provisional=True)
+    after = v3_path.read_text() if v3_path.exists() else None
+    assert before == after, "a v2 build changed the v3 manifest"
+    v2_path = PATHS.root / "artifacts/gpu/sft_manifest_v2_provisional.json"
+    assert v2_path.exists()

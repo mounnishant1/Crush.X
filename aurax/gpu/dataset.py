@@ -180,11 +180,20 @@ def build_all(dataset: Dataset, version: str, *, provisional: bool) -> dict[str,
     # Writing one must never erase evidence of the other.
     mode = "provisional" if provisional else "approved"
     manifest_dir = PATHS.artifact_dir("gpu")
-    write_json(manifest_dir / f"sft_manifest_{mode}.json", report)
+    # Evidence is per (version, mode). A v2 build used to overwrite the v3
+    # provisional manifest because both wrote `sft_manifest_provisional.json`;
+    # the test suite runs a v2 build, which silently replaced the v3 evidence.
+    write_json(manifest_dir / f"sft_manifest_{version}_{mode}.json", report)
+    # `sft_manifest_<mode>.json` is now only a pointer to the most recent build
+    # of that mode, and says which dataset version it describes.
+    write_json(manifest_dir / f"sft_manifest_{mode}.json",
+               {"schema": "aurax-sft-latest-v1", "note": "last build of this mode; "
+                "authoritative per-version files are sft_manifest_<version>_<mode>.json",
+                "dataset_version": version, **report})
     combined_path = manifest_dir / "sft_manifest.json"
     combined = read_json(combined_path, default={}) or {}
     modes = combined.get("modes", {})
-    modes[mode] = {
+    modes[f"{version}:{mode}"] = {
         "generated_at": report.get("generated_at"),
         "dataset_version": version,
         "total_examples": report["total_examples"],

@@ -1,6 +1,6 @@
 {
   "schema": "aurax-promotion-decision-v1",
-  "generated_at": "2026-12-21T11:21:10Z",
+  "generated_at": "2026-12-21T11:23:12Z",
   "decision": "REJECT",
   "promote": false,
   "candidate_adapter": null,

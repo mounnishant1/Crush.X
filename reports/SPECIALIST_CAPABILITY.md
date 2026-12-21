@@ -1,6 +1,6 @@
 # Specialist capability report — Story Motion X
 
-Generated 2026-12-21T11:21:11Z from `artifacts/aurax/specialist-eval.json`.
+Generated 2026-12-21T11:23:12Z from `artifacts/aurax/specialist-eval.json`.
 
 **No adapter has been trained and no model is present, so this report contains no scores.** It states what evidence exists for each specialist and what is missing. A capability is only claimed after a candidate beats the base model on these held-out rows and clears the promotion gate.
 
