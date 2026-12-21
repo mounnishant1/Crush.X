@@ -13,15 +13,21 @@ from aurax.config import RELEASE
 
 
 def test_registry_counts_and_integrity(registry):
-    assert len(registry.agents) == 35
-    assert len(registry.capabilities) == 86
-    assert len(registry.engines) == 20
+    # The invariant that matters is "every claim has evidence", not a fixed
+    # number: Story Motion X added specialist agents, and a hardcoded 35 would
+    # have to be edited (and could then be edited wrongly) on every addition.
+    from aurax.registry import authoring
     from aurax.registry.verify import verify
 
+    assert len(registry.agents) == authoring.EXPECTED_COUNTS["agents"]
+    assert len(registry.capabilities) == authoring.EXPECTED_COUNTS["capabilities"]
+    assert len(registry.engines) == authoring.EXPECTED_COUNTS["engines"]
+    assert len(registry.agents) >= 35, "the original 35 agents must still be present"
     results = verify(registry)
     failed = [r for r in results if not r.ok]
     assert not failed, failed[:3]
-    assert len(results) == 141, "expected 20 engines + 35 agents + 86 capabilities"
+    assert len(results) == (len(registry.engines) + len(registry.agents)
+                            + len(registry.capabilities))
 
 
 def test_every_capability_points_at_a_real_agent_and_engine(registry):

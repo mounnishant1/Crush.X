@@ -22,7 +22,7 @@ from ..utils import now_iso, read_json, sha256_file, write_json
 from .stages import STAGES, Stage, select_rows
 
 #: Stages whose target is derivable from row labels alone.
-DERIVABLE_STAGES = {"A", "B", "E", "G", "K"}
+DERIVABLE_STAGES = {"A", "B", "E", "G", "K", "S"}
 
 CHAT_TEMPLATE = (
     "<|im_start|>system\n{system}<|im_end|>\n"
@@ -75,6 +75,17 @@ def _targets(row: dict, stage_key: str) -> dict[str, Any] | None:
     if stage_key == "G":
         return {"ok": True, "capability": labels.get("capability"),
                 "agent": labels.get("agent")}
+    if stage_key == "S":
+        # Specialist reasoning is derivable only from an authored gold answer.
+        gold = (row.get("provenance") or {}).get("gold")
+        if not gold:
+            return None
+        return {
+            "agent": labels.get("agent"),
+            "capability": labels.get("capability"),
+            "answer": gold,
+            "sources": [s.get("path") for s in ((row.get("provenance") or {}).get("sources") or [])],
+        }
     if stage_key == "K":
         capability = labels.get("capability", "")
         if not capability.startswith(("lens.", "capture.", "post.", "reel.", "msg.",

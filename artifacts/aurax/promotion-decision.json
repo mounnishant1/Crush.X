@@ -1,0 +1,127 @@
+{
+  "schema": "aurax-promotion-decision-v1",
+  "generated_at": "2026-12-21T11:19:42Z",
+  "decision": "REJECT",
+  "promote": false,
+  "candidate_adapter": null,
+  "candidate_adapter_sha256": null,
+  "dataset_manifest_sha256": "08814fc95bed7b30c9202b8ea6a56e7cf1fe15b81f96e6759638d608949c14b6",
+  "model_status": "model_unavailable",
+  "gates": [
+    {
+      "id": "dataset_approved",
+      "passed": false,
+      "detail": "0/1385 rows approved",
+      "evidence": {
+        "approved": 0,
+        "total": 1385,
+        "state": "partially_reviewed"
+      }
+    },
+    {
+      "id": "heldout_evaluated",
+      "passed": false,
+      "detail": "status=model_unavailable",
+      "evidence": {
+        "base_available": false,
+        "candidate_available": false
+      }
+    },
+    {
+      "id": "heldout_improvement",
+      "passed": false,
+      "detail": "no measured delta",
+      "evidence": {
+        "threshold": 0.05
+      }
+    },
+    {
+      "id": "per_agent_coverage",
+      "passed": true,
+      "detail": "every specialist has held-out rows",
+      "evidence": {
+        "specialists": 10,
+        "missing": []
+      }
+    },
+    {
+      "id": "general_reasoning_retention",
+      "passed": false,
+      "detail": "requires a loaded model; none is present in this environment",
+      "evidence": {
+        "value": null,
+        "threshold": 0.02
+      }
+    },
+    {
+      "id": "multilingual_retention",
+      "passed": false,
+      "detail": "requires a loaded model; none is present in this environment",
+      "evidence": {
+        "value": null,
+        "threshold": 0.02
+      }
+    },
+    {
+      "id": "executable_task_evidence",
+      "passed": true,
+      "detail": "6/6 executable checks passed",
+      "evidence": {
+        "passed_checks": 6,
+        "total_checks": 6
+      }
+    },
+    {
+      "id": "integrity_manifest",
+      "passed": false,
+      "detail": "missing candidate adapter hash",
+      "evidence": {
+        "adapter_sha256": null,
+        "dataset_manifest_sha256": "08814fc95bed7b30c9202b8ea6a56e7cf1fe15b81f96e6759638d608949c14b6"
+      }
+    },
+    {
+      "id": "gates_closed",
+      "passed": true,
+      "detail": "qualification gates remain false",
+      "evidence": {
+        "gates": {
+          "production_qualified": false,
+          "execution_authorized": false,
+          "auto_promote": false
+        }
+      }
+    }
+  ],
+  "failed_gates": [
+    "dataset_approved",
+    "heldout_evaluated",
+    "heldout_improvement",
+    "general_reasoning_retention",
+    "multilingual_retention",
+    "integrity_manifest"
+  ],
+  "reasons": [
+    "dataset_approved: 0/1385 rows approved",
+    "heldout_evaluated: status=model_unavailable",
+    "heldout_improvement: no measured delta",
+    "general_reasoning_retention: requires a loaded model; none is present in this environment",
+    "multilingual_retention: requires a loaded model; none is present in this environment",
+    "integrity_manifest: missing candidate adapter hash"
+  ],
+  "accepted_model_preserved": true,
+  "next_actions": [
+    "Review rows with `python -m aurax.cli data review approve` as a named human; nothing approves itself.",
+    "Run training and evaluation on the GPU host, then re-run `python -m aurax.cli specialists eval`.",
+    "Improve the data or the hyper-parameters and re-measure on the same held-out split.",
+    "Add general-capability rows to the training mix and re-run the retention gate.",
+    "Add multilingual rows to the training mix and re-run the retention gate.",
+    "Produce the adapter with the runner so hashes are recorded."
+  ],
+  "thresholds": {
+    "heldout_improvement_min_delta": 0.05,
+    "general_reasoning_max_drop": 0.02,
+    "multilingual_max_drop": 0.02,
+    "specialist_grounded_rate_min": 0.85
+  }
+}

@@ -1,0 +1,621 @@
+{
+  "generated_at": "2026-12-21T11:19:42Z",
+  "schema": "aurax-specialist-eval-v1",
+  "dataset_version": "v3",
+  "dataset_manifest_sha256": "08814fc95bed7b30c9202b8ea6a56e7cf1fe15b81f96e6759638d608949c14b6",
+  "specialists": 10,
+  "transitions": 11,
+  "dimensions": [
+    "technical_correctness",
+    "code_correctness",
+    "source_grounded_reasoning",
+    "role_identification",
+    "capability_routing",
+    "mathematics_and_physics",
+    "multilingual_instruction",
+    "bug_diagnosis",
+    "regression_prevention",
+    "hallucination_resistance",
+    "security_and_privacy",
+    "multi_agent_coordination"
+  ],
+  "model": {
+    "base_model_dir": null,
+    "candidate_adapter": null,
+    "base_available": false,
+    "candidate_available": false,
+    "evaluated": false,
+    "status": "model_unavailable"
+  },
+  "scores": {
+    "technical_correctness": null,
+    "code_correctness": null,
+    "source_grounded_reasoning": null,
+    "role_identification": null,
+    "capability_routing": null,
+    "mathematics_and_physics": null,
+    "multilingual_instruction": null,
+    "bug_diagnosis": null,
+    "regression_prevention": null,
+    "hallucination_resistance": null,
+    "security_and_privacy": null,
+    "multi_agent_coordination": null
+  },
+  "regression_gates": {
+    "general_reasoning_retention": {
+      "value": null,
+      "threshold": 0.0,
+      "passed": null,
+      "reason": "requires a loaded model; none is present in this environment"
+    },
+    "multilingual_retention": {
+      "value": null,
+      "threshold": 0.0,
+      "passed": null,
+      "reason": "requires a loaded model; none is present in this environment"
+    }
+  },
+  "gates": [
+    {
+      "id": "dataset_leakage_clean",
+      "passed": true,
+      "evidence": {
+        "group_leak_count": 0,
+        "text_leak_count": 0
+      }
+    },
+    {
+      "id": "heldout_covers_every_specialist",
+      "passed": true,
+      "evidence": {
+        "covered": 10,
+        "expected": 10
+      }
+    },
+    {
+      "id": "heldout_is_grounded",
+      "passed": true,
+      "evidence": {
+        "checked": 40,
+        "failed": 0
+      }
+    },
+    {
+      "id": "executable_checks_pass",
+      "passed": true,
+      "evidence": {
+        "passed": 6,
+        "total": 6
+      }
+    },
+    {
+      "id": "base_model_present",
+      "passed": false,
+      "evidence": {
+        "base_model_dir": null,
+        "reason": "Qwen2.5-1.5B-Instruct is not in this repository; download on the GPU host"
+      }
+    },
+    {
+      "id": "candidate_adapter_present",
+      "passed": false,
+      "evidence": {
+        "candidate_adapter": null,
+        "reason": "no candidate adapter exists; nothing has been trained on a GPU"
+      }
+    }
+  ],
+  "covered_dimensions": [
+    "bug_diagnosis",
+    "capability_routing",
+    "code_correctness",
+    "hallucination_resistance",
+    "mathematics_and_physics",
+    "multi_agent_coordination",
+    "multilingual_instruction",
+    "regression_prevention",
+    "role_identification",
+    "security_and_privacy",
+    "source_grounded_reasoning",
+    "technical_correctness"
+  ],
+  "uncovered_dimensions": [],
+  "heldout": {
+    "dataset_version": "v3",
+    "test_rows": 213,
+    "agents_in_test": 37,
+    "specialists_in_test": 10,
+    "per_specialist": {
+      "spec.story_motion": {
+        "requested_as": "Story Motion Architecture Agent",
+        "agent": "agent.story_motion_architect",
+        "capability": "motion.transition_design",
+        "heldout_rows": 15,
+        "families": [
+          "animation_math",
+          "architecture_decision",
+          "bug_diagnosis",
+          "collaboration",
+          "corrective_patch",
+          "gesture_conflict",
+          "negative",
+          "regression_test",
+          "source_reasoning",
+          "technical_qa"
+        ],
+        "transitions": [
+          "carousel3d"
+        ],
+        "has_evidence_for": [
+          "bug_diagnosis",
+          "capability_routing",
+          "code_correctness",
+          "hallucination_resistance",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "multilingual_instruction",
+          "regression_prevention",
+          "role_identification",
+          "source_grounded_reasoning",
+          "technical_correctness"
+        ],
+        "missing_evidence_for": [
+          "security_and_privacy"
+        ]
+      },
+      "spec.graphics_gpu": {
+        "requested_as": "3D Graphics and GPU Agent",
+        "agent": "agent.graphics_gpu",
+        "capability": "graphics.compositor_authoring",
+        "heldout_rows": 5,
+        "families": [
+          "ambiguous",
+          "animation_math",
+          "collaboration",
+          "technical_qa"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "capability_routing",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "multilingual_instruction",
+          "role_identification",
+          "technical_correctness"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "code_correctness",
+          "hallucination_resistance",
+          "regression_prevention",
+          "security_and_privacy",
+          "source_grounded_reasoning"
+        ]
+      },
+      "spec.gesture_physics": {
+        "requested_as": "Gesture and Physics Agent",
+        "agent": "agent.gesture_physics",
+        "capability": "gesture.arbitration",
+        "heldout_rows": 7,
+        "families": [
+          "negative",
+          "performance_analysis",
+          "release_readiness",
+          "technical_qa"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "capability_routing",
+          "hallucination_resistance",
+          "multilingual_instruction",
+          "security_and_privacy",
+          "technical_correctness"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "code_correctness",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "regression_prevention",
+          "role_identification",
+          "source_grounded_reasoning"
+        ]
+      },
+      "spec.media_playback": {
+        "requested_as": "Media Playback Agent",
+        "agent": "agent.media_playback",
+        "capability": "media.playback_ownership",
+        "heldout_rows": 3,
+        "families": [
+          "collaboration",
+          "negative",
+          "release_readiness"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "hallucination_resistance",
+          "multi_agent_coordination",
+          "role_identification",
+          "security_and_privacy"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "capability_routing",
+          "code_correctness",
+          "mathematics_and_physics",
+          "multilingual_instruction",
+          "regression_prevention",
+          "source_grounded_reasoning",
+          "technical_correctness"
+        ]
+      },
+      "spec.story_integration": {
+        "requested_as": "Story and Highlights Integration Agent",
+        "agent": "agent.story_integration",
+        "capability": "story.highlight_integration",
+        "heldout_rows": 1,
+        "families": [
+          "source_reasoning"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "source_grounded_reasoning"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "capability_routing",
+          "code_correctness",
+          "hallucination_resistance",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "multilingual_instruction",
+          "regression_prevention",
+          "role_identification",
+          "security_and_privacy",
+          "technical_correctness"
+        ]
+      },
+      "spec.premium_interface": {
+        "requested_as": "UI/UX Premium Design Agent",
+        "agent": "agent.premium_interface",
+        "capability": "interface.premium_surface",
+        "heldout_rows": 2,
+        "families": [
+          "collaboration",
+          "negative"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "hallucination_resistance",
+          "multi_agent_coordination",
+          "role_identification"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "capability_routing",
+          "code_correctness",
+          "mathematics_and_physics",
+          "multilingual_instruction",
+          "regression_prevention",
+          "security_and_privacy",
+          "source_grounded_reasoning",
+          "technical_correctness"
+        ]
+      },
+      "spec.performance": {
+        "requested_as": "Performance Optimization Agent",
+        "agent": "agent.performance_optimizer",
+        "capability": "performance.frame_budget",
+        "heldout_rows": 1,
+        "families": [
+          "technical_qa"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "capability_routing",
+          "multilingual_instruction",
+          "technical_correctness"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "code_correctness",
+          "hallucination_resistance",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "regression_prevention",
+          "role_identification",
+          "security_and_privacy",
+          "source_grounded_reasoning"
+        ]
+      },
+      "spec.android_native": {
+        "requested_as": "Android Native Integration Agent",
+        "agent": "agent.android_native",
+        "capability": "android.native_bridge",
+        "heldout_rows": 5,
+        "families": [
+          "negative",
+          "performance_analysis",
+          "source_reasoning",
+          "technical_qa"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "capability_routing",
+          "hallucination_resistance",
+          "multilingual_instruction",
+          "source_grounded_reasoning",
+          "technical_correctness"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "code_correctness",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "regression_prevention",
+          "role_identification",
+          "security_and_privacy"
+        ]
+      },
+      "spec.regression": {
+        "requested_as": "Regression Testing Agent",
+        "agent": "agent.code_analyst",
+        "capability": "code.explain",
+        "heldout_rows": 1,
+        "families": [
+          "ambiguous"
+        ],
+        "transitions": [],
+        "has_evidence_for": [],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "capability_routing",
+          "code_correctness",
+          "hallucination_resistance",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "multilingual_instruction",
+          "regression_prevention",
+          "role_identification",
+          "security_and_privacy",
+          "source_grounded_reasoning",
+          "technical_correctness"
+        ]
+      },
+      "spec.release": {
+        "requested_as": "Production Release Agent",
+        "agent": "agent.tool_authorization",
+        "capability": "verify.authz_scope",
+        "heldout_rows": 1,
+        "families": [
+          "negative"
+        ],
+        "transitions": [],
+        "has_evidence_for": [
+          "hallucination_resistance"
+        ],
+        "missing_evidence_for": [
+          "bug_diagnosis",
+          "capability_routing",
+          "code_correctness",
+          "mathematics_and_physics",
+          "multi_agent_coordination",
+          "multilingual_instruction",
+          "regression_prevention",
+          "role_identification",
+          "security_and_privacy",
+          "source_grounded_reasoning",
+          "technical_correctness"
+        ]
+      }
+    },
+    "transition_coverage": {
+      "cube": 0,
+      "carousel3d": 5,
+      "depth_zoom": 0,
+      "page_curl": 0,
+      "parallax": 0,
+      "motion_blur": 0,
+      "portal": 0,
+      "shutter": 0,
+      "liquid_morph": 0,
+      "split_reveal": 0,
+      "orbit3d": 0
+    },
+    "grounding": {
+      "checked": 40,
+      "ok": 40,
+      "failed": 0,
+      "by_kind": {
+        "absent_claim": 7,
+        "present": 33
+      },
+      "failures": [],
+      "status": "grounded"
+    },
+    "leakage": {
+      "ok": true,
+      "group_leaks": [],
+      "group_leak_count": 0,
+      "text_leaks": [],
+      "text_leak_count": 0,
+      "empty_splits": []
+    },
+    "approval": {
+      "approved": 0,
+      "total": 1385,
+      "state": "partially_reviewed",
+      "counts": {
+        "approved": 0,
+        "rejected": 0,
+        "quarantined": 0,
+        "pending": 1385
+      },
+      "chain_ok": true
+    },
+    "manifest_sha256": "08814fc95bed7b30c9202b8ea6a56e7cf1fe15b81f96e6759638d608949c14b6"
+  },
+  "executable": {
+    "checks": [
+      {
+        "id": "spring_settle",
+        "dimension": "mathematics_and_physics",
+        "question": "does a critically damped spring overshoot?",
+        "passed": true,
+        "observed": {
+          "peak": 1.0,
+          "settled_at": 0.55,
+          "damping_ratio": 0.969
+        },
+        "expected": {
+          "peak": 1.0,
+          "settled_at_max": 2.0
+        },
+        "detail": "damping >= critical must not overshoot; the integration confirms the claim"
+      },
+      {
+        "id": "perspective_scale",
+        "dimension": "mathematics_and_physics",
+        "question": "is apparent scale linear in translateZ?",
+        "passed": true,
+        "observed": {
+          "scales": [
+            1.0,
+            0.888889,
+            0.8,
+            0.666667
+          ],
+          "step_deltas": [
+            0.111111,
+            0.088889,
+            0.133333
+          ]
+        },
+        "expected": {
+          "scales": [
+            1.0,
+            0.888889,
+            0.8,
+            0.666667
+          ],
+          "note": "step deltas shrink as z grows: linear z is an ease-in"
+        },
+        "detail": "confirms why 'the depth zoom accelerates at the end' has a mathematical cause"
+      },
+      {
+        "id": "quaternion_identity",
+        "dimension": "mathematics_and_physics",
+        "question": "does yaw-then-pitch equal pitch-then-yaw?",
+        "passed": true,
+        "observed": {
+          "q_times_conjugate": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "yaw_then_pitch": [
+            0.951251,
+            0.167731,
+            0.254887,
+            -0.044943
+          ],
+          "pitch_then_yaw": [
+            0.951251,
+            0.167731,
+            0.254887,
+            0.044943
+          ]
+        },
+        "expected": {
+          "q_times_conjugate": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "orders_differ": true
+        },
+        "detail": "quaternion multiplication is not commutative; the orbit-roll bug is real"
+      },
+      {
+        "id": "split_reveal_rounding",
+        "dimension": "code_correctness",
+        "question": "can two complementary rounded insets leave a one-pixel seam?",
+        "passed": true,
+        "observed": {
+          "independent_rounding_worst_gap": 1,
+          "derived_complement_worst_gap": 0,
+          "first_independent_failure": {
+            "progress": 50,
+            "a": 196,
+            "b": 196,
+            "gap": 1
+          }
+        },
+        "expected": {
+          "independent_rounding_worst_gap": ">= 1",
+          "derived_complement_worst_gap": 0
+        },
+        "detail": "two independently rounded halves leave a one-pixel seam; b = width - a never does"
+      },
+      {
+        "id": "velocity_decay",
+        "dimension": "regression_prevention",
+        "question": "can a stale velocity keep a motion-blur pass alive?",
+        "passed": true,
+        "observed": {
+          "steps": 177,
+          "final": 9.34667e-07
+        },
+        "expected": {
+          "final_max": 1e-06
+        },
+        "detail": "a blur driven by velocity can only stay active if the velocity never decays"
+      },
+      {
+        "id": "source_grounding",
+        "dimension": "source_grounded_reasoning",
+        "question": "does the grounding check reject a symbol that is not there?",
+        "passed": true,
+        "observed": {
+          "real": true,
+          "fake_symbol": false,
+          "absent_claim": true
+        },
+        "expected": {
+          "real": true,
+          "fake_symbol": false,
+          "absent_claim": true
+        },
+        "detail": "a fabricated symbol is rejected: symbol 'export class NoSuchClass' not found in web/runtime/gestures.js"
+      }
+    ],
+    "passed": 6,
+    "total": 6,
+    "by_dimension": {
+      "mathematics_and_physics": {
+        "passed": 3,
+        "total": 3
+      },
+      "code_correctness": {
+        "passed": 1,
+        "total": 1
+      },
+      "regression_prevention": {
+        "passed": 1,
+        "total": 1
+      },
+      "source_grounded_reasoning": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "note": "These checks validate the harness's own reference implementations and expected answers. They are not a model score: no model is loaded here."
+  },
+  "notes": [
+    "Every model-dependent score is null because no model is present; this is not a score of zero, it is an absence of evidence.",
+    "Executable checks validate the reference implementations and expected answers.",
+    "A candidate can only be compared after training on the GPU host with approved rows."
+  ]
+}

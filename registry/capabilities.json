@@ -1032,6 +1032,102 @@
       "status": "implemented",
       "evidence": "aurax/pipeline/execution.py::def abstain",
       "summary": "Refuse to execute and explain why."
+    },
+    {
+      "id": "motion.transition_design",
+      "engine": "engine.specialist",
+      "agent": "agent.story_motion_architect",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "frontend_only",
+      "evidence": "web/runtime/motion.js::export class Spring",
+      "summary": "Owns story transition architecture: which of the eleven premium transitions a surface can afford, how it composes with overlay ownership, and what evidence proves it runs."
+    },
+    {
+      "id": "graphics.compositor_authoring",
+      "engine": "engine.specialist",
+      "agent": "agent.graphics_gpu",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "frontend_only",
+      "evidence": "web/runtime/graphics.js::export class GPUCompositor",
+      "summary": "Owns the single compositor: render graphs, blend and effect passes, render targets, shader cache and the memory budget that refuses instead of crashing."
+    },
+    {
+      "id": "gesture.arbitration",
+      "engine": "engine.specialist",
+      "agent": "agent.gesture_physics",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "frontend_only",
+      "evidence": "web/runtime/gestures.js::export class GestureArbiter",
+      "summary": "Owns pointer ownership, velocity tracking, dismiss direction and spring continuity - the difference between a gesture that feels native and one that fights."
+    },
+    {
+      "id": "media.playback_ownership",
+      "engine": "engine.specialist",
+      "agent": "agent.media_playback",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "frontend_only",
+      "evidence": "web/runtime/export-runner.js::export class ExportRunner",
+      "summary": "Owns decode, playback synchronisation and export: one media owner per surface, and an honest report of what the container actually carries."
+    },
+    {
+      "id": "story.highlight_integration",
+      "engine": "engine.specialist",
+      "agent": "agent.story_integration",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "frontend_only",
+      "evidence": "web/runtime/state.js::export function mergeEnvelopes",
+      "summary": "Owns the seam between stories, highlights and accounts: expiry, tombstoning, cross-tab merge and the isolation rules that stop one account seeing another's story."
+    },
+    {
+      "id": "interface.premium_surface",
+      "engine": "engine.specialist",
+      "agent": "agent.premium_interface",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "frontend_only",
+      "evidence": "web/runtime/env.js::export function applyEnvToDocument",
+      "summary": "Owns edge-to-edge surfaces, safe areas, keyboard-aware layout, adaptive refresh and the reduced-motion contract across every screen."
+    },
+    {
+      "id": "performance.frame_budget",
+      "engine": "engine.specialist",
+      "agent": "agent.performance_optimizer",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "frontend_only",
+      "evidence": "web/runtime/perf.js::export class PerformanceGovernor",
+      "summary": "Owns the frame budget: measure before changing, separate GPU-bound from main-thread-bound, and prove a win with the same meter that found the problem."
+    },
+    {
+      "id": "android.native_bridge",
+      "engine": "engine.specialist",
+      "agent": "agent.android_native",
+      "kind": "recommend",
+      "risk": "read",
+      "reversible": true,
+      "requires_consent": false,
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/NativeLensLifecycle.cs::class NativeLensLifecycle",
+      "summary": "Owns the native seam: what the Unity AR surface does, what the web layer does, and the ARM64/IL2CPP constraints an APK must respect."
     }
   ]
 }

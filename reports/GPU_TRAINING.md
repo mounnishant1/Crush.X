@@ -53,6 +53,18 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download;print(snapshot_download('Qwen/Qwen2.5-1.5B-Instruct', local_dir=r'C:\models\Qwen2.5-1.5B-Instruct'))"
 ```
 
+## Story Motion X (R167) — specialist layer
+
+`docs/AURA-X-STORY-MOTION-X.md` describes the specialist layer added on top of
+this package: eight new specialist agents plus two reused ones, dataset `v3`
+(1,385 rows, 314 specialist rows, 11 transitions, 308/308 grounded citations),
+an extra SFT stage **S** that derives targets only from human-authored answers,
+six executable checks, and a nine-gate promotion decision that currently returns
+**REJECT** with named reasons (`artifacts/aurax/promotion-decision.json`).
+
+It adds no epochs and no new trainer. The launcher for it is
+`tools/train_specialists.ps1`, which calls this package's runner.
+
 ## Human review is a hard prerequisite
 
 Training refuses `.jsonl` files that are not `*_approved.jsonl` unless you pass

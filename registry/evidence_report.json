@@ -1,6 +1,6 @@
 {
-  "checked": 141,
-  "passed": 141,
+  "checked": 157,
+  "passed": 157,
   "failed": 0,
   "by_kind": {
     "engine": {
@@ -8,25 +8,25 @@
       "failed": 0
     },
     "agent": {
-      "total": 35,
+      "total": 43,
       "failed": 0
     },
     "capability": {
-      "total": 86,
+      "total": 94,
       "failed": 0
     }
   },
   "failures": [],
   "status_breakdown": {
-    "frontend_only": 19,
+    "frontend_only": 26,
     "stub": 3,
     "implemented": 51,
-    "native_only": 11,
+    "native_only": 12,
     "unavailable": 2
   },
   "claimable_implementation_ratio": {
-    "available": 81,
-    "total": 86,
-    "ratio": 0.9419
+    "available": 89,
+    "total": 94,
+    "ratio": 0.9468
   }
 }

@@ -66,6 +66,7 @@ def group_split(
     ratios: dict[str, float] | None = None,
     label_space: str = "capability",
     min_groups_per_class: int = 2,
+    require_test_coverage: bool = True,
 ) -> SplitResult:
     ratios = dict(ratios or RATIOS)
     if abs(sum(ratios.values()) - 1.0) > 1e-6:
@@ -121,6 +122,26 @@ def group_split(
         candidates = [g for g in gids if g not in train_groups]
         if candidates:
             validation_groups.add(candidates[0])
+
+    # Held-out evaluation needs every class to *exist* in the test split, not just
+    # in validation: a class that only lands in validation cannot be scored on
+    # held-out data at all.  Move one group per uncovered class into test when a
+    # spare group exists, and let the caller see the classes that had none.
+    if require_test_coverage:
+        test_covered: set[str] = set()
+        for g in test_groups - validation_groups:
+            for row in groups[g]:
+                test_covered.add(row.labels.get(label_space, ""))
+        for label, gids in sorted(class_groups.items()):
+            if label in test_covered:
+                continue
+            candidates = [g for g in ranked if g in gids and g not in train_groups]
+            if candidates:
+                chosen = candidates[0]
+                # take it out of validation, otherwise the set difference below
+                # silently keeps it there and the class still never reaches test
+                validation_groups.discard(chosen)
+                test_groups.add(chosen)
 
     def collect(group_set: set[str]) -> list[TrainingRow]:
         out: list[TrainingRow] = []

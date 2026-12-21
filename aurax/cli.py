@@ -224,6 +224,45 @@ def cmd_gpu(args: argparse.Namespace) -> int:
     raise SystemExit(f"unknown gpu action {args.action!r}")
 
 
+# ------------------------------------------------------------- specialists
+def cmd_specialists(args: argparse.Namespace) -> int:
+    if args.action == "manifest":
+        from .registry import load as load_registry
+        from .registry.specialists import as_manifest
+        from .utils import write_json
+
+        registry = load_registry(strict=True)
+        payload = as_manifest(registry.agent_ids(), registry.capability_ids())
+        out = PATHS.registry / "specialists.json"
+        write_json(out, payload)
+        print(json_dumps({"written": str(out), "counts": payload["counts"],
+                          "ok": payload["ok"]}))
+        return 0 if payload["ok"] else 1
+    if args.action == "eval":
+        from .eval.specialists import main as eval_main
+
+        argv = ["--dataset-version", args.dataset_version]
+        if args.candidate_adapter:
+            argv += ["--candidate-adapter", args.candidate_adapter]
+        if args.base_model_dir:
+            argv += ["--base-model-dir", args.base_model_dir]
+        if args.out_dir:
+            argv += ["--out-dir", args.out_dir]
+        return eval_main(argv)
+    if args.action == "decide":
+        from .eval.promotion import main as decide_main
+
+        argv = ["--dataset-version", args.dataset_version]
+        if args.report:
+            argv += ["--report", args.report]
+        if args.candidate_adapter:
+            argv += ["--adapter", args.candidate_adapter]
+        if args.out:
+            argv += ["--out", args.out]
+        return decide_main(argv)
+    raise SystemExit(f"unknown specialists action {args.action!r}")
+
+
 # --------------------------------------------------------------------- main
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="aurax", description=f"AURA-X {RELEASE} CLI")
@@ -289,6 +328,16 @@ def build_parser() -> argparse.ArgumentParser:
     gpu.add_argument("--tiny", action="store_true")
     gpu.add_argument("--dry-run", action="store_true")
     gpu.set_defaults(func=cmd_gpu)
+
+    spec = sub.add_parser("specialists", help="Story Motion X specialist datasets and gates")
+    spec.add_argument("action", choices=["manifest", "eval", "decide"])
+    spec.add_argument("--dataset-version", default="v3")
+    spec.add_argument("--candidate-adapter", default=None)
+    spec.add_argument("--base-model-dir", default=None)
+    spec.add_argument("--out-dir", default=None)
+    spec.add_argument("--report", default=None)
+    spec.add_argument("--out", default=None)
+    spec.set_defaults(func=cmd_specialists)
     return ap
 
 

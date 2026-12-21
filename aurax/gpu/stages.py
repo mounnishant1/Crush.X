@@ -1,4 +1,4 @@
-"""The twelve specialist training stages (A-L).
+"""The specialist training stages (A-L plus S for Story Motion X).
 
 Each stage declares:
 
@@ -86,6 +86,14 @@ STAGES: tuple[Stage, ...] = (
           ("lens.", "capture.", "post.", "reel.", "msg.", "feed.", "discover.", "ui."),
           (), "application_task_accuracy", 0.85, BASE_SYSTEM,
           "Only the nine real application surfaces may be offered."),
+    Stage("S", "Story Motion X specialist reasoning",
+          "Answer specialist questions from the code that exists: diagnose the cause, patch it, "
+          "prove the fix, and refuse when the evidence is missing.",
+          ("motion.", "graphics.", "gesture.", "media.", "story.", "interface.",
+           "performance.", "android."),
+          ("specialist",), "specialist_grounded_rate", 0.85, BASE_SYSTEM,
+          "Targets come only from a human-written provenance.gold field; a row without one "
+          "produces no example, so this stage can never be filled with invented reasoning."),
     Stage("L", "Independent regression and qualification",
           "Hold out the qualification split and verify no earlier stage regressed.",
           (), (), "regression_pass_rate", 1.0, BASE_SYSTEM,

@@ -25,8 +25,9 @@ from ..config import PATHS, SCHEMA_VERSION
 from ..pipeline.intent import INTENTS
 from ..registry import load as load_registry
 from ..utils import json_dumps, sha256_file, sha256_obj, write_json
-from . import authoring
+from . import authoring, specialists
 from .dedupe import deduplicate, semantic_overlaps
+from .grounding import ground_rows
 from .schema import (
     TrainingRow,
     build_row,
@@ -76,6 +77,11 @@ def build_dataset(version: str = DEFAULT_VERSION, force: bool = False) -> dict[s
     bundle = authoring.build_all(registry)
     rows: list[TrainingRow] = bundle["rows"]
 
+    # Specialist rows (Story Motion X) join the routing corpus.  They are authored
+    # candidates exactly like the rest: no row here is approved by being written.
+    specialist_bundle = specialists.build_all(registry)
+    rows = rows + specialist_bundle["rows"]
+
     # Identical text + identical labels is the same row: keep the first occurrence
     # (generation order is deterministic) and record how many were collapsed.
     seen_ids: set[str] = set()
@@ -100,6 +106,15 @@ def build_dataset(version: str = DEFAULT_VERSION, force: bool = False) -> dict[s
         for problem in problems[:40]:
             print(f"  - {problem}", file=sys.stderr)
         raise SystemExit(2)
+
+    # Source grounding: a specialist row may only cite code that exists. A row
+    # that cites a missing path fails the build rather than teaching a fiction.
+    grounding = ground_rows(rows)
+    if not grounding.passed:
+        print("source grounding failed for specialist rows:", file=sys.stderr)
+        for failure in grounding.failures[:20]:
+            print(f"  - {failure['row_id']}: {failure['path']} :: {failure['detail']}", file=sys.stderr)
+        raise SystemExit(3)
 
     conflicts = detect_label_conflicts(rows)
     kept, duplicate_pairs = deduplicate(rows, threshold=0.85)
@@ -134,6 +149,9 @@ def build_dataset(version: str = DEFAULT_VERSION, force: bool = False) -> dict[s
         )
         probe_hashes[name] = {"sha256": sha256_file(path), "count": len(rows_)}
 
+    from ..registry.specialists import as_manifest as _specialists_manifest
+
+    specialists_manifest = _specialists_manifest(registry.agent_ids(), registry.capability_ids())
     routable_caps = [c.id for c in registry.routable_capabilities()]
     non_routable_caps = [c.id for c in registry.capabilities if not c.routable]
 
@@ -194,6 +212,11 @@ def build_dataset(version: str = DEFAULT_VERSION, force: bool = False) -> dict[s
             "agents_without_rows": [
                 a.id for a in registry.agents if a.id not in {r.labels["agent"] for r in kept}
             ],
+        },
+        "specialists": {
+            **specialist_bundle["summary"],
+            "grounding": grounding.as_dict(),
+            "manifest": specialists_manifest,
         },
         "approval_state": "unreviewed",
         "approval_note": (

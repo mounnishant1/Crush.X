@@ -361,6 +361,86 @@
       ],
       "summary": "Decides whether a *plan* may reach the execution engine; never executes.",
       "origin": "aurax-registry-v1:bootstrapped"
+    },
+    {
+      "id": "agent.story_motion_architect",
+      "name": "Story Motion Architecture Agent",
+      "domain": "story_motion",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns story transition architecture: which of the eleven premium transitions a surface can afford, how it composes with overlay ownership, and what evidence proves it runs.",
+      "origin": "aurax-specialists-v1:specialist"
+    },
+    {
+      "id": "agent.graphics_gpu",
+      "name": "3D Graphics and GPU Agent",
+      "domain": "graphics_gpu",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns the single compositor: render graphs, blend and effect passes, render targets, shader cache and the memory budget that refuses instead of crashing.",
+      "origin": "aurax-specialists-v1:specialist"
+    },
+    {
+      "id": "agent.gesture_physics",
+      "name": "Gesture and Physics Agent",
+      "domain": "gesture_physics",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns pointer ownership, velocity tracking, dismiss direction and spring continuity - the difference between a gesture that feels native and one that fights.",
+      "origin": "aurax-specialists-v1:specialist"
+    },
+    {
+      "id": "agent.media_playback",
+      "name": "Media Playback Agent",
+      "domain": "media_playback",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns decode, playback synchronisation and export: one media owner per surface, and an honest report of what the container actually carries.",
+      "origin": "aurax-specialists-v1:specialist"
+    },
+    {
+      "id": "agent.story_integration",
+      "name": "Story and Highlights Integration Agent",
+      "domain": "story_integration",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns the seam between stories, highlights and accounts: expiry, tombstoning, cross-tab merge and the isolation rules that stop one account seeing another's story.",
+      "origin": "aurax-specialists-v1:specialist"
+    },
+    {
+      "id": "agent.premium_interface",
+      "name": "UI/UX Premium Design Agent",
+      "domain": "premium_interface",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns edge-to-edge surfaces, safe areas, keyboard-aware layout, adaptive refresh and the reduced-motion contract across every screen.",
+      "origin": "aurax-specialists-v1:specialist"
+    },
+    {
+      "id": "agent.performance_optimizer",
+      "name": "Performance Optimization Agent",
+      "domain": "performance",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns the frame budget: measure before changing, separate GPU-bound from main-thread-bound, and prove a win with the same meter that found the problem.",
+      "origin": "aurax-specialists-v1:specialist"
+    },
+    {
+      "id": "agent.android_native",
+      "name": "Android Native Integration Agent",
+      "domain": "android_native",
+      "engines": [
+        "engine.specialist"
+      ],
+      "summary": "Owns the native seam: what the Unity AR surface does, what the web layer does, and the ARM64/IL2CPP constraints an APK must respect.",
+      "origin": "aurax-specialists-v1:specialist"
     }
   ]
 }

@@ -28,9 +28,11 @@ from aurax.gpu.train_qlora import ChatDataset, TrainConfig, TrainingRefused, tra
 
 
 # ---------------------------------------------------------------- stages / data
-def test_twelve_stages_are_declared():
+def test_stages_are_declared_in_order():
     keys = [s.key for s in stages_mod.STAGES]
-    assert keys == list("ABCDEFGHIJKL")
+    # A-K are the long-standing stages, S is the Story Motion X specialist stage,
+    # and L (independent regression) always runs last.
+    assert keys == list("ABCDEFGHIJK") + ["S", "L"]
     for stage in stages_mod.STAGES:
         assert stage.metric and stage.target is not None
         assert stage.system_prompt

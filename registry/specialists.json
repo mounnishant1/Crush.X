@@ -1,0 +1,392 @@
+{
+  "specialist_version": "aurax-specialists-v1",
+  "authored_on": "2026-12-20",
+  "specialists": [
+    {
+      "id": "spec.story_motion",
+      "requested_as": "Story Motion Architecture Agent",
+      "decision": "new",
+      "agent": "agent.story_motion_architect",
+      "domain": "story_motion",
+      "capability": "motion.transition_design",
+      "knowledge": [
+        "perspective_matrices",
+        "quaternion_math",
+        "overlay_ownership"
+      ],
+      "status": "frontend_only",
+      "evidence": "web/runtime/motion.js::export class Spring",
+      "summary_len": 171
+    },
+    {
+      "id": "spec.graphics_gpu",
+      "requested_as": "3D Graphics and GPU Agent",
+      "decision": "new",
+      "agent": "agent.graphics_gpu",
+      "domain": "graphics_gpu",
+      "capability": "graphics.compositor_authoring",
+      "knowledge": [
+        "gpu_compositing"
+      ],
+      "status": "frontend_only",
+      "evidence": "web/runtime/graphics.js::export class GPUCompositor",
+      "summary_len": 152
+    },
+    {
+      "id": "spec.gesture_physics",
+      "requested_as": "Gesture and Physics Agent",
+      "decision": "new",
+      "agent": "agent.gesture_physics",
+      "domain": "gesture_physics",
+      "capability": "gesture.arbitration",
+      "knowledge": [
+        "spring_physics",
+        "pointer_ownership"
+      ],
+      "status": "frontend_only",
+      "evidence": "web/runtime/gestures.js::export class GestureArbiter",
+      "summary_len": 156
+    },
+    {
+      "id": "spec.media_playback",
+      "requested_as": "Media Playback Agent",
+      "decision": "new",
+      "agent": "agent.media_playback",
+      "domain": "media_playback",
+      "capability": "media.playback_ownership",
+      "knowledge": [
+        "media_decode_sync"
+      ],
+      "status": "frontend_only",
+      "evidence": "web/runtime/export-runner.js::export class ExportRunner",
+      "summary_len": 139
+    },
+    {
+      "id": "spec.story_integration",
+      "requested_as": "Story and Highlights Integration Agent",
+      "decision": "new",
+      "agent": "agent.story_integration",
+      "domain": "story_integration",
+      "capability": "story.highlight_integration",
+      "knowledge": [
+        "story_privacy_expiry"
+      ],
+      "status": "frontend_only",
+      "evidence": "web/runtime/state.js::export function mergeEnvelopes",
+      "summary_len": 162
+    },
+    {
+      "id": "spec.premium_interface",
+      "requested_as": "UI/UX Premium Design Agent",
+      "decision": "new",
+      "agent": "agent.premium_interface",
+      "domain": "premium_interface",
+      "capability": "interface.premium_surface",
+      "knowledge": [
+        "react_lifecycle",
+        "accessibility_reduced_motion"
+      ],
+      "status": "frontend_only",
+      "evidence": "web/runtime/env.js::export function applyEnvToDocument",
+      "summary_len": 132
+    },
+    {
+      "id": "spec.performance",
+      "requested_as": "Performance Optimization Agent",
+      "decision": "new",
+      "agent": "agent.performance_optimizer",
+      "domain": "performance",
+      "capability": "performance.frame_budget",
+      "knowledge": [
+        "frame_scheduling"
+      ],
+      "status": "frontend_only",
+      "evidence": "web/runtime/perf.js::export class PerformanceGovernor",
+      "summary_len": 150
+    },
+    {
+      "id": "spec.android_native",
+      "requested_as": "Android Native Integration Agent",
+      "decision": "new",
+      "agent": "agent.android_native",
+      "domain": "android_native",
+      "capability": "android.native_bridge",
+      "knowledge": [
+        "android_webview"
+      ],
+      "status": "native_only",
+      "evidence": "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/NativeLensLifecycle.cs::class NativeLensLifecycle",
+      "summary_len": 132
+    },
+    {
+      "id": "spec.regression",
+      "requested_as": "Regression Testing Agent",
+      "decision": "reused",
+      "agent": "agent.code_analyst",
+      "domain": "code",
+      "capability": "code.explain",
+      "reuse_rationale": "Authoring a regression test starts with reading the code under test; agent.code_analyst already owns that capability, and a second agent with the same job would only split the label space.",
+      "knowledge": [],
+      "status": "implemented",
+      "evidence": "aurax/pipeline/reasoning.py::def explain_code",
+      "summary_len": 188
+    },
+    {
+      "id": "spec.release",
+      "requested_as": "Production Release Agent",
+      "decision": "reused",
+      "agent": "agent.tool_authorization",
+      "domain": "security",
+      "capability": "verify.authz_scope",
+      "reuse_rationale": "A release decision is an authorisation decision: it either has the evidence to cross a gate or it does not. agent.tool_authorization already owns scope verification, and the release gates read from the same registry.",
+      "knowledge": [],
+      "status": "implemented",
+      "evidence": "aurax/pipeline/verification.py::def authz_scope",
+      "summary_len": 216
+    }
+  ],
+  "counts": {
+    "specialists": 10,
+    "new_agents": 8,
+    "reused_agents": 2,
+    "transitions": 11,
+    "knowledge_domains": 12,
+    "families": 14
+  },
+  "transitions": [
+    {
+      "id": "cube",
+      "name": "Interactive 3D Cube",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "carousel3d",
+      "name": "3D Carousel",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "depth_zoom",
+      "name": "Depth Zoom",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "page_curl",
+      "name": "Page Curl",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "parallax",
+      "name": "Cinematic Parallax",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "motion_blur",
+      "name": "Motion Blur",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "shutter",
+      "name": "3D Shutter",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "liquid_morph",
+      "name": "Liquid Morph",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "split_reveal",
+      "name": "Cinematic Split Reveal",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    },
+    {
+      "id": "orbit3d",
+      "name": "3D Orbit",
+      "skill": [
+        "select",
+        "implement",
+        "optimize",
+        "diagnose",
+        "test"
+      ]
+    }
+  ],
+  "knowledge": {
+    "spring_physics": {
+      "specialist": "spec.gesture_physics",
+      "sources": [
+        "web/runtime/motion.js::export class Spring",
+        "web/runtime/motion.js::export const SPRINGS"
+      ],
+      "question": "what damping, stiffness and mass do to settle time, and why a critically damped spring never overshoots"
+    },
+    "perspective_matrices": {
+      "specialist": "spec.story_motion",
+      "sources": [
+        "web/runtime/motion.js::export const clamp"
+      ],
+      "question": "how perspective distance changes perceived depth and why transform order is not commutative"
+    },
+    "quaternion_math": {
+      "specialist": "spec.story_motion",
+      "sources": [
+        "web/runtime/avatarx.js::export function facingQuaternion",
+        "web/runtime/avatarx.js::export function twoBoneIK"
+      ],
+      "question": "why composing yaw after pitch in the world frame introduces roll, and how a quaternion avoids it"
+    },
+    "gpu_compositing": {
+      "specialist": "spec.graphics_gpu",
+      "sources": [
+        "web/runtime/graphics.js::export class GPUCompositor",
+        "web/runtime/graphics.js::export async function probeExportTargets"
+      ],
+      "question": "how blend state, effect passes and render targets compose, and where a texture leak hides"
+    },
+    "frame_scheduling": {
+      "specialist": "spec.performance",
+      "sources": [
+        "web/runtime/perf.js::export class FrameMonitor",
+        "web/runtime/perf.js::export class TaskScheduler"
+      ],
+      "question": "how a shared frame loop prevents two owners from fighting over requestAnimationFrame"
+    },
+    "pointer_ownership": {
+      "specialist": "spec.gesture_physics",
+      "sources": [
+        "web/runtime/gestures.js::export class GestureArbiter",
+        "web/runtime/gestures.js::export class VelocityTracker"
+      ],
+      "question": "how a gesture arbiter decides which handler keeps a pointer, and what happens when two claim it"
+    },
+    "react_lifecycle": {
+      "specialist": "spec.premium_interface",
+      "sources": [
+        "web/runtime/adopt.js::export class AdoptStorage"
+      ],
+      "question": "why an effect that writes to storage on every render thrashes, and where cleanup must live"
+    },
+    "media_decode_sync": {
+      "specialist": "spec.media_playback",
+      "sources": [
+        "web/runtime/graphics.js::export class MediaExporter",
+        "web/runtime/export-runner.js::export class ExportRunner"
+      ],
+      "question": "why an audio track with no frame yet is dropped by the recorder, and how to prove A/V sync"
+    },
+    "android_webview": {
+      "specialist": "spec.android_native",
+      "sources": [
+        "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/NativeLensLifecycle.cs::class NativeLensLifecycle",
+        "UnityProjects/CrushXLensEngine/Assets/Scripts/Bridge/UnityLensReceiver.cs::class UnityLensReceiver"
+      ],
+      "question": "what the WebView actually runs versus the Unity AR surface, and which one owns the camera"
+    },
+    "accessibility_reduced_motion": {
+      "specialist": "spec.premium_interface",
+      "sources": [
+        "web/runtime/env.js::export function applyEnvToDocument",
+        "web/runtime/env.js::export function detectEnv"
+      ],
+      "question": "what must change when reduced motion is requested, and what must not"
+    },
+    "story_privacy_expiry": {
+      "specialist": "spec.story_integration",
+      "sources": [
+        "web/runtime/state.js::export function mergeEnvelopes",
+        "web/runtime/sync.js::export class Outbox"
+      ],
+      "question": "how expiry and account isolation are enforced without leaking another account's story"
+    },
+    "overlay_ownership": {
+      "specialist": "spec.story_motion",
+      "sources": [
+        "web/runtime/overlays.js::export class OverlayCoordinator",
+        "web/runtime/overlays.js::export class ScrollLedger"
+      ],
+      "question": "why nested overlays must share one scroll lock, and how a double release corrupts it"
+    }
+  },
+  "reasoning_behaviours": [
+    "root_cause_over_symptom",
+    "preserve_working_functionality",
+    "trace_runtime_ownership",
+    "detect_stale_state_and_races",
+    "resolve_playback_conflicts",
+    "identify_gpu_resource_leaks",
+    "implementation_vs_verification",
+    "coordinate_specialists",
+    "recognise_missing_evidence",
+    "refuse_to_manufacture_success"
+  ],
+  "training_status": "not_trained",
+  "training_note": "No adapter was trained for any specialist. This manifest defines the roles, the knowledge domains and the transitions that a specialist adapter would be measured against; it is not evidence that any of it has been learned.",
+  "registry_missing_agents": [],
+  "registry_missing_capabilities": [],
+  "ok": true
+}

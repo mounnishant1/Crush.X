@@ -3,12 +3,12 @@
   "registry_version": "aurax-registry-v1",
   "files": {
     "agents": {
-      "sha256": "b1115a4f065a215d19f14e998df4c0e9d5e845f26b236fb32f8f8fdf2fe6a5cf",
-      "bytes": 11099
+      "sha256": "ec77120f01e6b9e75a8dab44a6076667529ac4b7882d2afe3f8d3988abd09f26",
+      "bytes": 14364
     },
     "capabilities": {
-      "sha256": "bbc4934119cc2562fba5d64cb2b4a2794d318f48bf4eab45775fee47dfb3e3d0",
-      "bytes": 33669
+      "sha256": "d745c87fe5895e95789d6201a4317a2075c3c03d0d3f79f07e3e69c99b1094c8",
+      "bytes": 37839
     },
     "engines": {
       "sha256": "1e1192aeb707b6d4aa14e304e9b90b618325f98b8e2d4e5e329df64cc808ca75",
@@ -16,8 +16,8 @@
     }
   },
   "counts": {
-    "agents": 35,
-    "capabilities": 86,
+    "agents": 43,
+    "capabilities": 94,
     "engines": 20
   }
 }

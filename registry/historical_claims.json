@@ -70,6 +70,17 @@
       ],
       "artifact_present": false,
       "verified_metrics": null
+    },
+    {
+      "round": "R168",
+      "claim": "Existing R168 GPU training checkpoint and evaluation report are available and were inspected before selecting the Story Motion X baseline.",
+      "expected_paths": [
+        "artifacts/R168",
+        "artifacts/gpu/runs/R168",
+        "adapters/r168"
+      ],
+      "artifact_present": false,
+      "verified_metrics": null
     }
   ]
 }

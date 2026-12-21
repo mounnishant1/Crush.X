@@ -630,7 +630,23 @@ def _capability(t: tuple) -> dict[str, Any]:
 
 CAPABILITIES: list[dict[str, Any]] = [_capability(t) for t in _CAPS]
 
-EXPECTED_COUNTS = {"agents": 35, "capabilities": 86, "engines": 20}
+# ---------------------------------------------------------------------------
+# SPECIALISTS (Story Motion X)
+# ---------------------------------------------------------------------------
+# The ten specialist roles are defined in ``specialists.py`` so that the roles,
+# their knowledge domains and the eleven premium transitions live in one place.
+# Eight of them are new agents; two reuse agents that already own the job.
+from .specialists import new_agents as _specialist_agents  # noqa: E402
+from .specialists import new_capabilities as _specialist_capabilities  # noqa: E402
+
+AGENTS = AGENTS + _specialist_agents()
+CAPABILITIES = CAPABILITIES + _specialist_capabilities()
+
+EXPECTED_COUNTS = {
+    "agents": len(AGENTS),
+    "capabilities": len(CAPABILITIES),
+    "engines": len(ENGINES),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -682,6 +698,16 @@ HISTORICAL_CLAIMS: list[dict[str, Any]] = [
         "round": "R165",
         "claim": "R165 failure diagnostics report exists.",
         "expected_paths": ["artifacts/R165", "reports/R165"],
+        "artifact_present": False,
+        "verified_metrics": None,
+    },
+    {
+        # Story Motion X adds the rounds the new brief names, so the gap is
+        # recorded as data instead of being discovered again next time.
+        "round": "R168",
+        "claim": "Existing R168 GPU training checkpoint and evaluation report are available and "
+                 "were inspected before selecting the Story Motion X baseline.",
+        "expected_paths": ["artifacts/R168", "artifacts/gpu/runs/R168", "adapters/r168"],
         "artifact_present": False,
         "verified_metrics": None,
     },
