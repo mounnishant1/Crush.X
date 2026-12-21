@@ -1,4 +1,4 @@
-# Crush.X runtime + migration + browser deliverables - 2026-12-21T11:46:54Z
+# Crush.X runtime + migration + browser deliverables - 2026-12-21T11:47:42Z
 60fa1ae797bebd2230e12f60f9110d00751152dd7edab9b946d9c44b15c7ed6d  integration/crushx-runtime.iife.js
 acb89625ead5378851dd2e838d94eae358f01322cc68cb9e34d1d7a929fbc381  integration/bundle-manifest.json
 4d315ee93b7b913ce2ca5146e56186f48c1731fe44755a6cadbc8c6a696c9d78  web/runtime/adopt.js
@@ -64,7 +64,7 @@ f4a85455bff6e06297d37765705307a34b5e24d464eb5b25c69e6b8fc2b100f6  artifacts/prod
 2ad3d70a62b0728398c3ccd770bce690bf46043c9dc8f7d471946c28b4052f4b  artifacts/browser/browser-suites-candidate.json
 8b3ee912606533085e1fc395df3ea12dc68203a743af4b73d698477dff66ec2c  artifacts/browser/browser-suites-candidate2.json
 c28965bc6e331b18077d425d9c12e6ad6be8b9c9a92d389b68f3921b6edc7903  artifacts/browser/browser-suites-pristine.json
-225e166e015a33d9d3228e4abbba2e0789a39ce17547ab68543e47f8f0406ed0  artifacts/browser/browser-suites.json
+4dfc2e146f1adea5206bf62351964c5b80246503dbf6587e5b6b5a81f174e068  artifacts/browser/browser-suites.json
 bc60b36926fcbad18b5c7217f1904517a8072a1fdca5c13b37529258a3840ff9  artifacts/browser/perf.json
 468ae474bd526379c42029036ca8c615d849fd8ece60ecf2ff2a6694e21880fc  artifacts/browser/visual-baselines.json
 c68f3f46e384b52b5936236d979d7c7a19cd9b428bdad2105f487d1911247d88  artifacts/reconciliation/branch-matrix.json
