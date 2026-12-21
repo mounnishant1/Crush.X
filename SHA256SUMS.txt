@@ -797,7 +797,7 @@ af1057fc8d4e7cd1e8760896f128d2380547ee3f764adfdb7bc919092d9e6b7a  ./evidence/fin
 9e2d8506acaccf7a21b4447ca2ea8178cc46ca6f1cc7b72f6a271774b6deda40  ./evidence/final-master/export/export-summary.json
 819d0fb4d395c7698b69b07eaa0947e706bfc330711f2eb5594a622a36a2c927  ./evidence/final-master/export/ffprobe.json
 048ac6e329fdac714947fd511f5481c26284b513bcca06236257cebd220747c3  ./evidence/final-master/export/sample.mp4
-50cd328d1623451ffdede75e5a35bc23742260d16cc6123277e7fda8f5a714dd  ./evidence/story-motion-x/SHA256SUMS-SMX.txt
+27aa1efaa3b4f5e3ad990c7293388ec7c87b9bed087283020a831d2c16657faf  ./evidence/story-motion-x/SHA256SUMS-SMX.txt
 c74092356623e6bf90b3ad4b54497c61c2bb83e010cae87bded16e7fc65fdf51  ./evidence/story-motion-x/browser-assertions.json
 bf0b82afe68225d0d5127743ccc20801879ba839dbeba537230668d93d39fcd2  ./evidence/story-motion-x/frame-times.json
 b8279df0a9c4283f25df08446536e35ec5946f24036d08d15f8ac64fbc1a51cd  ./evidence/story-motion-x/highlights-browser.json
