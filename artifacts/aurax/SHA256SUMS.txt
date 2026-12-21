@@ -1,4 +1,4 @@
-# AURA-X Story Motion X integrity manifest - 2026-12-21T11:23:34Z
+# AURA-X Story Motion X integrity manifest - 2026-12-21T11:23:44Z
 ecdbf353d4469dfd19dc2d1b88ca88cfc34244d0925f9990c906f12aa59ed303  datasets/v3/rows.jsonl
 dec03d13b48339c6ac0067748eb752988fe10c97e1f87a6f14d756708721b926  datasets/v3/test.jsonl
 77f43c2f07738eefa431ea45c5bb455c84a1a5dd55211ed5bc0a13cfbcde03f0  datasets/v3/train.jsonl
@@ -31,7 +31,7 @@ af22a5d4cd200081566cfdd0d40edd98b5170682a2ca03d513764f9b82a8c06c  registry/histo
 7f2db7eaa733e2d26cad001871a30ef7fad82b23c5c4401564addbb1aded0809  artifacts/aurax/specialist-eval.json
 4d6259da5aa18889ac5ca5a172de0ab7f0aef8907aa4746fe12c893c2773281e  artifacts/aurax/promotion-decision.json
 2dd3e9b58f9232f2455c592d41a511aaae2f2f48eca10b72805298da0deefe33  artifacts/gpu/sft_manifest_v3_provisional.json
-23647d1d82580784c9008ed51cc9ca76bf14aa1d2f4a613700fb81850d56df0c  docs/AURA-X-STORY-MOTION-X.md
+aa6bb1c257a2d3ac9e1e6fd97660f9f62043f2437b6d6ee2dad40f4677beb94b  docs/AURA-X-STORY-MOTION-X.md
 10e416b57b0446650a92dc7104b62745246f0c33278b02388ee5fe9a64965c22  reports/SPECIALIST_CAPABILITY.md
 b910383256de5fc21534365649600cfe74aaf4b0b642176d15517067e1a3ec5d  reports/SPECIALIST_REGRESSION.md
 ba7ea5f6df6aa779b5800fbe11e81d71b5ba8b5f1f62db21877af0a9987de0db  tools/train_specialists.ps1

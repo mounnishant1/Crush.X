@@ -1,9 +1,9 @@
 {
   "schema": "aurax-sft-manifest-v2",
-  "latest_mode": "provisional",
+  "latest_mode": "approved",
   "modes": {
     "v3:provisional": {
-      "generated_at": "2026-12-21T11:23:34Z",
+      "generated_at": "2026-12-21T11:23:56Z",
       "dataset_version": "v3",
       "total_examples": 4164,
       "trainable_stages": [
@@ -92,7 +92,7 @@
       }
     },
     "v2:provisional": {
-      "generated_at": "2026-12-21T11:23:24Z",
+      "generated_at": "2026-12-21T11:23:57Z",
       "dataset_version": "v2",
       "total_examples": 3372,
       "trainable_stages": [
@@ -181,7 +181,7 @@
       }
     },
     "v2:approved": {
-      "generated_at": "2026-12-21T11:23:25Z",
+      "generated_at": "2026-12-21T11:23:57Z",
       "dataset_version": "v2",
       "total_examples": 0,
       "trainable_stages": [],

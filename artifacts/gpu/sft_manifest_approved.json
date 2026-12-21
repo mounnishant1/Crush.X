@@ -3,7 +3,7 @@
   "note": "last build of this mode; authoritative per-version files are sft_manifest_<version>_<mode>.json",
   "dataset_version": "v2",
   "provisional": false,
-  "generated_at": "2026-12-21T11:23:25Z",
+  "generated_at": "2026-12-21T11:23:57Z",
   "stages": {
     "A": {
       "stage": "A",

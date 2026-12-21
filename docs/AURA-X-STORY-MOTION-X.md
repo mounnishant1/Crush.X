@@ -86,7 +86,7 @@ candidate, not the accepted dataset):
 | Specialist rows | **314** across all 10 specialists |
 | Families | 14: technical_qa, source_reasoning, bug_diagnosis, corrective_patch, architecture_decision, gesture_conflict, animation_math, performance_analysis, regression_test, collaboration, failure_recovery, release_readiness, negative, ambiguous |
 | Transitions covered | **11/11** |
-| Source citations checked | **308 checked, 308 resolved** (268 present, 40 verified-absent) |
+| Source citations checked | **299 checked, 299 resolved** (259 to existing code, 40 verified-absent claims) |
 | Duplicates removed | 122 (near-duplicate threshold 0.85) |
 | Label conflicts | **0** (see below) |
 | Semantic overlaps | 0 |
@@ -254,7 +254,7 @@ retention gates that read `null`, and the promotion decision).
 
 **True and verified here:** 43 agents / 94 capabilities with 157/157 evidence;
 v3 built with 0 label conflicts, 0 PII, 0 credential rows, clean leakage audit and
-308/308 grounded citations; all 10 specialists represented in the held-out split and all 11
+299/299 grounded citations; all 10 specialists represented in the held-out split and all 11
 transitions covered; stage S derives targets only from authored answers; 6/6
 executable checks pass including the 1 px seam proof; the promotion gate rejects
 with six named reasons; 140 pytest tests pass.
