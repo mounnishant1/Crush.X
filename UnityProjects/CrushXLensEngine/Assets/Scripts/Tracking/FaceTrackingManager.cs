@@ -49,11 +49,10 @@ namespace CrushX.LensEngine
                     float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0, .1f);
                     float p = 1 - Mathf.Pow(.5f, dt / PositionHalfLife);
                     float r = 1 - Mathf.Pow(.5f, dt / RotationHalfLife);
-                    float e = 1 - Mathf.Pow(.5f, dt / ExpressionHalfLife);
                     incoming.Position = Vector3.Lerp(Current.Position, incoming.Position, p);
                     incoming.Rotation = Quaternion.Slerp(Current.Rotation, incoming.Rotation, r);
-                    incoming.MouthOpen = Mathf.Lerp(Current.MouthOpen, incoming.MouthOpen, e);
-                    incoming.Blink = Mathf.Lerp(Current.Blink, incoming.Blink, e);
+                    incoming.MouthOpen = FaceSmoothing.Step(Current.MouthOpen, incoming.MouthOpen, dt, ExpressionHalfLife);
+                    incoming.Blink = FaceSmoothing.Step(Current.Blink, incoming.Blink, dt, ExpressionHalfLife);
                     Current = incoming;
                 }
                 lastGoodAt = Time.unscaledTime;

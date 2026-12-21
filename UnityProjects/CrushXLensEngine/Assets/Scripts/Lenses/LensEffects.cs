@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CrushX.LensEngine
@@ -22,6 +23,53 @@ namespace CrushX.LensEngine
         /// dims a lens instead of disconnecting it from the face.
         /// </summary>
         protected float ExpressionGain { get { return .35f + intensity * 1.3f; } }
+
+        // --- layer budget -----------------------------------------------------
+        // A lens is one base effect plus optional detail parts (whiskers, beads,
+        // antennae). "Layers" is that count, and the quality tier caps it: the base
+        // effect always renders, optional parts are switched off from the end so the
+        // silhouette a lens author listed first is what survives a downgrade.
+        private readonly List<Transform> optionalParts = new List<Transform>();
+        private int layerBudget = int.MaxValue; // unlimited until a governor says otherwise
+
+        public int OptionalLayerCount { get { return optionalParts.Count; } }
+        public int EnabledOptionalLayers { get; private set; }
+        public int LayerBudget { get { return layerBudget; } }
+        public int TotalLayerCount { get { return 1 + optionalParts.Count; } }
+        public int EnabledLayerCount { get { return 1 + EnabledOptionalLayers; } }
+
+        /// <summary>Register a detail part that the layer budget may switch off.</summary>
+        protected Transform Optional(Transform part)
+        {
+            if (part == null) return null;
+            optionalParts.Add(part);
+            ApplyLayerBudget();
+            return part;
+        }
+
+        /// <summary>Cap the detail parts. 0 keeps the base effect and nothing else.</summary>
+        public void SetLayerBudget(int budget)
+        {
+            layerBudget = Mathf.Max(0, budget);
+            ApplyLayerBudget();
+        }
+
+        /// <summary>Re-apply the current budget; safe to call after Build.</summary>
+        public void ApplyLayerBudget()
+        {
+            int allowed = layerBudget == int.MaxValue
+                ? optionalParts.Count
+                : Mathf.Clamp(layerBudget - 1, 0, optionalParts.Count); // base effect costs one layer
+            EnabledOptionalLayers = 0;
+            for (int i = 0; i < optionalParts.Count; i++)
+            {
+                Transform part = optionalParts[i];
+                if (part == null) continue;
+                bool on = i < allowed;
+                if (part.gameObject.activeSelf != on) part.gameObject.SetActive(on);
+                if (on) EnabledOptionalLayers += 1;
+            }
+        }
 
         public abstract string LensId { get; }
         public abstract void Build();
@@ -55,7 +103,7 @@ namespace CrushX.LensEngine
             Piece("Nose", PrimitiveType.Sphere, new Vector3(0, -.085f, -.26f), new Vector3(.07f, .04f, .045f), Color.magenta);
             for (int side = -1; side <= 1; side += 2)
                 for (int w = -1; w <= 1; w++)
-                    Piece("Whisker", PrimitiveType.Cylinder, new Vector3(side * .18f, -.12f + w * .029f, -.20f), new Vector3(.006f, .135f, .006f), Color.white, new Vector3(0, 0, 90 + w * 15));
+                    Optional(Piece("Whisker", PrimitiveType.Cylinder, new Vector3(side * .18f, -.12f + w * .029f, -.20f), new Vector3(.006f, .135f, .006f), Color.white, new Vector3(0, 0, 90 + w * 15)));
         }
         public override void Animate(FaceSample face, float t)
         {
@@ -104,7 +152,7 @@ namespace CrushX.LensEngine
             Piece("Display", PrimitiveType.Cube, new Vector3(0, .05f, -.315f), new Vector3(.56f, .11f, .015f), new Color(.0f, .75f, .85f));
             scan = Piece("ScanLine", PrimitiveType.Cube, new Vector3(-.22f, .05f, -.328f), new Vector3(.012f, .12f, .008f), Color.white);
             for (int side = -1; side <= 1; side += 2)
-                Piece("SideAntenna", PrimitiveType.Cylinder, new Vector3(side * .32f, .10f, -.1f), new Vector3(.02f, .11f, .02f), Color.cyan, new Vector3(0, 0, side * 16));
+                Optional(Piece("SideAntenna", PrimitiveType.Cylinder, new Vector3(side * .32f, .10f, -.1f), new Vector3(.02f, .11f, .02f), Color.cyan, new Vector3(0, 0, side * 16)));
         }
         public override void Animate(FaceSample face, float t)
         { scan.localPosition = new Vector3(Mathf.PingPong(t * .24f, .45f) - .225f, .05f, -.328f); }
@@ -120,8 +168,8 @@ namespace CrushX.LensEngine
             Color fur = new Color(1f, .36f, .075f);
             left = Spire("FoxEarL", new Vector3(-.205f, .24f, 0), .15f, .36f, fur);
             right = Spire("FoxEarR", new Vector3(.205f, .24f, 0), .15f, .36f, fur);
-            Piece("MuzzleL", PrimitiveType.Sphere, new Vector3(-.085f, -.12f, -.25f), new Vector3(.15f, .09f, .10f), Color.white);
-            Piece("MuzzleR", PrimitiveType.Sphere, new Vector3(.085f, -.12f, -.25f), new Vector3(.15f, .09f, .10f), Color.white);
+            Optional(Piece("MuzzleL", PrimitiveType.Sphere, new Vector3(-.085f, -.12f, -.25f), new Vector3(.15f, .09f, .10f), Color.white));
+            Optional(Piece("MuzzleR", PrimitiveType.Sphere, new Vector3(.085f, -.12f, -.25f), new Vector3(.15f, .09f, .10f), Color.white));
             Piece("FoxNose", PrimitiveType.Sphere, new Vector3(0, -.078f, -.32f), new Vector3(.06f, .04f, .04f), Color.black);
         }
         public override void Animate(FaceSample face, float t)
@@ -145,8 +193,8 @@ namespace CrushX.LensEngine
             for (int i = 0; i < 8; i++)
             {
                 float a = i * Mathf.PI * 2 / 8;
-                LensGeometry.Spire(crown, "Crystal" + i, new Vector3(Mathf.Cos(a) * .26f, Mathf.Sin(a) * .26f, 0), .06f, i % 2 == 0 ? .16f : .10f,
-                    i % 2 == 0 ? new Color(.4f, 1f, 1f) : new Color(.90f, .35f, 1f));
+                Optional(LensGeometry.Spire(crown, "Crystal" + i, new Vector3(Mathf.Cos(a) * .26f, Mathf.Sin(a) * .26f, 0), .06f, i % 2 == 0 ? .16f : .10f,
+                    i % 2 == 0 ? new Color(.4f, 1f, 1f) : new Color(.90f, .35f, 1f)));
             }
         }
         public override void Animate(FaceSample face, float t)
@@ -194,8 +242,8 @@ namespace CrushX.LensEngine
             Piece("HelmetSideR", PrimitiveType.Cube, new Vector3(.285f, 0, .02f), new Vector3(.09f, .26f, .25f), metal);
             leftEye = Piece("EyeL", PrimitiveType.Sphere, new Vector3(-.12f, .05f, -.28f), new Vector3(.075f, .065f, .018f), Color.cyan);
             rightEye = Piece("EyeR", PrimitiveType.Sphere, new Vector3(.12f, .05f, -.28f), new Vector3(.075f, .065f, .018f), Color.cyan);
-            Piece("Antenna", PrimitiveType.Cylinder, new Vector3(0, .39f, 0), new Vector3(.014f, .11f, .014f), metal);
-            Piece("AntennaTip", PrimitiveType.Sphere, new Vector3(0, .51f, 0), new Vector3(.055f, .055f, .055f), Color.red);
+            Optional(Piece("Antenna", PrimitiveType.Cylinder, new Vector3(0, .39f, 0), new Vector3(.014f, .11f, .014f), metal));
+            Optional(Piece("AntennaTip", PrimitiveType.Sphere, new Vector3(0, .51f, 0), new Vector3(.055f, .055f, .055f), Color.red));
         }
         public override void Animate(FaceSample face, float t)
         {
@@ -222,8 +270,8 @@ namespace CrushX.LensEngine
             for (int i = 0; i < 7; i++)
             {
                 float a = i * Mathf.PI * 2 / 7;
-                LensGeometry.Add(orbit, "OrbitStar", PrimitiveType.Sphere, new Vector3(Mathf.Cos(a) * .23f, Mathf.Sin(a) * .23f, 0),
-                    Vector3.one * (i % 2 == 0 ? .07f : .04f), new Color(.99f, .86f, .29f));
+                Optional(LensGeometry.Add(orbit, "OrbitStar", PrimitiveType.Sphere, new Vector3(Mathf.Cos(a) * .23f, Mathf.Sin(a) * .23f, 0),
+                    Vector3.one * (i % 2 == 0 ? .07f : .04f), new Color(.99f, .86f, .29f)));
             }
         }
         public override void Animate(FaceSample face, float t)
@@ -242,8 +290,8 @@ namespace CrushX.LensEngine
         {
             left = Ring("LeftEyeLoop", new Vector3(-.14f, .07f, -.28f), .105f, .012f, Color.cyan);
             right = Ring("RightEyeLoop", new Vector3(.14f, .07f, -.28f), .105f, .012f, Color.magenta);
-            Piece("CheekL", PrimitiveType.Cube, new Vector3(-.19f, -.13f, -.235f), new Vector3(.19f, .018f, .014f), Color.cyan, new Vector3(0, 0, 15));
-            Piece("CheekR", PrimitiveType.Cube, new Vector3(.19f, -.13f, -.235f), new Vector3(.19f, .018f, .014f), Color.magenta, new Vector3(0, 0, -15));
+            Optional(Piece("CheekL", PrimitiveType.Cube, new Vector3(-.19f, -.13f, -.235f), new Vector3(.19f, .018f, .014f), Color.cyan, new Vector3(0, 0, 15)));
+            Optional(Piece("CheekR", PrimitiveType.Cube, new Vector3(.19f, -.13f, -.235f), new Vector3(.19f, .018f, .014f), Color.magenta, new Vector3(0, 0, -15)));
         }
         public override void Animate(FaceSample face, float t)
         {
@@ -264,8 +312,8 @@ namespace CrushX.LensEngine
             Transform r = Spire("HornR", new Vector3(.18f, .25f, .02f), .095f, .32f, horns);
             l.localRotation = Quaternion.Euler(0, 0, 23);
             r.localRotation = Quaternion.Euler(0, 0, -23);
-            Piece("ScaleL", PrimitiveType.Sphere, new Vector3(-.28f, -.09f, -.05f), new Vector3(.13f, .15f, .065f), horns);
-            Piece("ScaleR", PrimitiveType.Sphere, new Vector3(.28f, -.09f, -.05f), new Vector3(.13f, .15f, .065f), horns);
+            Optional(Piece("ScaleL", PrimitiveType.Sphere, new Vector3(-.28f, -.09f, -.05f), new Vector3(.13f, .15f, .065f), horns));
+            Optional(Piece("ScaleR", PrimitiveType.Sphere, new Vector3(.28f, -.09f, -.05f), new Vector3(.13f, .15f, .065f), horns));
             flame = Spire("Flame", new Vector3(0, -.30f, -.39f), .08f, .27f, new Color(1f, .35f, .05f));
             flame.localRotation = Quaternion.Euler(180, 0, 0);
         }

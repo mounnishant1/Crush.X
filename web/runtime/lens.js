@@ -254,6 +254,11 @@ function normaliseLens(raw) {
     assets: (raw.assets || []).map((asset) => ({ ...asset })),
     effects: [...(raw.effects || [])],
     score: typeof raw.score === 'number' ? raw.score : 0.5,
+    // Static detail registration sites from the audit (informational: a site inside a
+    // loop registers several parts, so this is not the runtime layer count).
+    details: raw.details && Number.isFinite(raw.details.registrations)
+      ? { registrations: Math.max(0, Math.floor(raw.details.registrations)) }
+      : null,
     previewFrames: raw.previewFrames ?? 3,
     shaders: [...(raw.shaders || [])],
   };
@@ -416,8 +421,12 @@ export class LensSession {
       thermal,
       ...pressure,
     });
+    this._lastLayers = null;
+    const layers = this.applyLayerBudget();
     return { ok: true, lens, quality: this.quality, intensity: this.intensity,
-             cached: Boolean(loaded.cached), clamped: this.clamped };
+             cached: Boolean(loaded.cached), clamped: this.clamped,
+             layers: layers.enabled, suppressedLayers: layers.disabled.map((d) => d.effect),
+             layerBudget: layers.budget };
   }
 
   _applyIntensity(value) {
@@ -459,6 +468,10 @@ export class LensSession {
     return {
       applied: true,
       frames: this.frames,
+      // Only what the budget allows is driven this frame; the rest are reported so
+      // a preview can label them instead of silently rendering fewer effects.
+      effects: this.enabledEffects(),
+      suppressed: this.disabledEffects().map((entry) => entry.effect),
       rig: {
         mouth: roundMilli(mouth * scale),
         smile: roundMilli(smile * scale),
@@ -472,6 +485,65 @@ export class LensSession {
   /** Quality budget the lens may spend right now. */
   budget() {
     return this.quality?.budget || null;
+  }
+
+  /**
+   * How many effect layers the current tier allows.
+   *
+   * The budget is the only authority here: a lens does not get to render more
+   * layers because its manifest lists more of them. No quality decision yet (before
+   * the first `enter`) means no layers, not "all layers".
+   */
+  layerBudget() {
+    const max = this.quality?.budget?.maxLayers;
+    return isFiniteNumber(max) && max > 0 ? Math.floor(max) : 0;
+  }
+
+  /**
+   * Effects that are switched on right now.
+   *
+   * Order is the manifest order, so what a lens author listed first is what
+   * survives a downgrade — deterministic, and visible in `disabledEffects()`.
+   */
+  enabledEffects() {
+    if (!this.lens) return [];
+    return this.lens.effects.slice(0, this.layerBudget());
+  }
+
+  /** Effects the budget switched off, with the reason a UI can show. */
+  disabledEffects() {
+    if (!this.lens) return [];
+    const enabled = this.layerBudget();
+    return this.lens.effects.slice(enabled).map((name) => ({
+      effect: name,
+      reason: `layer_budget:${enabled}`,
+    }));
+  }
+
+  /**
+   * Apply the budget to the active lens and return what changed.
+   *
+   * Called on entry and whenever the tier moves; idempotent, so a caller can apply
+   * it every frame without emitting an event each time.
+   */
+  applyLayerBudget() {
+    if (!this.lens) return { ok: false, reason: 'no_active_lens' };
+    const enabled = this.enabledEffects();
+    const previous = this._lastLayers ?? enabled.length;
+    const changed = previous !== enabled.length;
+    this._lastLayers = enabled.length;
+    if (changed) {
+      this.events.push({ type: 'layers', enabled: enabled.length, budget: this.layerBudget(),
+                         disabled: this.lens.effects.length - enabled.length });
+    }
+    return {
+      ok: true,
+      enabled,
+      disabled: this.disabledEffects(),
+      budget: this.layerBudget(),
+      total: this.lens.effects.length,
+      changed,
+    };
   }
 
   /**
@@ -523,6 +595,9 @@ export class LensSession {
     return {
       lens: this.lens?.id || null,
       intensity: this.intensity,
+      layerBudget: this.layerBudget(),
+      layers: this.lens ? this.enabledEffects().length : 0,
+      suppressedLayers: this.lens ? this.disabledEffects().length : 0,
       clamped: this.clamped,
       quality: this.quality?.tier || null,
       qualityReasons: this.quality?.reasons || [],

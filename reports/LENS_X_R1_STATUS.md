@@ -1,215 +1,279 @@
 # Lens X R1 — cycle status
 
-Scope of this document: the Lens X work landed on branch
-`arena/7270e3f7-crush-x`. It records what changed, what is *proven* and what is
-only written, because this environment has **no Unity editor, no C# compiler, no
-GPU and no phone**. Nothing below claims a device result.
+Branch `arena/7270e3f7-crush-x`. This document records what changed, what is
+**proven**, and what is only **written**, because this environment has no Unity
+editor, no C# compiler, no GPU and no phone. No device, APK or Unity-run result is
+claimed anywhere below.
 
-## 1. What was in the repository before this cycle
+---
 
-| Area | State found |
+## 1. Diff audit — what the +106 505 lines actually are
+
+`git diff --stat e5c8953..HEAD` (base = `main`) reports **351 files, +107 376 /
+−39**. Almost none of it is this cycle's Lens X work:
+
+| Area | Branch vs base | This session's commits | What it is |
+|---|---:|---:|---|
+| `artifacts/` | 38 961 | 332 | AURA-X eval/router/GPU evidence, reconciliation matrices, browser + production run records |
+| `datasets/` | 18 025 | 0 | v1/v2/v3 JSONL corpora + manifests (previous cycles, immutable by policy) |
+| `aurax/` | 13 801 | 0 | Python packages: registry, data, gpu, eval, router |
+| `web/` | 8 072 | 1 061 | Runtime modules (15 pre-existing), app shell, lens module + manifest |
+| `tests/` | 7 807 | 1 129 | node/browser suites; 5 new files are mine |
+| `integration/` | 7 625 | 589 | IIFE bundle (generated, committed as a deliverable) + build script |
+| `reports/` | 3 998 | 346 | Prior reports + the two lens reports |
+| `tools/` | 3 784 | 736 | Prior tooling + lens audit, C# sanity, lens bench |
+| `registry/` | 2 330 | 0 | AURA-X capability registry |
+| `UnityProjects/` | 1 587 | 1 587 | **All of it mine** (Lens X runtime + EditMode tests) |
+| `docs/` | 872 | 0 | Prior docs |
+| root | 514 | 19 | `package.json`, `.gitignore` |
+
+**This session = 40 files, +5 799 / −63 (5.4 % of the diff).** The remaining
+101 577 lines / 311 files are pre-existing branch content from earlier cycles.
+
+### Trimmed in this pass
+
+| Item | Action | Why |
+|---|---|---|
+| `artifacts/production/regression--tmp-prod4.json` | removed from git + deleted, dropped from `SHA256SUMS.txt` | My own artifact; its *name* encodes a local path (`/tmp/prod4`) and every suite run rewrites it. The result is recorded in this report instead |
+| `.gitignore` | added `artifacts/production/regression-*tmp*.json`, `artifacts/browser/browser-suites-*tmp*.json`, `artifacts/lens/perf-local.json`, `.ruff_cache/`, `.mypy_cache/`, `*.log`, `*.orig`, `*.rej` | Machine-local run outputs and tool caches must not be committable |
+
+### Deliberately **not** trimmed
+
+- **`datasets/v1` is byte-identical to `datasets/v2`** for `rows/train/validation/test`
+  (≈1.29 MB of duplicated bytes; full duplicate scan: 1.37 MB). Removing v1 would
+  delete historical dataset evidence, which the standing directive forbids
+  ("preserve the base model, adapters, datasets, evaluation reports, historical
+  checkpoints"). Reported, not deleted — say the word and it can go.
+- `artifacts/gpu/cpu-validation-1/*` contains identical adapter/checkpoint copies
+  (same reason: checkpoint evidence).
+- `artifacts/browser/browser-suites-candidate{,2}.json` look redundant but are
+  cited by `reports/INTEGRATION_CANDIDATE.md` and `reports/reconciliation.json`.
+- `integration/crushx-runtime.iife.js` is generated but is the shipped bundle.
+
+No `.gitignore`d caches were ever committed: `.venv/`, `__pycache__/`,
+`.pytest_cache/` show only as ignored.
+
+---
+
+## 2. `MaxLayers` is now enforced on both surfaces
+
+Before this pass the tier cap was *decided and reported*, never applied. "Layer"
+now has the same meaning on both sides: one base effect plus optional detail
+parts, capped by the same tier number.
+
+### Unity (`LensEffects.cs`, `LensEngineBootstrap.cs`, `LensQualityGovernor.cs`)
+
+- `LensEffect.Optional(part)` registers a detail part (whiskers, crystals, beads,
+  antennae, cheek bars, scales, muzzle halves);
+- `LensEffect.SetLayerBudget(n)` clamps to ≥0 and applies immediately:
+  `enabled optional = clamp(n − 1, 0, count)` — the base effect always renders,
+  and parts are switched off **from the end**, so the silhouette a lens author
+  listed first survives a downgrade;
+- `LensEngineBootstrap` sets the budget **before** `Build()` (so registration
+  already knows the cap), re-applies it on every lens switch, and re-applies it in
+  `Update` when the governor's tier moves — a thermal downgrade thins the lens the
+  user is already wearing;
+- runtime detail counts: cat-ears 6, puppy 0, cyber-visor 2, fox 2, holo-crown 8,
+  butterfly 0, robo-helmet 2, celestial-halo 7, neon-mask 2, dragon 2.
+
+### Web (`web/runtime/lens.js`)
+
+- `layerBudget()` — tier cap, `0` before the first `enter` (an un-entered session
+  renders nothing rather than "everything");
+- `enabledEffects()` / `disabledEffects()` — manifest order, `reason:
+  'layer_budget:<n>'` per suppressed effect;
+- `applyLayerBudget()` — idempotent, emits `layers` events only on change;
+- `enter()` reports `layers`, `suppressedLayers`, `layerBudget`; `applyFace()`
+  drives **only** the enabled chain and reports what it suppressed;
+- `diagnostics()` carries `layerBudget / layers / suppressedLayers`.
+
+### Contract between the two
+
+`tests/web/lens-quality-parity.test.mjs` now also parses the Unity sources and
+asserts the manifest's `details.registrations` equals the `Optional()` sites in
+`LensEffects.cs`, so the numbers cannot drift. The audit records those sites
+statically and states in `reports/LENS_INVENTORY.md` that loops register several
+parts per site — the runtime counts are pinned by `LensLayerBudgetTests`.
+
+### Tests
+
+- `LensLayerBudgetTests` (9): no budget → everything on; **exactly at the limit →
+  nothing dropped**; one over → last detail only; below the limit → base effect
+  plus first N; budget 0 → base only; raising re-enables in build order; negative
+  clamped; real-catalog runtime counts; minimal tier never blanks a lens.
+- `tests/web/lens.test.mjs` (+8): at-budget, over-budget truncation from the end,
+  rig drives only enabled effects, tier-dependent caps (cool > hot), idempotency,
+  single-effect lens never blank, catalog entry not mutated, zero budget before
+  entry.
+
+---
+
+## 3. The "1 failing" production test is a skip, and it is not ours
+
+`npm run test:production-suite` → `/tmp/prod4: 236/237 passed, 0 failed, 1 skipped
+(30 suites)`, `"failures": []`, `ok: true`. The suite's own summary says nothing
+failed; the odd number is one **skip**.
+
+Evidence, run directly:
+
+```
+$ node --test tests/aura-video-asset-pipeline.test.cjs
+ok 8 - FFmpeg extracts four real frames from a generated local 2-second video # SKIP ffmpeg not installed
+# tests 8  # pass 7  # fail 0  # skipped 1
+```
+
+- It is `tests/aura-video-asset-pipeline.test.cjs` ("FFmpeg extracts four real
+  frames…"), guarded by `catch (error) { if (error.code === 'ENOENT') t.skip('ffmpeg not installed') }`.
+- `which ffmpeg` → **not installed** in this sandbox, which is why it skips.
+- The file **does not exist in this repository**: `git cat-file -e e5c8953:tests/aura-video-asset-pipeline.test.cjs`
+  → not in base, and the path is absent from the working tree. It lives only in
+  the `/tmp/prod4` integration tree.
+- This branch's commits touch nothing that file imports; Lens X has no video
+  pipeline.
+
+**Extra finding:** the guard is incomplete. With a real ffmpeg on `PATH`
+(`ffmpeg 9.0.2`, installed into `/tmp` only) but no `ffprobe`, the test does not
+skip — it **fails** with `spawn ffprobe ENOENT`. So on a machine with ffmpeg and
+without ffprobe the suite would report a real failure. That defect is in the
+prod4 tree, cannot be fixed from this repository, and is unrelated to Lens X.
+
+**Verdict:** pre-existing, environmental, not introduced by this branch. Nothing
+to fix here.
+
+---
+
+## 4. Static compile-safety pass (no compiler available)
+
+`npm run check:csharp` covers **29 files** and now checks, beyond brace/paren/
+bracket and `#if` balance and unterminated literals: **missing `using`
+directives** for the types this repository actually uses (`List`/`Dictionary` →
+`System.Collections.Generic`, `IEnumerator` → `System.Collections`, `Path`/`File`
+→ `System.IO`, `DateTime`/`Exception` → `System`, Unity types → `UnityEngine`,
+`ARFace*` → `UnityEngine.XR.ARFoundation`, `TrackingState` →
+`UnityEngine.XR.ARSubsystems`, `Assert`/`Test` → `NUnit.Framework`). Ambiguous
+names (`IEnumerable`, `Queue`, `Stack`, `Object`, `String`) are deliberately
+excluded — a checker that guesses gets ignored. Fully qualified uses pass;
+declaring a type of the same name does not trigger.
+
+Review of every new/modified file:
+
+| File | Uses | Lifecycle / correctness notes |
+|---|---|---|
+| `LensQualityGovernor.cs` | `System`, `System.Collections.Generic`, `UnityEngine` | pure policy + governor; no coroutines; `(LensQualityTier)(-1)` sentinel never compared to a valid tier before assignment |
+| `LensEffectPool.cs` | `System`, `System.Collections.Generic`, `UnityEngine` | **factory exceptions now caught** (`Failures` counter, partial object not cached, pool stays usable — tested); Unity fake-null handled by `next == null`; `Clear()` idempotent |
+| `LensEngineBootstrap.cs` | `System`, `System.Collections`, `System.Collections.Generic`, `System.IO`, `UnityEngine` | **capture lifecycle fixed**: `OnDisable` stops a running capture and clears `Capturing`; `CapturePhoto` refuses when `!isActiveAndEnabled`; `OnDestroy` clears the flag and the pool. `IEnumerator` needs `System.Collections` — present (and the checker now catches it if it ever goes missing) |
+| `LensEffects.cs` | `System.Collections.Generic`, `UnityEngine` | `Optional()` returns the part so call sites stay single-expression; `ApplyLayerBudget` tolerates destroyed parts (`part == null`) |
+| `FaceMeshExpressionEstimator.cs` | `System.Collections.Generic`, `UnityEngine` | takes `IList<Vector3>` (no per-frame `ToArray`); refuses short/degenerate meshes |
+| `FaceSmoothing.cs` (new) | `UnityEngine` | pure function, NaN-safe, dt-clamped |
+| `FaceTrackingManager.cs` | `UnityEngine` | expressions now go through `FaceSmoothing.Step` using the existing `dt` |
+| `ARFoundationFaceProvider.cs` | `UnityEngine`, ARFoundation, ARSubsystems | estimator only runs behind `MeshExpressions`, inside the tracking loop |
+| `NativeLensUI.cs` | `UnityEngine` | intensity strip; drag no longer leaks into the carousel gesture |
+| `UnityLensReceiver.cs` | `UnityEngine` | `SetIntensity`/`SetThermal`/`SetBattery` ignore unparseable payloads |
+| `CaptureManager.cs` | `System`, `System.IO`, `UnityEngine` | path only; capture moved to the bootstrap coroutine |
+| 62 EditMode tests (8 files) | `NUnit.Framework`, `UnityEngine`, `System.Collections.Generic` | `[SetUp]`/`[TearDown]` destroy created objects with `DestroyImmediate`; tests never rely on `Update` timing |
+
+### `MeshExpressions = false` preserves existing behaviour
+
+- Provider: `MouthOpen = MeshExpressions ? mouthOpen : 0` and `Blink = 0` — the
+  same values the old hardcoded code returned; the estimator is never called
+  (guarded by `MeshExpressions &&`), so no cost and no new failure path.
+- `ProviderName` with the flag off is unchanged (`"AR Foundation face pose"`).
+- Expressions pass through `FaceSmoothing.Step(0, 0, dt, halfLife) === 0`
+  exactly — pinned by `FaceSmoothingTests.ZeroTargetFromZero_StaysExactlyZero`.
+- Lens animations at zero expressions are unchanged (`perk = 0`, tongue height
+  `0.025`, dragon `Mathf.Max(.1f, 0) = .1`).
+
+**One intentional, non-flag behaviour change to review:** robo-helmet's optics
+now close deeper with intensity (`closed = .065 − (.02 + Intensity·.035)`), so at
+the default 0.5 the slit is 0.0275 instead of the old fixed 0.01. At intensity 0
+it is 0.045 — the first version made it exactly 0.065 and the new test caught that
+the lens stopped reacting. It is a visual change, verified by reasoning only.
+
+---
+
+## 5. Verification (run in this order, artifacts before checksums)
+
+| Step | Result |
 |---|---|
-| Unity lenses | 10 procedural lenses, `LensCatalog.cs` with a hardcoded manifest list + `ResolveType` switch, `LensEffects.cs` / `LensGeometry.cs` |
-| Unity tracking | `ARFoundationFaceProvider` (pose only, `MouthOpen`/`Blink` hardcoded 0), `MockTrackingProvider` (editor), `FaceTrackingManager` (pose smoothing only) |
-| Unity capture | `CaptureManager.SavePhoto` → `ScreenCapture.CaptureScreenshot` |
-| Unity EditMode tests | 4 tests: catalog size/uniqueness, geometry exists, favourites ranking, unknown id rejected |
-| Web runtime | 16 modules; no lens module at all — discovery had no data source |
-| Web manifest | none |
+| `npm run audit:lens` | 10 lenses, 10 qualified, 0 weak, 0 broken; `changed: []` on re-run |
+| `npm run bench:lens` | `artifacts/lens/perf.json` refreshed |
+| `npm test` | **248/248** (was 176 at cycle start) |
+| `npm run check:csharp` | **29 files, 0 problems** |
+| `npm run test:production-suite` | `/tmp/prod4: 236/237 passed, 0 failed, 1 skipped` (see §3) |
+| `npm run test:browser:production` | **14/14** suites (Chromium 158.0.8127.0) |
+| `artifacts/SHA256SUMS.txt` | regenerated **last**, 74 files; `tests/checksums.test.mjs` re-verifies every hash |
 
-## 2. What this cycle changed
-
-### 2.1 Audit tool — `tools/lens-audit.mjs` (new)
-
-Reads the Unity sources as text and reports, per lens: missing `ResolveType`
-case, `ResolveType` → class that does not exist, catalog-id/`LensId` mismatch,
-no `Build()`, no geometry, declared-expressions-but-ignores-face,
-reads-face-but-not-declared, no `Animate()`, duplicate output, build scene
-missing from the tree. Writes three artifacts and exits non-zero when any lens is
-`broken`.
-
-The tool is a function (`auditUnitySources`) so its rules are testable, and those
-tests feed it synthetic catalogs that contain each mistake in turn.
-
-### 2.2 Real defect found and fixed
-
-`cat-ears` declared `UsesExpressions = true` while its `Animate()` never read the
-face — the flag and the animation live in different files, so nothing caught it.
-Fixed by driving the ear perk from face input, and guarded by a new EditMode test
-that compares the rendered pose with and without expression input at the *same*
-elapsed time, in both directions (declared → must react; not declared → must not).
-
-After the fix: **10 qualified, 0 weak, 0 broken** (see
-`reports/LENS_INVENTORY.md`, machine-readable in `artifacts/lens/inventory.json`).
-
-### 2.3 Expression tracking on device — the largest functional hole
-
-`ARFoundationFaceProvider` hardcoded expressions to 0, so on device every
-expression-driven lens (puppy tongue, robo-helmet optics, dragon flame, cat-ears
-perk) was **motionless**. AR Foundation's public API does not expose ARKit
-blendshapes, so:
-
-- new `FaceMeshExpressionEstimator`: mouth opening from the inner-lip landmarks,
-  normalised by inter-ocular distance (so walking closer does not open the
-  mouth), dead-zoned, clamped, refuses degenerate or short meshes;
-- **blink is deliberately not estimated** — eyelid landmarks would be a guess and
-  a guessed blink is a fake effect. Lenses keep their time-based fallback;
-- `FaceTrackingManager` now smooths mouth/blink with its own half-life (pose
-  smoothing previously left them raw);
-- the estimator is **off by default** (`MeshExpressions = false`) because it has
-  not been verified on hardware. Turning it on needs a device run, not a review.
-
-### 2.4 Capture bug: saved photos contained the debug overlay
-
-`ScreenCapture` reads the rendered game view, and `OnGUI` is part of it, so every
-saved photo included the "CrushX Lens Engine v0.2" box and buttons. Capture now
-runs as a coroutine that suppresses the overlay across the captured frames
-(`Capturing` flag), and `CaptureManager` only decides the output path.
-
-### 2.5 Web lens runtime — `web/runtime/lens.js` (new, 17th bundle module)
-
-- `LensCatalog`: validate → status → capability → asset availability → duplicate
-  resolution (score, then id, decided once per output signature so input order
-  cannot change the winner);
-- `LensLoader`: coalesced concurrent loads, real cancellation (`cancel()` aborts
-  the controllers it owns, and an aborted request never caches a partial bundle),
-  byte-budget LRU with `onEvict`, optional shader precompile, `stats()`;
-- `LensSession`: intensity clamping, expression gating
-  (`usesExpressions:false` ignores the face completely), quality from the single
-  policy in `env.chooseQuality` (measured signals only), preview/export parity
-  through `editing.comparePlans`, idempotent `dispose`;
-- `catalogFromManifest()`: discovery is built from the audited manifest, so a
-  lens the audit marks broken cannot be surfaced by a stale JS list;
-- exposed to the shell as `CrushX.lens` (create / current / diagnostics / dispose).
-
-### 2.6 Adaptive quality — one policy, two surfaces
-
-The Unity half had no quality adaptation at all: `targetFrameRate` was never set
-and the manifest's `QualityTier` was a display string. New:
-
-- `LensQualityPolicy.Decide(signals, allowUltra)` — pure thresholds over *measured*
-  signals only (thermal word from the Android host, battery, memory ratio,
-  measured frame-drop ratio). Reasons are returned so a UI can say why the lens
-  dropped.
-- `LensQualityGovernor` — applies `Application.targetFrameRate` from the tier,
-  downgrades immediately, and requires the same higher tier for a sustained
-  healthy window before upgrading (so one fast second cannot buy a permanent tier).
-- `UnityLensReceiver` gained `SetThermal` / `SetBattery`, because Unity has no
-  thermal API: the values can only come from the host. Payloads arrive over
-  `UnitySendMessage`, so the words are whitelisted and a battery payload that does
-  not parse is ignored rather than defaulted.
-- Tier budget table (fps, layers) is asserted equal to `budgetFor()` in
-  `web/runtime/env.js` by `tests/web/lens-quality-parity.test.mjs`; the enum and
-  thermal vocabulary are asserted too. Two surfaces, one contract.
-
-Not enforced: `MaxLayers`. No lens classifies its parts as optional, so there is
-nothing honest to switch off yet; the value is reported and the gap is listed in
-§4 instead of being faked.
-
-### 2.7 Switching cost — lenses are pooled, not rebuilt
-
-`SelectLens` used to `Destroy` the old effect and construct the new one, so every
-carousel step allocated primitives, meshes and materials, and the outgoing lens
-kept rendering until the end of the frame. New `LensEffectPool`:
-
-- builds a lens once and keeps it deactivated; showing a pooled lens is
-  `SetActive`, so stepping back and forth costs no construction;
-- keeps the last 4 lenses and releases the least recently used beyond that, so
-  memory stays bounded instead of growing with the catalog;
-- deactivates the previous lens before activating the next, so two lenses never
-  render in the same frame;
-- `Clear()` on bootstrap teardown releases pooled geometry (idempotent).
-
-The pool takes an injected factory and destroy hook, so it is tested without AR:
-reuse, deactivation of the outgoing lens, LRU eviction, idempotent clear, and a
-pass over the real catalog proving every lens builds exactly once.
-
-### 2.8 Intensity — a real control, not a number in a manifest
-
-Intensity existed only as a manifest field in the web runtime; on Unity there was
-no such concept, so "intensity" could not change anything the user saw.
-
-- `LensEffect.Intensity` (0..1) clamps out-of-range values and treats NaN as the
-  default, because the value arrives from a slider, an edge swipe and a native
-  bridge — any of which could otherwise freeze a lens;
-- `ExpressionGain` scales expression-driven motion and never reaches zero, so
-  intensity 0 dims a lens instead of disconnecting it from the face;
-- the four expression lenses scale their expression amplitude; robo-helmet's
-  optics close deeper with intensity but always react; lenses that do not use
-  expressions are deliberately unaffected (a global scale would make intensity a
-  volume knob for the whole catalog);
-- `LensEngineBootstrap.SetIntensity/AdjustIntensity` applies to the active lens
-  and to anything built later (pooled lenses carry their own copy, so it is
-  re-applied on switch);
-- `NativeLensUI` gained an intensity strip: a vertical drag starting in the right
-  18% of the screen adjusts intensity and is not mistaken for a carousel swipe;
-- `UnityLensReceiver.SetIntensity("0.7")` for the host, ignoring unparseable
-  payloads.
-
-### 2.9 Guards added
-
-| Guard | What it prevents |
-|---|---|
-| `tests/lens-audit.test.mjs` (10) | audit rules rotting; a source edit without regenerating the inventory |
-| `tests/web/lens.test.mjs` (32) | catalog/loader/session regressions; web manifest drifting from the Unity catalog and from the effect code |
-| `tests/csharp-sanity.test.mjs` (9) + `npm run check:csharp` | structurally malformed C# (unbalanced braces, unterminated strings, unpaired `#if`) reaching the Windows build |
-| `tests/web/lens-quality-parity.test.mjs` (4) | the C# tier table, enum and thermal words drifting from `env.js` |
-| `tests/checksums.test.mjs` (4) | a stale `artifacts/SHA256SUMS.txt` (regenerated before the last artifact change), a runtime module shipping unlisted, the lens artifacts going uncovered |
-| `npm run audit:lens` | the report being written by hand |
-
-## 3. Evidence
-
-- `npm test`: **235/235** (was 176 before this cycle; +32 lens runtime, +10 audit
-  tool, +9 C# sanity, +4 quality parity, +4 checksum integrity).
-- Production suite against `/tmp/prod4`: **236/237 passed, 1 skipped** — unchanged.
-- Browser suites against `/tmp/prod4`: **14/14** — unchanged.
-- `npm run check`: 16 runtime modules, no failures. Bundle: 17 modules,
-  284,606 bytes.
-- `npm run check:csharp`: 26 C# files, 0 structural problems.
-- Unity EditMode tests written (not run): 46 total — 14 scene generation, 5
-  catalog, 5 face-mesh expression, 11 quality policy, 7 effect pool, 4 intensity.
-- `npm run audit:lens`: 10 lenses, 10 qualified.
-
-Measured in Node (`artifacts/lens/perf.json`, `npm run bench:lens`) — discovery
-and loading only, **not** device frame timing:
+Measured (Node only, `artifacts/lens/perf.json`; **not** device frame timing):
 
 | Measurement | Result |
 |---|---|
-| Construct catalog, 10 real lenses | 0.036 ms |
-| Construct catalog, 500 lenses | 1.75 ms (one-off) |
-| `active()` read, 500 lenses | 0.0005 ms |
-| 10 lenses: 10 loads + 10 replays | 0.74 ms, 10 fetches, 10 hits |
-| 500 enter/switch/face/dispose cycles | 1.74 ms total, 0.0035 ms per switch |
+| Catalog build, 10 real lenses | 0.036 ms |
+| Catalog build, 500 lenses | 1.57 ms |
+| `active()` read, 500 lenses | 0.0013 ms |
+| 10 lenses: 10 loads + 10 replays | 0.67 ms, 10 fetches, 10 hits |
+| 500 enter/switch/face/dispose cycles | 0.0055 ms per switch |
 
-## 4. Explicitly not done / not claimed
+---
 
-- **No Unity compile, no EditMode run, no APK, no device verification.** The C#
-  changes are source-level; `check:csharp` proves structure, not compilation.
-- No GPU segmentation, hair matting, depth-aware occlusion, beautification
-  pipeline, physics accessories, Lens Creator Studio, Lens Graph Studio, Auto
-  Lens Maker or Marketplace implementation.
-- `MaxLayers` is decided but not enforced (no per-part classification yet).
-- The governor's upgrade hysteresis is written but unexercised on a device; the
-  power/thermal plumbing from the Android Activity is not in this tree.
-- No video recording / export path in Unity (preview↔export parity exists only on
-  the web planning side through `comparePlans`).
-- `Assets/CrushXNativeAR.unity` is not present in this tree; the build scene list
-  in `EditorBuildSettings.asset` contains only `Assets/CrushXStartup.unity`.
-- `MeshExpressions` is off; mouth-driven lenses stay static on device until it is
-  verified.
+## 6. What is verified vs. what is still unrun
 
-## 5. Windows apply steps (for the Unity half)
+**Verified here (executed, reproducible):** every Node test above, the C#
+structural/using checks, the lens audit and its drift guards, the cross-language
+quality parity, checksum integrity, the production and browser suites against
+`/tmp/prod4`.
+
+**Written but never executed:** all 62 EditMode tests, every `.cs` change in this
+cycle (C# cannot be compiled here), the Unity scene/build, the APK, and every
+device behaviour — including `MeshExpressions` (off by default), the layer budget
+on real geometry, the capture-without-overlay path, sway/hysteresis timing, and
+the OnePlus 9 Pro results.
+
+**Open items not addressed by this pass:** GPU segmentation/matting/occlusion,
+beautification, physics accessories, Lens Creator Studio / Graph Studio / Auto
+Lens Maker / Marketplace, Unity-side video recording and preview↔export parity
+(web planning side only), and `Assets/CrushXNativeAR.unity` is absent from this
+tree (build scene list contains only `Assets/CrushXStartup.unity`).
+
+---
+
+## 7. Windows: apply, compile, run, device test
 
 ```powershell
+# 1. Bring the branch into the Unity working copy
 git -C C:\CrushX-Migration\UNIFIED-PRODUCTION-MASTER fetch origin arena/7270e3f7-crush-x
 git -C C:\CrushX-Migration\UNIFIED-PRODUCTION-MASTER checkout arena/7270e3f7-crush-x
-# then, in the Unity Editor:
-#   Window > General > Test Runner > EditMode > Run All
-#   (expect: catalog size, geometry, favourites, unknown id, expression flag,
-#    and the five FaceMeshExpression tests)
+git -C C:\CrushX-Migration\UNIFIED-PRODUCTION-MASTER status --short   # expect clean
+
+# 2. Compile check (this is the first real C# verification in the cycle)
+#    Unity 6000.0.30f1 -> open the project, let it import, then:
+#    Window > General > Test Runner > EditMode > Run All
+#    Expect 62 tests green. Any red is a real compile/logic failure - report it,
+#    do not "fix" it by loosening the test.
+
+# 3. Android build (only if step 2 is fully green)
+#    File > Build Settings > Android > Build (Development build for step 4)
+#    Record the APK SHA-256 only after a successful build:
+#    Get-FileHash .\CrushXLensEngine.apk -Algorithm SHA256
+
+# 4. OnePlus 9 Pro: what to look at, in order
+#   a. Carousel: swipe through all 10 lenses twice. The second pass must not
+#      rebuild (no hitch, no restart of the animation phase).
+#   b. Expressions: set MeshExpressions = true on ARFoundationFaceProvider,
+#      rebuild, then check puppy (tongue), dragon (flame) and cat-ears (perk)
+#      against an open vs closed mouth - including while walking closer, where
+#      the estimate must not change.
+#   c. Layer budget: set thermal to "critical" via UnityLensReceiver.SetThermal
+#      (`adb shell am broadcast` from your host, or the debug HUD). Confirm the
+#      detail parts drop on the lens already worn, base geometry stays, and
+#      raising the tier brings them back in the original order.
+#   d. Intensity: vertical drag in the right 18% of the screen must change the
+#      expression amplitude and must not scroll the carousel.
+#   e. Capture: press Photo - the saved PNG must not contain the debug overlay,
+#      and the overlay must return afterwards. Repeat with the app backgrounded
+#      mid-capture (the overlay must still come back).
+#   f. Thermal: run 10 minutes, watch the tier drop via diagnostics; confirm the
+#      frame rate follows `targetFrameRate` rather than thrashing.
 ```
 
-To verify mesh expressions on a device, set `MeshExpressions = true` on the
-`ARFoundationFaceProvider` component in the AR scene, then check that
-`puppy` (tongue), `dragon` (flame) and `cat-ears` (perk) react to an open mouth
-and stay still for a closed one, including while moving closer to the camera.
-Keep it off until that has been seen on the OnePlus 9 Pro.
+Until steps 2–4 have been run on the Windows machine and the device, the Unity
+half of this work is **source and tests, not evidence**.

@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { checkSource, stripNonCode } from '../tools/csharp-sanity.mjs';
+import { checkSource, missingUsings, stripNonCode } from '../tools/csharp-sanity.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const details = (problems) => problems.map((p) => p.detail).join(' | ');
@@ -73,6 +73,35 @@ class A
     string i = $"value {{{1 + 2}}} end";
 }`;
   assert.deepEqual(checkSource(source, 'a.cs'), []);
+});
+
+test('a missing using is reported with its namespace', () => {
+  const missing = checkSource('class A { string p = Path.Combine("a", "b"); }', 'a.cs');
+  assert.ok(missing.some((p) => p.detail.includes('uses Path without "using System.IO;"')), details(missing));
+
+  const present = checkSource('using System.IO;\nclass A { string p = Path.Combine("a", "b"); }', 'a.cs');
+  assert.deepEqual(present, []);
+
+  const qualified = checkSource('class A { string p = System.IO.Path.Combine("a", "b"); }', 'a.cs');
+  assert.deepEqual(qualified, [], 'a fully qualified name needs no using');
+});
+
+test('IEnumerator without System.Collections is caught', () => {
+  const bad = checkSource('class A { IEnumerator Run() { yield return null; } }', 'a.cs');
+  assert.ok(bad.some((p) => p.detail.includes('uses IEnumerator without "using System.Collections;"')), details(bad));
+  assert.deepEqual(checkSource('using System.Collections;\nclass A { IEnumerator Run() { yield return null; } }', 'a.cs'), []);
+});
+
+test('generic collections are not mistaken for their non-generic namesakes', () => {
+  // IEnumerable<string> resolves through System.Collections.Generic; flagging it
+  // would be the false positive that makes a checker get ignored.
+  const source = 'using System.Collections.Generic;\nclass A { void F(IEnumerable<string> a) { } }';
+  assert.deepEqual(missingUsings(stripNonCode(source).code, 'a.cs'), []);
+});
+
+test('a declared type is not confused with a use of the same name', () => {
+  const source = 'using NUnit.Framework;\npublic class Test { }';
+  assert.deepEqual(missingUsings(stripNonCode(source).code, 'a.cs'), []);
 });
 
 test('preprocessor blocks must balance', () => {

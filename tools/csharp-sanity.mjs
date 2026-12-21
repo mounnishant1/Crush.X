@@ -112,6 +112,66 @@ export function checkSource(source, file = '<memory>') {
   for (const leftover of pre) {
     problems.push({ file, line: leftover.line, detail: `#${leftover.kind} is never closed` });
   }
+
+  problems.push(...missingUsings(code, file));
+  return problems;
+}
+
+/**
+ * Types this checker knows unambiguously, and the namespace that must be imported
+ * to name them. Deliberately small: every entry is a type that appears in this
+ * repository and has exactly one well-known home, so a hit is a real missing
+ * `using` rather than a guess. `Object`/`String`/`Math` style names that exist in
+ * several namespaces are excluded on purpose.
+ */
+const TYPE_HOMES = [
+  // `IEnumerable`/`Queue`/`Stack` exist in both collection namespaces, so they are
+  // left out: a type that can resolve two ways would make this check guess.
+  { namespace: 'System.Collections.Generic', types: ['List', 'Dictionary', 'IList', 'IReadOnlyList', 'HashSet'] },
+  { namespace: 'System.Collections', types: ['IEnumerator'] },
+  { namespace: 'System.IO', types: ['Path', 'File', 'Directory', 'Stream', 'FileStream'] },
+  { namespace: 'System', types: ['DateTime', 'TimeSpan', 'StringComparer', 'StringComparison', 'InvalidOperationException', 'ArgumentException', 'ArgumentNullException', 'Array', 'Exception', 'Math'] },
+  { namespace: 'UnityEngine', types: ['Mathf', 'Vector3', 'Vector2', 'Quaternion', 'MonoBehaviour', 'GameObject', 'Transform', 'Color', 'PrimitiveType', 'Time', 'Application', 'Screen', 'ScreenCapture', 'Debug', 'Shader', 'Material', 'Mesh', 'MeshFilter', 'MeshRenderer', 'Light', 'LightType', 'GUI', 'GUIStyle', 'GUIUtility', 'Input', 'Touch', 'TouchPhase', 'KeyCode', 'Coroutine', 'WaitForEndOfFrame', 'Texture2D', 'Matrix4x4', 'Rect', 'Camera', 'CameraClearFlags', 'SerializeField', 'Range'] },
+  { namespace: 'UnityEngine.XR.ARFoundation', types: ['ARFace', 'ARFaceManager', 'ARCameraManager', 'CameraFacingDirection'] },
+  { namespace: 'UnityEngine.XR.ARSubsystems', types: ['TrackingState'] },
+  { namespace: 'NUnit.Framework', types: ['Assert', 'Test', 'SetUp', 'TearDown', 'TestFixture'] },
+];
+
+/** Report a type whose namespace is neither imported nor qualified at the call site. */
+export function missingUsings(code, file = '<memory>', knownTypes = TYPE_HOMES) {
+  const problems = [];
+  const live = code.split('\n');
+  const usings = new Set();
+  live.forEach((line) => {
+    const match = /^\s*using\s+(?:static\s+)?([\w.]+)\s*;/.exec(line);
+    if (match) usings.add(match[1]);
+  });
+  for (const home of knownTypes) {
+    if (usings.has(home.namespace)) continue;
+    const namespaced = [...usings].some((name) => name.startsWith(home.namespace) || home.namespace.startsWith(name));
+    if (namespaced && usings.has(home.namespace)) continue;
+    // A `using` of a parent namespace does not exist in C#, so only exact matches count.
+    for (const type of home.types) {
+      // A use is the type name as a whole word, followed by something a type can be
+      // followed by: generic bracket, call, index, member access or a declaration.
+      const use = new RegExp(`(?<![\\w.])${type}(?![A-Za-z0-9_])\\s*(?:<|\\(|\\[|\\.|\\{|\\s+[A-Za-z_])`, 'm');
+      const qualified = new RegExp(`${home.namespace.replace(/\./g, '\\.')}\\s*\\.\\s*${type}\\b`);
+      live.forEach((line, index) => {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('using ')) return;
+        if (trimmed.includes(`${home.namespace}.${type}`)) return; // fully qualified: fine
+        if (!use.test(line)) return;
+        if (qualified.test(line)) return;
+        // Declarations of the type itself (e.g. "public enum LensQualityTier") are not uses.
+        if (new RegExp(`(class|struct|enum|interface)\\s+${type}\\b`).test(line)) return;
+        problems.push({
+          file,
+          line: index + 1,
+          detail: `uses ${type} without "using ${home.namespace};"`,
+        });
+      });
+    }
+  }
   return problems;
 }
 

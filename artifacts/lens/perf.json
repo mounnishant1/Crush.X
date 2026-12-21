@@ -2,28 +2,28 @@
   "realCatalog": {
     "lenses": 10,
     "construct": {
-      "totalMs": 8.029,
-      "perOpMs": 0.0401
+      "totalMs": 7.208,
+      "perOpMs": 0.036
     },
     "revalidate": {
-      "totalMs": 0.876,
+      "totalMs": 0.81,
       "perOpMs": 0.0002
     }
   },
   "scaling": {
     "lenses": 500,
     "construct500": {
-      "totalMs": 33.507,
-      "perOpMs": 1.6753
+      "totalMs": 31.495,
+      "perOpMs": 1.5748
     },
     "active500": {
-      "totalMs": 1.434,
-      "perOpMs": 0.0014
+      "totalMs": 1.258,
+      "perOpMs": 0.0013
     }
   },
   "loader": {
     "lenses": 10,
-    "burstAndReplayMs": 0.736,
+    "burstAndReplayMs": 0.673,
     "stats": {
       "loads": 10,
       "hits": 10,
@@ -40,8 +40,8 @@
   },
   "session": {
     "switches": 500,
-    "totalMs": 1.74,
-    "perSwitchMs": 0.0035
+    "totalMs": 2.75,
+    "perSwitchMs": 0.0055
   },
   "environment": {
     "node": "v22.22.3",

@@ -1,7 +1,7 @@
 {
  "schema": "crushx-lens-manifest-v1",
  "generatedBy": "tools/lens-audit.mjs",
- "generatedAt": "2026-12-21T11:46:39.818Z",
+ "generatedAt": "2026-12-21T12:15:00.221Z",
  "sourceSha": null,
  "lenses": [
   {
@@ -12,6 +12,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": true,
+   "details": {
+    "registrations": 1
+   },
    "declaredExpressions": true,
    "effects": [
     "CatEarsLens"
@@ -34,9 +37,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:11",
-    "effect": "LensEffects.cs:47"
+    "effect": "LensEffects.cs:95"
    }
   },
   {
@@ -47,6 +51,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": true,
+   "details": {
+    "registrations": 0
+   },
    "declaredExpressions": true,
    "effects": [
     "PuppyLens"
@@ -69,9 +76,15 @@
     }
    ],
    "findings": [],
+   "notes": [
+    {
+     "code": "no_optional_layers",
+     "detail": "no Optional() registration: the layer budget cannot reduce this lens"
+    }
+   ],
    "evidence": {
     "catalog": "LensCatalog.cs:12",
-    "effect": "LensEffects.cs:74"
+    "effect": "LensEffects.cs:122"
    }
   },
   {
@@ -82,6 +95,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": false,
+   "details": {
+    "registrations": 1
+   },
    "declaredExpressions": false,
    "effects": [
     "CyberVisorLens"
@@ -104,9 +120,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:13",
-    "effect": "LensEffects.cs:96"
+    "effect": "LensEffects.cs:144"
    }
   },
   {
@@ -117,6 +134,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": false,
+   "details": {
+    "registrations": 2
+   },
    "declaredExpressions": false,
    "effects": [
     "FoxLens"
@@ -139,9 +159,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:14",
-    "effect": "LensEffects.cs:114"
+    "effect": "LensEffects.cs:162"
    }
   },
   {
@@ -152,6 +173,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": false,
+   "details": {
+    "registrations": 1
+   },
    "declaredExpressions": false,
    "effects": [
     "HoloCrownLens"
@@ -174,9 +198,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:15",
-    "effect": "LensEffects.cs:135"
+    "effect": "LensEffects.cs:183"
    }
   },
   {
@@ -187,6 +212,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": false,
+   "details": {
+    "registrations": 0
+   },
    "declaredExpressions": false,
    "effects": [
     "ButterflyLens"
@@ -209,9 +237,15 @@
     }
    ],
    "findings": [],
+   "notes": [
+    {
+     "code": "no_optional_layers",
+     "detail": "no Optional() registration: the layer budget cannot reduce this lens"
+    }
+   ],
    "evidence": {
     "catalog": "LensCatalog.cs:16",
-    "effect": "LensEffects.cs:157"
+    "effect": "LensEffects.cs:205"
    }
   },
   {
@@ -222,6 +256,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": true,
+   "details": {
+    "registrations": 2
+   },
    "declaredExpressions": true,
    "effects": [
     "RoboHelmetLens"
@@ -244,9 +281,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:17",
-    "effect": "LensEffects.cs:185"
+    "effect": "LensEffects.cs:233"
    }
   },
   {
@@ -257,6 +295,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": false,
+   "details": {
+    "registrations": 1
+   },
    "declaredExpressions": false,
    "effects": [
     "CelestialHaloLens"
@@ -279,9 +320,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:18",
-    "effect": "LensEffects.cs:212"
+    "effect": "LensEffects.cs:260"
    }
   },
   {
@@ -292,6 +334,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": false,
+   "details": {
+    "registrations": 2
+   },
    "declaredExpressions": false,
    "effects": [
     "NeonMaskLens"
@@ -314,9 +359,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:19",
-    "effect": "LensEffects.cs:237"
+    "effect": "LensEffects.cs:285"
    }
   },
   {
@@ -327,6 +373,9 @@
    "status": "qualified",
    "auditStatus": "qualified",
    "usesExpressions": true,
+   "details": {
+    "registrations": 2
+   },
    "declaredExpressions": true,
    "effects": [
     "DragonLens"
@@ -349,9 +398,10 @@
     }
    ],
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:20",
-    "effect": "LensEffects.cs:256"
+    "effect": "LensEffects.cs:304"
    }
   }
  ]

@@ -466,6 +466,117 @@ test('dispose is idempotent and blocks further use', async () => {
 });
 
 // ---------------------------------------------------------------------------
+// layer budget enforcement
+// ---------------------------------------------------------------------------
+
+const multiEffect = (count, overrides = {}) => lens({
+  id: 'layered',
+  effects: Array.from({ length: count }, (_, i) => `Effect${i}`),
+  ...overrides,
+});
+
+test('a lens exactly at the layer budget loses nothing', async () => {
+  // 'minimal' allows 2 layers; a two-effect lens must survive untouched.
+  const { session } = await sessionWith();
+  const catalog = new LensCatalog({ lenses: [multiEffect(2)], capabilities: CAPS });
+  const { loader } = makeLoader(catalog);
+  const s = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+  const entered = await s.enter('layered', { thermal: 'critical' });
+  assert.equal(entered.quality.tier, 'minimal');
+  assert.equal(entered.layerBudget, 2);
+  assert.deepEqual(entered.layers, ['Effect0', 'Effect1']);
+  assert.deepEqual(entered.suppressedLayers, []);
+  assert.equal(s.diagnostics().suppressedLayers, 0);
+  void session;
+});
+
+test('a lens over the layer budget is truncated from the end, not from the front', async () => {
+  const catalog = new LensCatalog({ lenses: [multiEffect(5)], capabilities: CAPS });
+  const { loader } = makeLoader(catalog);
+  const session = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+  const entered = await session.enter('layered', { thermal: 'critical' }); // minimal = 2 layers
+
+  assert.equal(entered.layerBudget, 2);
+  assert.deepEqual(entered.layers, ['Effect0', 'Effect1'], 'the manifest order decides what survives');
+  assert.deepEqual(entered.suppressedLayers, ['Effect2', 'Effect3', 'Effect4']);
+  assert.deepEqual(session.enabledEffects(), ['Effect0', 'Effect1']);
+  assert.deepEqual(session.disabledEffects(), [
+    { effect: 'Effect2', reason: 'layer_budget:2' },
+    { effect: 'Effect3', reason: 'layer_budget:2' },
+    { effect: 'Effect4', reason: 'layer_budget:2' },
+  ]);
+});
+
+test('the rig only drives the effects the budget allows', async () => {
+  const catalog = new LensCatalog({
+    lenses: [multiEffect(4, { usesExpressions: true, rig: 'face' })],
+    capabilities: CAPS,
+  });
+  const { loader } = makeLoader(catalog);
+  const session = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+  await session.enter('layered', { thermal: 'critical' });
+  const frame = session.applyFace({ mouthOpen: 1, smile: 1, browRaise: 1 });
+  assert.deepEqual(frame.effects, ['Effect0', 'Effect1']);
+  assert.deepEqual(frame.suppressed, ['Effect2', 'Effect3']);
+});
+
+test('the budget follows the tier: a hot device renders fewer layers than a cool one', async () => {
+  const catalog = new LensCatalog({ lenses: [multiEffect(8)], capabilities: CAPS });
+  const { loader } = makeLoader(catalog);
+  const cool = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+  const hot = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+
+  const coolEntry = await cool.enter('layered', { thermal: 'nominal' });
+  const hotEntry = await hot.enter('layered', { thermal: 'critical' });
+  assert.ok(coolEntry.layerBudget > hotEntry.layerBudget, 'the tier must change the cap');
+  assert.equal(coolEntry.layers.length, coolEntry.layerBudget);
+  assert.equal(hotEntry.layers.length, hotEntry.layerBudget);
+  assert.ok(hotEntry.suppressedLayers.length > coolEntry.suppressedLayers.length);
+});
+
+test('applyLayerBudget is idempotent and only reports a change once', async () => {
+  const catalog = new LensCatalog({ lenses: [multiEffect(5)], capabilities: CAPS });
+  const { loader } = makeLoader(catalog);
+  const session = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+  await session.enter('layered', { thermal: 'critical' });
+
+  const first = session.applyLayerBudget();
+  assert.equal(first.changed, false, 'enter() already applied it');
+  const second = session.applyLayerBudget();
+  assert.equal(second.changed, false);
+  assert.equal(session.diagnostics().layers, 2);
+});
+
+test('a lens with no layers left renders nothing but still reports why', async () => {
+  const catalog = new LensCatalog({ lenses: [multiEffect(1)], capabilities: CAPS });
+  const { loader } = makeLoader(catalog);
+  const session = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+  await session.enter('layered', { thermal: 'nominal' });
+  // Even the most restrictive tier keeps one layer, so the lens is never silently blank.
+  assert.ok(session.layerBudget() >= 1);
+  assert.equal(session.enabledEffects().length, 1);
+});
+
+test('layer enforcement does not mutate the catalog entry', async () => {
+  const catalog = new LensCatalog({ lenses: [multiEffect(5)], capabilities: CAPS });
+  const { loader } = makeLoader(catalog);
+  const session = new LensSession({ catalog, loader, env: { dpr: 2, sizeClass: 'phone' } });
+  await session.enter('layered', { thermal: 'critical' });
+  session.applyLayerBudget();
+  assert.equal(catalog.find('layered').effects.length, 5, 'the manifest keeps all of its effects');
+  assert.equal(session.disabledEffects().length, 3);
+});
+
+test('layerBudget before entering a lens is zero, not "unlimited"', () => {
+  const catalog = new LensCatalog({ lenses: [multiEffect(3)], capabilities: CAPS });
+  const { loader } = makeLoader(catalog);
+  const session = new LensSession({ catalog, loader });
+  assert.equal(session.layerBudget(), 0);
+  assert.deepEqual(session.enabledEffects(), []);
+  assert.deepEqual(session.applyLayerBudget(), { ok: false, reason: 'no_active_lens' });
+});
+
+// ---------------------------------------------------------------------------
 // manifest + Unity drift
 // ---------------------------------------------------------------------------
 

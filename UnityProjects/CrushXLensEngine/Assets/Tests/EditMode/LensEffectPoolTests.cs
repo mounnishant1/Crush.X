@@ -131,6 +131,28 @@ namespace CrushX.LensEngine.Tests
         }
 
         [Test]
+        public void AThrowingFactory_IsReportedAndDoesNotPoisonThePool()
+        {
+            int attempts = 0;
+            var pool = new LensEffectPool(root, (id, parent) =>
+            {
+                attempts += 1;
+                if (id == "explodes") throw new System.InvalidOperationException("boom");
+                return MakeFake(id, parent);
+            }, maxPooled: 2, effect => destroyed.Add(effect));
+
+            Assert.IsNull(pool.Show("explodes"));
+            Assert.AreEqual(1, pool.Failures);
+            Assert.AreEqual(0, pool.Count);
+            Assert.IsNull(pool.ActiveId);
+
+            // The pool must still work afterwards.
+            Assert.IsNotNull(pool.Show("puppy"));
+            Assert.AreEqual(1, pool.Count);
+            Assert.AreEqual(2, attempts);
+        }
+
+        [Test]
         public void RealCatalog_EveryLensBuildsOnceThroughThePool()
         {
             int builds = 0;

@@ -14,6 +14,7 @@ namespace CrushX.LensEngine
         private LensQualityGovernor quality;
         private LensEffectPool pool;
         private float intensity = .5f;
+        private int appliedMaxLayers = -1;
         private LensEffect effect;
         private Transform effectRoot;
         private LensPersonalization personalization;
@@ -105,6 +106,9 @@ namespace CrushX.LensEngine
             go.transform.SetParent(parent, false);
             var built = (LensEffect)go.AddComponent(LensCatalog.ResolveType(id));
             built.Intensity = intensity;
+            // The budget is set before Build so parts registered during Build already
+            // know whether they are affordable.
+            built.SetLayerBudget(quality != null ? quality.MaxLayers : int.MaxValue);
             built.Build();
             go.SetActive(false); // the pool activates what it shows
             return built;
@@ -117,6 +121,7 @@ namespace CrushX.LensEngine
             effect = pool.Show(id);
             if (effect == null) { Say("Lens build failed"); return false; }
             effect.Intensity = intensity; // pooled lenses keep their own copy; reapply
+            ApplyLayerBudget();
             activeId = id;
             startAt = Time.unscaledTime;
             personalization.RecordUsage(id);
@@ -142,6 +147,23 @@ namespace CrushX.LensEngine
             personalization.Reset(); ranking = personalization.Ranked(); Say("Local ranking reset");
         }
         public void Say(string message) { notice = message; noticeUntil = Time.unscaledTime + 3; }
+
+        /// <summary>
+        /// Push the current tier's layer cap onto the active lens.
+        ///
+        /// Called after a switch and whenever the governor moves, so a thermal
+        /// downgrade drops detail parts on the lens the user is already wearing
+        /// instead of waiting for the next carousel step.
+        /// </summary>
+        public void ApplyLayerBudget()
+        {
+            if (effect == null || quality == null) return;
+            appliedMaxLayers = quality.MaxLayers;
+            effect.SetLayerBudget(appliedMaxLayers);
+        }
+
+        /// <summary>Layers the active lens is actually rendering, including the base effect.</summary>
+        public int EnabledLayers { get { return effect == null ? 0 : effect.EnabledLayerCount; } }
 
         /// <summary>Current lens intensity, 0..1.</summary>
         public float Intensity { get { return intensity; } }
@@ -174,6 +196,9 @@ namespace CrushX.LensEngine
 
         private void Update()
         {
+            if (quality != null && effect != null && appliedMaxLayers != quality.MaxLayers)
+                ApplyLayerBudget();
+
             bool showing = TrackingActive;
             if (effectRoot != null) effectRoot.gameObject.SetActive(showing);
             if (!showing) return;
@@ -194,6 +219,9 @@ namespace CrushX.LensEngine
         /// </summary>
         public string CapturePhoto()
         {
+            // A disabled component cannot run a coroutine, and starting one anyway
+            // would leave Capturing stuck true with the overlay hidden forever.
+            if (!isActiveAndEnabled) { Say("Capture unavailable right now"); return null; }
             if (!TrackingActive) { Say("No tracked face; photo not captured"); return null; }
             if (captureRoutine != null) { Say("Capture already running"); return null; }
             string path = CaptureManager.NextPhotoPath();
@@ -212,8 +240,21 @@ namespace CrushX.LensEngine
             Say("PNG saved: " + Path.GetFileName(path));
         }
 
+        private void OnDisable()
+        {
+            // Disabling stops coroutines mid-flight; reset the overlay suppression
+            // rather than trusting the coroutine's tail to run.
+            if (captureRoutine != null)
+            {
+                StopCoroutine(captureRoutine);
+                captureRoutine = null;
+            }
+            Capturing = false;
+        }
+
         private void OnDestroy()
         {
+            Capturing = false;
             // Pooled lenses own meshes; releasing them here keeps a scene reload from
             // leaving geometry behind.
             if (pool != null) pool.Clear();

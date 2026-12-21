@@ -75,3 +75,31 @@ test('the thermal vocabulary is the one the Android host can actually report', (
   assert.ok(envSource.includes("thermal === 'critical'"), 'env.js lost the critical thermal rule');
   assert.ok(envSource.includes("thermal === 'serious'"), 'env.js lost the serious thermal rule');
 });
+
+test('the manifest records the same Optional() registration sites as the effect code', () => {
+  // The audit counts them statically; this re-counts them from the Unity source so a
+  // regenerated manifest cannot quietly disagree with the code it describes.
+  const effects = readFileSync(join(root, 'UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensEffects.cs'), 'utf8');
+  const manifest = JSON.parse(readFileSync(join(root, 'web/lenses/manifest.json'), 'utf8'));
+  const byId = new Map();
+  const classRe = /public sealed class (\w+) : LensEffect\s*\{/g;
+  let match;
+  while ((match = classRe.exec(effects))) {
+    const start = match.index + match[0].length;
+    let depth = 1;
+    let i = start;
+    while (i < effects.length && depth > 0) {
+      if (effects[i] === '{') depth += 1;
+      else if (effects[i] === '}') depth -= 1;
+      i += 1;
+    }
+    const body = effects.slice(start, i - 1);
+    const id = /public override string LensId \{ get \{ return "([^"]+)"/.exec(body);
+    if (id) byId.set(id[1], (body.match(/\bOptional\(/g) || []).length);
+  }
+  assert.equal(byId.size, manifest.lenses.length);
+  for (const entry of manifest.lenses) {
+    assert.equal(entry.details.registrations, byId.get(entry.id),
+      `${entry.id}: manifest says ${entry.details.registrations} Optional() sites, source has ${byId.get(entry.id)}`);
+  }
+});

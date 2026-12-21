@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-21T11:46:39.818Z",
+ "generatedAt": "2026-12-21T12:15:00.221Z",
  "source": {
   "catalog": "UnityProjects/CrushXLensEngine/Assets/Scripts/Runtime/LensCatalog.cs",
   "effects": "UnityProjects/CrushXLensEngine/Assets/Scripts/Lenses/LensEffects.cs",
@@ -21,11 +21,13 @@
    "animateReadsFace": true,
    "mouthDriven": true,
    "primitiveCount": 4,
+   "detailRegistrations": 1,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:11",
-    "effect": "LensEffects.cs:47"
+    "effect": "LensEffects.cs:95"
    }
   },
   {
@@ -39,11 +41,18 @@
    "animateReadsFace": true,
    "mouthDriven": true,
    "primitiveCount": 5,
+   "detailRegistrations": 0,
    "status": "qualified",
    "findings": [],
+   "notes": [
+    {
+     "code": "no_optional_layers",
+     "detail": "no Optional() registration: the layer budget cannot reduce this lens"
+    }
+   ],
    "evidence": {
     "catalog": "LensCatalog.cs:12",
-    "effect": "LensEffects.cs:74"
+    "effect": "LensEffects.cs:122"
    }
   },
   {
@@ -57,11 +66,13 @@
    "animateReadsFace": false,
    "mouthDriven": false,
    "primitiveCount": 4,
+   "detailRegistrations": 1,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:13",
-    "effect": "LensEffects.cs:96"
+    "effect": "LensEffects.cs:144"
    }
   },
   {
@@ -75,11 +86,13 @@
    "animateReadsFace": false,
    "mouthDriven": false,
    "primitiveCount": 5,
+   "detailRegistrations": 2,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:14",
-    "effect": "LensEffects.cs:114"
+    "effect": "LensEffects.cs:162"
    }
   },
   {
@@ -93,11 +106,13 @@
    "animateReadsFace": false,
    "mouthDriven": false,
    "primitiveCount": 2,
+   "detailRegistrations": 1,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:15",
-    "effect": "LensEffects.cs:135"
+    "effect": "LensEffects.cs:183"
    }
   },
   {
@@ -111,11 +126,18 @@
    "animateReadsFace": false,
    "mouthDriven": false,
    "primitiveCount": 3,
+   "detailRegistrations": 0,
    "status": "qualified",
    "findings": [],
+   "notes": [
+    {
+     "code": "no_optional_layers",
+     "detail": "no Optional() registration: the layer budget cannot reduce this lens"
+    }
+   ],
    "evidence": {
     "catalog": "LensCatalog.cs:16",
-    "effect": "LensEffects.cs:157"
+    "effect": "LensEffects.cs:205"
    }
   },
   {
@@ -129,11 +151,13 @@
    "animateReadsFace": true,
    "mouthDriven": false,
    "primitiveCount": 7,
+   "detailRegistrations": 2,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:17",
-    "effect": "LensEffects.cs:185"
+    "effect": "LensEffects.cs:233"
    }
   },
   {
@@ -147,11 +171,13 @@
    "animateReadsFace": false,
    "mouthDriven": false,
    "primitiveCount": 2,
+   "detailRegistrations": 1,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:18",
-    "effect": "LensEffects.cs:212"
+    "effect": "LensEffects.cs:260"
    }
   },
   {
@@ -165,11 +191,13 @@
    "animateReadsFace": false,
    "mouthDriven": false,
    "primitiveCount": 4,
+   "detailRegistrations": 2,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:19",
-    "effect": "LensEffects.cs:237"
+    "effect": "LensEffects.cs:285"
    }
   },
   {
@@ -183,11 +211,13 @@
    "animateReadsFace": true,
    "mouthDriven": true,
    "primitiveCount": 5,
+   "detailRegistrations": 2,
    "status": "qualified",
    "findings": [],
+   "notes": [],
    "evidence": {
     "catalog": "LensCatalog.cs:20",
-    "effect": "LensEffects.cs:256"
+    "effect": "LensEffects.cs:304"
    }
   }
  ],

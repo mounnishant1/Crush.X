@@ -40,6 +40,7 @@ namespace CrushX.LensEngine
 
         public int Count { get { return live.Count; } }
         public int Builds { get; private set; }
+        public int Failures { get; private set; }
         public int Evictions { get; private set; }
         public int Switches { get; private set; }
         public string ActiveId { get { return activeId; } }
@@ -51,7 +52,18 @@ namespace CrushX.LensEngine
             LensEffect next;
             if (!live.TryGetValue(id, out next) || next == null)
             {
-                next = factory(id, parent);
+                try
+                {
+                    next = factory(id, parent);
+                }
+                catch (Exception error)
+                {
+                    // A lens that fails to build must not poison the cache or leave a
+                    // half-constructed object rendering: report and carry on.
+                    Failures += 1;
+                    Debug.LogError("LensEffectPool: building '" + id + "' failed: " + error);
+                    return null;
+                }
                 Builds += 1;
                 if (next == null) return null;
                 live[id] = next;

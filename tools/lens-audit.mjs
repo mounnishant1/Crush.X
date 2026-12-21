@@ -87,6 +87,10 @@ export function parseEffects(source) {
       hasAnimate: Boolean(animateMatch),
       animateReadsFace: /\bface\./.test(animateBody),
       primitiveCount: (body.match(/\b(Piece|Ring|Spire|Add)\(|LensGeometry\.(Add|Ring|Spire)\(/g) || []).length,
+      // LensEffect.Optional() registration *sites*. Loops register several parts per
+      // site, so this is a static count, not the runtime layer count; the EditMode
+      // suite pins the runtime numbers (LensLayerBudgetTests).
+      detailRegistrations: (body.match(/\bOptional\(/g) || []).length,
       mouthOpen: /face\.MouthOpen/.test(animateBody),
       eyeBlink: /face\.(Eye|Blink)/.test(animateBody),
       line: lineOf(source, match.index),
@@ -130,6 +134,7 @@ for (const manifest of manifests) {
   const resolution = cases[manifest.id] || null;
   const cls = byLensId.get(manifest.id) || null;
   const findings = [];
+  const notes = []; // observations that do not change the status
   let status = 'qualified';
 
   if (!resolution) {
@@ -170,6 +175,14 @@ for (const manifest of manifests) {
     });
     status = status === 'broken' ? status : 'weak';
   }
+  if (cls && cls.detailRegistrations === 0) {
+    // Not a defect - a lens may be a single piece - so this is a note, not a finding:
+    // it must not move the status or fail the audit.
+    notes.push({
+      code: 'no_optional_layers',
+      detail: 'no Optional() registration: the layer budget cannot reduce this lens',
+    });
+  }
   if (cls && !cls.hasAnimate) {
     findings.push({ code: 'no_animate', detail: 'lens is static; no per-frame behaviour' });
     status = status === 'broken' ? status : 'weak';
@@ -182,8 +195,11 @@ for (const manifest of manifests) {
     animateReadsFace: cls?.animateReadsFace ?? false,
     mouthDriven: cls?.mouthOpen ?? false,
     primitiveCount: cls?.primitiveCount ?? 0,
+    // Static detail registration sites; the tier cap applies to runtime parts.
+    detailRegistrations: cls?.detailRegistrations ?? 0,
     status,
     findings,
+    notes,
     evidence: {
       catalog: `LensCatalog.cs:${manifest.line}`,
       effect: cls ? `LensEffects.cs:${cls.line}` : null,
@@ -298,6 +314,7 @@ const webManifest = {
     status: lens.status === 'qualified' ? 'qualified' : 'draft',
     auditStatus: lens.status,
     usesExpressions: lens.animateReadsFace,
+    details: { registrations: lens.detailRegistrations },
     declaredExpressions: lens.declaredExpressions,
     effects: [lens.className],
     requires: ['faceTracking'],
@@ -305,6 +322,7 @@ const webManifest = {
     score: lens.status === 'qualified' ? 0.8 : 0.3,
     assets: [{ key: `procedural:${lens.id}`, kind: 'procedural-mesh', bytes: 1, available: true }],
     findings: lens.findings,
+    notes: lens.notes,
     evidence: lens.evidence,
   })),
 };
@@ -316,6 +334,7 @@ const rows = inventory.map((lens) => [
   `\`${lens.id}\``, lens.name, lens.category, lens.status,
   lens.declaredExpressions ? 'yes' : 'no', lens.animateReadsFace ? 'yes' : 'no',
   lens.primitiveCount,
+  String(lens.detailRegistrations),
   lens.findings.map((f) => f.code).join(', ') || '—',
 ].join(' | '));
 
@@ -336,13 +355,23 @@ present in this environment**, so this is a source audit, not a build.
 
 ## Per lens
 
-| Id | Name | Category | Status | Declared expressions | Reads face | Primitives | Findings |
-|---|---|---|---|---|---|---|---|
+| Id | Name | Category | Status | Declared expressions | Reads face | Primitives | Optional() sites | Findings |
+|---|---|---|---|---|---|---|---|---|
 ${rows.map((r) => `| ${r} |`).join('\n')}
 
 ## Findings
 
 ${inventory.flatMap((lens) => lens.findings.map((f) => `- \`${lens.id}\` — **${f.code}**: ${f.detail}`)).join('\n') || '- none'}
+
+## Notes (do not affect status)
+
+${inventory.flatMap((lens) => lens.notes.map((n) => `- \`${lens.id}\` — ${n.code}: ${n.detail}`)).join('\n') || '- none'}
+
+\`Optional()\` sites are where a lens registers detail parts the quality tier may
+switch off; the base effect always renders. A site inside a loop registers several
+parts, so this is a static count - the runtime numbers are pinned by
+\`LensLayerBudgetTests\` in the EditMode suite. \`no_optional_layers\` is
+informational: such a lens cannot degrade, which is fine for a single-piece lens.
 
 ## Build scenes
 
