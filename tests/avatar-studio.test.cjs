@@ -136,6 +136,13 @@ test('studio styles ship with reduced-motion and desktop layout support', () => 
   assert.match(css, /@media \(min-width: 900px\)/);
   assert.match(css, /\.cx-avatar-studio/);
   assert.match(css, /touch-action: none/);
+  assert.match(css, /height: 100dvh/);
+  assert.match(css, /overflow-x: auto/);
+  assert.match(css, /scroll-snap-type: x proximity/);
+  assert.match(css, /env\\(safe-area-inset-bottom/);
+  assert.match(css, /min-height: 0/);
+  assert.match(studio, /visualViewport[\\s\\S]*?addEventListener\\('resize'/);
+  assert.match(studio, /removeEventListener\\('resize'/);
 });
 
 test('export surface: PNG, sticker, GLB, JSON import and feature-detected video', () => {
