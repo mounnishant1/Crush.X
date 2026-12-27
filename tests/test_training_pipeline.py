@@ -221,6 +221,9 @@ def test_summarise_reports_invalid_rate_and_ci():
 
 
 def test_cpu_control_run_is_never_promotable():
+    # Needs the GPU stack (torch) for real inference over two rows. torch lives in
+    # requirements-gpu.txt; the refusal tests above deliberately do not need it.
+    pytest.importorskip("torch", reason="GPU stack not installed (requirements-gpu.txt)")
     cfg = EvalConfig(stage="B", tiny=True, limit=3, max_new_tokens=4)
     rows = [
         {"row_id": "a", "text": "open the lens", "labels": {"capability": "lens.open",

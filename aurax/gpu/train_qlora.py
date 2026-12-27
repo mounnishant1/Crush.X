@@ -264,24 +264,29 @@ def _evaluate(model: Any, dataset: ChatDataset, config: TrainConfig, device: str
     return sum(losses) / max(1, len(losses))
 
 
-def train(config: TrainConfig, *, tiny_config: dict | None = None,
-          max_wall_seconds: float | None = None) -> dict[str, Any]:
-    import torch
+def validate_train_request(config: TrainConfig, out_dir: Path) -> list[dict[str, Any]]:
+    """All refusal checks, run before the ML stack is imported.
 
-    out_dir = Path(config.out_dir) if config.out_dir else PATHS.artifacts / "gpu" / config.run_id
-    out_dir.mkdir(parents=True, exist_ok=True)
-    log_path = out_dir / "train_log.jsonl"
-    state_path = out_dir / "state.json"
-
+    Ordering matters twice over: a refusal must not depend on torch being
+    installed (the checks are about data and paths, not tensors), and a bad
+    request must fail in milliseconds rather than after a multi-second CUDA
+    initialisation.
+    """
     train_examples = load_examples(config.train_file)
     if not train_examples:
         raise TrainingRefused(f"{config.train_file} has no examples")
-    eval_examples = load_examples(config.eval_file) if config.eval_file else []
 
     if not config.provisional and not config.train_file.endswith("_approved.jsonl"):
         raise TrainingRefused(
             "refusing to train on non-approved data: pass --provisional to acknowledge "
             "that the resulting adapter cannot be promoted"
+        )
+
+    model_path = Path(config.model_dir) if config.model_dir else None
+    if model_path is None or not model_path.exists():
+        raise TrainingRefused(
+            f"base model directory not found: {model_path}. Point --model-dir at your "
+            "local Qwen2.5-1.5B-Instruct snapshot."
         )
 
     free_gb = 0.0
@@ -292,6 +297,22 @@ def train(config: TrainConfig, *, tiny_config: dict | None = None,
         pass
     if free_gb and free_gb < 3.0:
         raise TrainingRefused(f"only {free_gb:.1f} GB free; checkpoints need ~3 GB each")
+
+    return train_examples
+
+
+def train(config: TrainConfig, *, tiny_config: dict | None = None,
+          max_wall_seconds: float | None = None) -> dict[str, Any]:
+    out_dir = Path(config.out_dir) if config.out_dir else PATHS.artifacts / "gpu" / config.run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log_path = out_dir / "train_log.jsonl"
+    state_path = out_dir / "state.json"
+
+    # Refusals first: they must work without torch installed.
+    train_examples = validate_train_request(config, out_dir)
+    eval_examples = load_examples(config.eval_file) if config.eval_file else []
+
+    import torch
 
     random.seed(config.seed)
     torch.manual_seed(config.seed)
